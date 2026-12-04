@@ -814,7 +814,6 @@ function rankOf(c) { let r = 1; for (const o of cars) { if (o === c) continue; c
 /* ---------- audio ---------- */
 let AC = null, engineSrc = null, engineGain, skidSrc, skidGain, master, bufs = {}, synth = null, soundOn = localStorage.getItem('aq-sound') !== 'off';
 function audioInit() {
-  musicInit();
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return; AC = new C(); master = AC.createGain(); master.gain.value = soundOn ? 0.8 : 0; master.connect(AC.destination);
   const load = async (n) => { try { const r = await fetch(`./racing/audio/${n}.ogg`); const b = await AC.decodeAudioData(await r.arrayBuffer()); bufs[n] = b; return true; } catch (e) { return false; } };
@@ -824,6 +823,7 @@ function audioInit() {
   });
   load('skid').then((ok) => { if (ok) { skidSrc = AC.createBufferSource(); skidSrc.buffer = bufs.skid; skidSrc.loop = true; skidGain = AC.createGain(); skidGain.gain.value = 0; skidSrc.connect(skidGain); skidGain.connect(master); skidSrc.start(); } });
   load('impact');
+  musicInit();
 }
 function synthEngine() {
   const o1 = AC.createOscillator(), o2 = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(); o1.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 600; g.gain.value = 0;
@@ -1103,15 +1103,33 @@ function cmRank(rk, n) {
 })();
 window.__cm = cm;
 
-/* ---------- music (CC0, MintoDog / OpenGameArt) ---------- */
+/* ---------- music: synthesized cartoon chiptune arcade loop (original, generated in code) ---------- */
 let MU = null;
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 function musicInit() {
-  if (MU) return; MU = {};
-  for (const [k, f] of [['menu', 'music-menu'], ['race', 'music-race']]) { const a = new Audio(`./racing/audio/${f}.mp3`); a.loop = true; a.preload = 'auto'; a.volume = 0; MU[k] = a; const p = a.play(); if (p && p.then) p.then(() => { if (k !== 'menu') a.pause(); }).catch(() => { MU.blocked = true; }); }
+  if (MU || !AC) return; const mg = AC.createGain(); mg.gain.value = 0; mg.connect(master);
+  const nb = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  MU = { mg, nb, step: 0, next: 0, mode: 'menu' };
+  const tone = (f, t, d, type, v, to) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(mg); o.start(t); o.stop(t + d + 0.02); };
+  const noise = (t, d, v, hp) => { const s = AC.createBufferSource(); s.buffer = nb; const f = AC.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; const g = AC.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g); g.connect(mg); s.start(t, Math.random() * 0.5, d + 0.02); };
+  const ROOT = [36, 43, 45, 41], CH = [[0, 4, 7, 12], [0, 4, 7, 12], [0, 3, 7, 12], [0, 4, 7, 12]];
+  const MEL = [[76, 72, 76, 79, 76, 72, 67, 72], [74, 71, 74, 79, 74, 71, 67, 71], [72, 69, 72, 76, 72, 69, 64, 69], [77, 74, 77, 81, 79, 77, 74, 72]];
+  const ARP = [0, 1, 2, 3, 2, 1, 2, 3, 0, 1, 2, 3, 2, 3, 2, 1];
+  const play = (s, t, race) => {
+    const bar = Math.floor(s / 16) % 4, st = s % 16, r = ROOT[bar];
+    if (st % 2 === 0) tone(mtof(r + (st % 4 === 2 ? 12 : 0)), t, 0.18, 'triangle', 0.22);        // bouncing bass
+    tone(mtof(r + 24 + CH[bar][ARP[st]]), t, 0.1, 'square', 0.035);                                // sparkly arpeggio
+    if (st % 2 === 0) tone(mtof(MEL[bar][st / 2]), t, 0.22, 'square', race ? 0.06 : 0.045);         // melody
+    if (race) { if (st % 4 === 0) { tone(150, t, 0.14, 'sine', 0.4, 45); } if (st === 4 || st === 12) noise(t, 0.12, 0.16, 1500); if (st % 2 === 1) noise(t, 0.04, 0.06, 6000); }
+    else if (st % 4 === 2) noise(t, 0.04, 0.05, 6000);
+  };
   setInterval(() => {
-    const run = state === 'race' || state === 'cd' || state === 'finished'; const want = !soundOn ? null : run ? 'race' : 'menu';
-    for (const k of ['menu', 'race']) { const a = MU[k]; const tv = k === want ? (k === 'race' ? 0.3 : 0.45) : 0; a.volume = Math.max(0, Math.min(1, a.volume + Math.sign(tv - a.volume) * Math.min(0.06, Math.abs(tv - a.volume)))); if (k === want && a.paused) a.play().catch(() => { }); else if (k !== want && a.volume < 0.01 && !a.paused) a.pause(); }
-  }, 120);
+    const run = state === 'race' || state === 'cd' || state === 'finished'; const race = run; const want = soundOn ? 1 : 0;
+    MU.mg.gain.setTargetAtTime(want * (race ? 0.85 : 0.6), AC.currentTime, 0.3);
+    if (!want) { MU.next = 0; return; }
+    const bpm = race ? 156 : 128, dt = 60 / bpm / 4; if (!MU.next || MU.next < AC.currentTime - 0.3) MU.next = AC.currentTime + 0.05;
+    while (MU.next < AC.currentTime + 0.35) { play(MU.step++, MU.next, race); MU.next += dt; }
+  }, 100);
 }
 
 
