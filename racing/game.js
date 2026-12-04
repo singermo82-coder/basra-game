@@ -948,7 +948,7 @@ function frame() {
   smoke.mat.uniforms.scale.value = glow.mat.uniforms.scale.value = renderer.domElement.height * 0.5 / Math.tan(camera.fov * Math.PI / 360) * 0.5;
   smoke.update(dt); glow.update(dt);
   for (const p of pads) p.m.material.opacity = 0.65 + 0.35 * Math.sin(tAll * 6 + p.i);
-  audioUpdate(); renderer.render(scene, camera);
+  audioUpdate(); lockUpdate(); renderer.render(scene, camera);
   // perf governor
   fpsAcc += realDt; fpsN++; if (fpsN >= 60) { const ms = (fpsAcc / fpsN) * 1000; fpsShow = 1000 / ms; if (DEBUG) hud.msg.textContent = `${fpsShow.toFixed(0)} fps · q${qLevel}`, hud.msg.classList.add('on'); window.__fps = fpsShow; fpsAcc = 0; fpsN = 0; if (state === 'race' && S.quality === 'auto' && ms > 27 && qLevel > 0 && tAll - autoDown > 4) { qLevel--; autoDown = tAll; applyQuality(); } }
 }
@@ -1136,7 +1136,10 @@ function giveItem(c) {
   if (c.item) return; const first = rankOf(c) === 1; const pool = first ? ['mine', 'shield', 'turbo'] : ['rocket', 'rocket', 'mine', 'shield', 'turbo'];
   c.item = pool[Math.floor(Math.random() * pool.length)]; c.itemT = 2.5 + Math.random() * 5; if (c.human) { sfx('pick'); updItemBtn(); }
 }
+function hitBanner(t, cls) { let b = $('#hitb'); if (!b) { b = document.createElement('div'); b.id = 'hitb'; document.getElementById('hud').appendChild(b); } b.textContent = t; b.className = cls + ' on'; clearTimeout(hitBanner._t); hitBanner._t = setTimeout(() => { b.className = ''; }, 2600); }
+const nm = (c) => (c.human ? 'أنت' : c.name || 'منافس');
 function stunCar(c, by, src) {
+  if (by && (by.human || c.human)) { if (c.shield > 0) hitBanner(c.human ? `🛡️ درعك صدّ ضربة ${nm(by)}` : `🛡️ ${nm(c)} صدّ ضربتك`, 'sh'); else if (by.human) hitBanner(`🎯 أصبت ${nm(c)}`, 'ok'); else hitBanner(`💥 ${nm(by)} ضربك`, 'bad'); }
   if (c.shield > 0) { c.shield = 0; if (c.human) cm('shield'); return; }
   c.stun = 1.3; c.spin = 1.3; for (let j = 0; j < 22; j++) glow.emit(c.x, c.y + 0.8, c.z, (Math.random() - 0.5) * 18, Math.random() * 9, (Math.random() - 0.5) * 18, 0.6 + Math.random() * 0.4, 0.8, 0.15, 1, 0.55, 0.15, 1, 0.94);
   if (Math.hypot(c.x - player.x, c.z - player.z) < 60) sfx('boom'); if (c.human) { fx.shake = Math.max(fx.shake, 1); cm('hurt', 1); } else if (by && by.human) cm('hit', 1);
@@ -1185,3 +1188,21 @@ function itemsUpdate(dt) {
   if (window.__race) window.__race.giveItem = (it) => { player.item = it; updItemBtn(); };
   window.__items = { give: (it) => { player.item = it; updItemBtn(); }, use: () => useItem(player), boxes: itemBoxes, mines, projectiles };
 })();
+
+/* ---------- settings toggle + desktop keys ---------- */
+{
+  const sb = $('#setBtn'), adv = $('#adv'); sb.onclick = () => { const on = adv.classList.toggle('on'); sb.setAttribute('aria-expanded', on); sfx('click'); audioInit(); const sh = document.querySelector('#menu .sheet'); if (on) setTimeout(() => sh.scrollTo({ top: sh.scrollHeight, behavior: 'smooth' }), 50); };
+  if (matchMedia('(pointer:fine)').matches && innerWidth >= 700) { const hn = $('#hint'); if (hn) hn.innerHTML = 'الأسهم ← → للتوجيه · Space نيترو · E سلاح · C كاميرا'; }
+  addEventListener('keydown', (e) => { if ((e.code === 'KeyE' || e.code === 'ControlLeft') && player && state === 'race') useItem(player); });
+}
+
+/* ---------- rocket lock marker on the car ahead ---------- */
+let lockEl = null; const _lv = new THREE.Vector3();
+function lockTarget() { if (!player || !player.item || player.item !== 'rocket') return null; let tg = null, bd = 1e9; for (const o of cars) { if (o === player) continue; const d = (o.prog - player.prog) * SP; if (d > 0 && d < bd) { bd = d; tg = o; } } return bd < 220 ? tg : null; }
+function lockUpdate() {
+  if (!lockEl) { lockEl = document.createElement('div'); lockEl.id = 'lock'; lockEl.innerHTML = '<b></b><i></i>'; document.body.appendChild(lockEl); }
+  const tg = state === 'race' ? lockTarget() : null; if (!tg) { lockEl.style.display = 'none'; return; }
+  _lv.set(tg.x, tg.y + 1.5, tg.z).project(camera); if (_lv.z > 1 || Math.abs(_lv.x) > 1.1 || Math.abs(_lv.y) > 1.1) { lockEl.style.display = 'none'; return; }
+  lockEl.style.display = 'block'; lockEl.style.left = ((_lv.x + 1) / 2 * innerWidth) + 'px'; lockEl.style.top = ((1 - _lv.y) / 2 * innerHeight) + 'px'; lockEl.firstChild.textContent = tg.name || '';
+}
+window.__hitBanner = hitBanner;
