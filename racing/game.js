@@ -3,6 +3,7 @@ import { GLTFLoader } from './GLTFLoader.js';
 import { DRACOLoader } from './DRACOLoader.js';
 import { RGBELoader } from './RGBELoader.js';
 import { mergeGeometries } from './BufferGeometryUtils.js';
+import { createOnline } from './online.js';
 
 /* Standalone kart racer (name in racing/brand.json). Assets: Kenney engine sounds (CC0), Ferrari 458 model (CC-BY 4.0), karts generated in code. */
 const BRAND = await Promise.race([fetch('./racing/brand.json').then((r) => r.json()), new Promise((r) => setTimeout(() => r(null), 3000))]).then((b) => b || { name: 'Racing' }).catch(() => ({ name: 'Racing' }));
@@ -791,6 +792,28 @@ const keys = {}; const touch = { s: 0, n: false, b: false };
 let camMode = 0, camYaw = 0, camPos = new THREE.Vector3(), camInit = false, fov = 66;
 let menuAng = 0;
 
+let ONLINE = null;
+function tagTex(name) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const x = cv.getContext('2d'); x.font = '700 34px Cairo, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; const w = Math.min(244, x.measureText(name).width + 34); x.fillStyle = 'rgba(10,6,24,.72)'; x.beginPath(); x.roundRect ? x.roundRect(128 - w / 2, 8, w, 48, 24) : x.rect(128 - w / 2, 8, w, 48); x.fill(); x.fillStyle = '#fff'; x.fillText(name, 128, 33, 230); return new THREE.CanvasTexture(cv); }
+function addTag(c) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex(c.name), transparent: true, depthTest: false, fog: false })); s.scale.set(5.2, 1.3, 1); s.position.set(0, 3.4, 0); s.renderOrder = 20; c.root.add(s); c.tag = s; }
+function remoteState(id, m) { const c = cars.find((k) => k.pid === id); if (!c) return; if (!c.net) { c.x = m.x; c.z = m.z; c.y = m.y; c.h = m.h; } c.net = m; c.netT = performance.now(); }
+function peerLeft(id) { const c = cars.find((k) => k.pid === id); if (c) { c.root.visible = false; c.left = true; c.finished = true; c.fin = 1e6; c.prog = -1; c.remote = true; c.net = null; flashMsg(c.name + ' خرج من السباق'); } }
+function remoteStep(c, h) {
+  const m = c.net; if (!m) return; const age = Math.min(0.3, (performance.now() - c.netT) / 1000);
+  const tx = m.x + m.vx * age, tz = m.z + m.vz * age, k = Math.min(1, h * 10);
+  c.x += (tx - c.x) * k; c.z += (tz - c.z) * k; c.y += (m.y - c.y) * k; c.h = lerpAngle(c.h, m.h, k);
+  c.vx = m.vx; c.vz = m.vz; c.speed = m.sp; c.idx = m.idx; c.prog = m.pr; c.lap = m.lap; c.lat = m.lat; c.boost = !!m.b; c.steer = m.st; c.rawSteer = m.st; c.wrot = (c.wrot || 0) + c.speed * h * 0.9;
+  if (m.fin > 0 && !c.finished) { c.finished = true; c.fin = m.fin; }
+}
+function setupRaceOnline(info) {
+  cars.forEach((c) => scene.remove(c.root)); cars = [];
+  const grid = [[-3.5, -8], [3.5, -8], [-3.5, -17], [3.5, -17], [-3.5, -26], [3.5, -26]]; const startIdx = (k) => (NN + Math.round(k / SP)) % NN;
+  for (const p of info.players) {
+    const me = p.id === info.me; const c = new Car(models[Math.max(0, Math.min(5, p.car | 0))], me, me ? 'أنت' : p.name); c.pid = p.id; c.remote = !me; const s = grid[p.slot % 6]; c.reset(startIdx(s[1]), s[0]); c.vx = c.vz = 0; c.skill = 1;
+    if (me) player = c; else addTag(c); cars.push(c);
+  }
+  laps = info.laps || S.laps; finishOrder = []; raceT = 0; fx.shake = 0; camInit = false; player.diffBase = 1;
+  $('#lapN').textContent = `1/${laps}`; $('#mmWrap').style.display = '';
+}
 function setupRace() {
   cars.forEach((c) => scene.remove(c.root)); cars = [];
   const pm = models[S.car]; player = new Car(pm, true, 'أنت'); cars.push(player);
@@ -922,10 +945,10 @@ function buildMenu() {
 }
 function useVeh() { models.length = 0; (vmodels[S.veh] && vmodels[S.veh].length ? vmodels[S.veh] : vmodels.kart).forEach((x) => models.push(x)); }
 let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.root); if (!models.length) return; menuCar = new Car(models[S.car], true, ''); menuCar.reset(Math.round(8 / SP) % NN, 0); const f = trackFrame(menuCar.idx); menuCar.root.position.set(menuCar.x, f.y, menuCar.z); menuCar.root.rotation.y = menuCar.h; }
-function toMenu() { state = 'menu'; $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false; }
+function toMenu() { if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false; }
 function startGame() { hintEl.classList.remove('off'); setTimeout(() => hintEl.classList.add('off'), 9000);
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
-  setupRace(); resetItems(); state = 'cd'; cdT = 3.99; lastCd = 4; lapStart = 0;
+  if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); if (itemBtn) itemBtn.style.display = ONLINE ? 'none' : ''; if (ONLINE) itemBoxes.forEach((b) => { b.m.visible = false; }); $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = 3.99; lastCd = 4; lapStart = 0;
 }
 let lastCd = 4;
 $('#go').addEventListener('click', startGame); $('#again').addEventListener('click', startGame); $('#toMenu').addEventListener('click', toMenu);
@@ -981,6 +1004,7 @@ function simulate(dt) {
   const steps = Math.max(1, Math.ceil(dt / 0.0167)); const h = dt / steps;
   for (let s = 0; s < steps; s++) {
     for (const c of cars) {
+      if (c.remote) { remoteStep(c, h); continue; }
       let inp;
       if (state === 'cd') inp = { steer: 0, throttle: false, brake: true, nitro: false };
       else if (c.human && !c.finishedAuto && !Q.get('autopilot')) inp = playerInput();
@@ -992,7 +1016,7 @@ function simulate(dt) {
     }
     for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) carCollide(cars[a], cars[b]);
   }
-  if (run) itemsUpdate(dt);
+  if (run && !ONLINE) itemsUpdate(dt);
   // visuals per car
   for (const c of cars) {
     const f = trackFrame(c.idx); c.root.position.set(c.x, c.y, c.z); c.root.rotation.y = c.h; const acc = (c.speed - (c.lsp === undefined ? c.speed : c.lsp)) / Math.max(dt, 1e-3); c.lsp = c.speed; if (c.sy === undefined) { c.sy = 0; c.sv = 0; c.lbump = 0; c.lboost = false; }
@@ -1244,41 +1268,58 @@ function lockUpdate() {
 }
 window.__hitBanner = hitBanner;
 
-/* ---------- online lobby PROTOTYPE (UI + flow only; simulated players, no network yet) ---------- */
+/* ---------- online: lobby UI + glue to online.js ---------- */
 {
-  const FAKE = ['زكي', 'حودة', 'أبو سريع', 'سمسم', 'الريس', 'نونو', 'كابتن مازن', 'شيماء', 'ياسر', 'مصطفى'];
   const COL = ['#d63a3a', '#e8b10c', '#2c9a4a', '#7a45c8', '#2f6fd8', '#cfd4dc'];
-  const L = { on: false, players: [], t0: 0, timer: null, priv: null };
+  let O = null; const L = { on: false };
   const ar = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
-  const myName = () => ($('#lobName').value.trim() || 'أنت').slice(0, 14);
-  function draw(newIdx) {
-    const el = $('#slots'); el.innerHTML = '';
-    for (let i = 0; i < 6; i++) { const p = L.players[i]; const d = document.createElement('div'); d.className = 'sl' + (p ? (p.me ? ' me' : '') : ' emp') + (i === newIdx ? ' new' : ''); d.style.setProperty('--c', COL[i % 6]); d.innerHTML = p ? `<div class="av">${p.name[0]}</div><div class="nm">${p.name}</div><div class="tg">${p.me ? 'أنت' : 'جاهز ✓'}</div>` : '<div class="av">+</div><div class="nm">في انتظار لاعب…</div><div class="tg"></div>'; el.appendChild(d); }
-    $('#lobCnt').textContent = `${ar(L.players.length)}/٦`;
+  const myName = () => { let n = $('#lobName').value.trim().slice(0, 14); if (!n) { n = 'لاعب' + (10 + Math.floor(Math.random() * 90)); $('#lobName').value = n; } localStorage.setItem('aq-name', n); return n; };
+  const cb = () => ({
+    onLobby: draw, onStatus: (m) => { $('#lobMsg').textContent = m; },
+    onStart: (info) => { if (!L.on) return; ONLINE = info; $('#lobby').classList.remove('on'); L.on = false; startGame(); },
+    onState: (id, m) => remoteState(id, m), onPeerLeft: (id) => peerLeft(id), onHostLeft: () => { if (ONLINE) { flashMsg('صاحب الغرفة خرج'); setTimeout(() => toMenu(), 1500); } else { $('#lobMsg').textContent = 'صاحب الغرفة خرج'; } },
+    laps: () => S.laps,
+  });
+  function draw(info) {
+    const el = $('#slots'); el.innerHTML = ''; const pl = (info && info.players) || [];
+    for (let i = 0; i < 6; i++) { const p = pl[i]; const d = document.createElement('div'); d.className = 'sl' + (p ? (info.me === p.id ? ' me' : '') : ' emp'); d.style.setProperty('--c', COL[i % 6]); d.innerHTML = p ? `<div class="av">${p.name[0]}</div><div class="nm"></div><div class="tg">${info.me === p.id ? 'أنت' : 'جاهز ✓'}</div>` : '<div class="av">+</div><div class="nm">في الانتظار</div><div class="tg"></div>'; if (p) d.querySelector('.nm').textContent = p.name; el.appendChild(d); }
+    $('#lobCnt').textContent = `${ar(pl.length)}/٦`; $('#lobBar').style.width = pl.length / 6 * 100 + '%';
+    const host = info && info.role === 'host', pub = info && info.mode === 'pub';
+    if (info && info.code && info.mode === 'priv') { $('#privOut').textContent = 'الكود: ' + info.code + ' (اضغط للنسخ)'; $('#privOut').dataset.c = info.code; }
+    if (pub) $('#lobMsg').textContent = pl.length < 2 ? 'منتظرين لاعبين…' + (info.left ? ` (${ar(info.left)})` : '') : (info.left != null ? `تبدأ بعد ${ar(info.left)} ث أو لما تكتمل ٦` : 'جاري الانتظار');
+    else $('#lobMsg').textContent = !info || !info.code ? '' : host ? (pl.length < 2 ? 'ابعت الكود لصحابك وانتظرهم' : 'اضغط «ابدأ» لما صحابك يدخلوا') : 'في انتظار صاحب الغرفة يضغط ابدأ';
+    $('#privStart').style.display = host && info.mode === 'priv' && pl.length >= 2 ? '' : 'none';
   }
-  function tick() {
-    const s = (performance.now() - L.t0) / 1000, left = Math.max(0, 25 - s), n = L.players.length;
-    if (L.mode === 'priv') { $('#lobMsg').textContent = n < 2 ? 'ابعت الكود لصحابك وانتظرهم' : 'اضغط «ابدأ» لما صحابك يدخلوا'; $('#lobBar').style.width = n / 6 * 100 + '%'; $('#privStart').style.display = n >= 2 && L.priv ? '' : 'none'; if (Math.random() < 0.05 && n < 4) { const nm = FAKE.filter((x) => !L.players.map((p) => p.name).includes(x))[0]; L.players.push({ name: nm }); draw(L.players.length - 1); } return; }
-    if (L.mode !== 'pub') return;
-    if (n >= 6) { $('#lobMsg').textContent = 'اكتملت! السباق هيبدأ…'; $('#lobBar').style.width = '100%'; return finish(); }
-    if (left <= 0) { if (n >= 2) { $('#lobMsg').textContent = 'المهلة خلصت، هنبدأ باللي موجودين…'; return finish(); } L.t0 = performance.now(); }
-    $('#lobMsg').textContent = n < 2 ? 'بندوّر على لاعبين…' : `تبدأ بعد ${ar(Math.ceil(left))} ث أو لما تكتمل`; $('#lobBar').style.width = Math.max(n / 6 * 100, (1 - left / 25) * 100) + '%';
-    if (Math.random() < 0.012 * 60 / 60 * 3.2 && n < 6) { const used = L.players.map((p) => p.name); const nm = FAKE.filter((x) => !used.includes(x))[0]; if (nm) { L.players.push({ name: nm }); draw(L.players.length - 1); sfx('pick'); } }
+  function open() {
+    cleanup(); L.on = true; $('#lobName').value = localStorage.getItem('aq-name') || ''; $('#lobTitle').textContent = 'العب أونلاين'; $('#lobby').classList.add('on', 'pick'); $('#privP').classList.remove('on'); $('#privOut').textContent = ''; draw(null); audioInit(); sfx('click');
   }
-  function finish() { clearInterval(L.timer); L.timer = null; setTimeout(() => { if (!L.on) return; AINAMES.splice(0, 5, ...L.players.filter((p) => !p.me).map((p) => p.name).concat(['زكي', 'حودة', 'سمسم', 'الريس', 'نونو']).slice(0, 5)); close(); startGame(); }, 1200); }
-  function open(priv) {
-    L.priv = false; L.mode = null; L.on = true; $('#lobTitle').textContent = 'العب أونلاين'; $('#lobby').classList.add('on', 'pick'); clearInterval(L.timer); L.timer = null; $('#lobName').value = localStorage.getItem('aq-name') || ''; L.players = [{ name: myName(), me: true }]; L.t0 = performance.now();
-    $('#privP').classList.remove('on'); draw(); audioInit(); sfx('click');
+  function cleanup() { if (O) { O.leave(); O = null; } }
+  function close() { cleanup(); L.on = false; $('#lobby').classList.remove('on'); }
+  async function go(mode) {
+    $('#lobby').classList.remove('pick'); $('#privP').classList.toggle('on', mode === 'priv'); $('#lobTitle').textContent = mode === 'pub' ? 'غرفة عامة' : 'غرفة خاصة'; draw(null);
+    $('#lobNote').textContent = mode === 'pub' ? 'بتبدأ لما تكتمل ٦، أو بعد المهلة لو فيه ٢ على الأقل. تقدر تخرج في أي وقت' : 'مفيش بدء تلقائي. صاحب الغرفة بس هو اللي بيضغط ابدأ'; sfx('click');
+    if (mode === 'pub') { cleanup(); O = createOnline(cb()); try { await O.publicSearch(myName(), S.car); } catch (e) { $('#lobMsg').textContent = 'تعذّر الاتصال. جرّب تاني'; } }
+    else $('#lobMsg').textContent = 'أنشئ غرفة أو اكتب كود صاحبك';
   }
-  function close() { L.priv = false; L.mode = null; L.on = false; clearInterval(L.timer); L.timer = null; $('#lobby').classList.remove('on'); }
-  const go = (mode) => { L.mode = mode; L.players = [{ name: myName(), me: true }]; L.t0 = performance.now(); L.priv = false; $('#lobby').classList.remove('pick'); $('#lobTitle').textContent = mode === 'pub' ? 'غرفة عامة' : 'غرفة خاصة'; $('#privP').classList.toggle('on', mode === 'priv'); $('#privStart').style.display = 'none'; $('#privOut').textContent = ''; $('#lobNote').textContent = mode === 'pub' ? 'بتبدأ لما تكتمل ٦، أو بعد المهلة لو فيه ٢ على الأقل. تقدر تخرج في أي وقت' : 'مفيش بدء تلقائي. صاحب الغرفة بس هو اللي بيضغط ابدأ'; draw(); clearInterval(L.timer); L.timer = setInterval(tick, 500); sfx('click'); };
   $('#pickPub').onclick = () => go('pub'); $('#pickPriv').onclick = () => go('priv');
-  $('#onlineBtn').onclick = () => open(false); $('#lobX').onclick = $('#lobLeave').onclick = close;
-  $('#lobName').oninput = () => { localStorage.setItem('aq-name', $('#lobName').value); if (L.players[0]) { L.players[0].name = myName(); draw(); } };
-  $('#lobPriv').onclick = () => $('#privP').classList.toggle('on');
-  $('#privNew').onclick = () => { const c = Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join(''); $('#privOut').textContent = c; $('#lobMsg').textContent = 'ابعت الكود لصحابك'; L.priv = true; $('#privStart').style.display = 'none'; };
-  $('#privStart').onclick = () => { if (L.mode === 'priv' && L.priv && L.players.length >= 2) finish(); };
-  $('#privJoin').onclick = () => { const c = $('#privCode').value.trim().toUpperCase(); $('#privOut').textContent = c.length === 6 ? '✓ ' + c : 'الكود ٦ حروف'; };
+  $('#onlineBtn').onclick = open; $('#lobX').onclick = $('#lobLeave').onclick = close;
+  $('#lobName').oninput = () => localStorage.setItem('aq-name', $('#lobName').value);
+  $('#privNew').onclick = async () => { cleanup(); O = createOnline(cb()); $('#lobMsg').textContent = 'بنجهّز الغرفة…'; try { await O.host('priv', myName(), S.car); } catch (e) { $('#lobMsg').textContent = 'تعذّر إنشاء الغرفة'; } };
+  $('#privJoin').onclick = async () => {
+    const c = $('#privCode').value.trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(c)) { $('#lobMsg').textContent = 'الكود ٦ حروف/أرقام'; return; }
+    cleanup(); O = createOnline(cb()); $('#lobMsg').textContent = 'بندخل الغرفة…';
+    try { await O.join(c, myName(), S.car, 20000); } catch (e) { $('#lobMsg').textContent = e.message === 'nocode' ? 'مفيش غرفة بالكود ده' : e.message === 'full' ? 'الغرفة مليانة' : 'تعذّر الاتصال (الشبكة ممكن تمنع الاتصال المباشر)'; cleanup(); }
+  };
+  $('#privStart').onclick = () => { if (O) O.start(); };
+  $('#privOut').onclick = () => { const c = $('#privOut').dataset.c; if (!c) return; const url = location.origin + location.pathname + '?room=' + c; try { if (navigator.share) navigator.share({ title: 'سباق', text: 'ادخل غرفتي: ' + c, url }); else navigator.clipboard.writeText(url); } catch (e) { /* ignore */ } };
+  const rm = Q.get('room'); if (rm && /^[A-Za-z0-9]{6}$/.test(rm)) { setTimeout(() => { open(); $('#pickPriv').click(); $('#privCode').value = rm.toUpperCase(); }, 600); }
+  // state sender (independent of render rate)
+  setInterval(() => {
+    if (!ONLINE || !O || !player || !(state === 'race' || state === 'cd' || state === 'finished')) return; const c = player;
+    O.sendState({ x: +c.x.toFixed(2), y: +c.y.toFixed(2), z: +c.z.toFixed(2), h: +c.h.toFixed(3), vx: +c.vx.toFixed(2), vz: +c.vz.toFixed(2), sp: +c.speed.toFixed(1), idx: c.idx, pr: c.prog, lap: c.lap, lat: +(c.lat || 0).toFixed(1), b: c.boost ? 1 : 0, st: +(c.steer || 0).toFixed(2), fin: c.finished ? +c.fin.toFixed(2) : 0 });
+  }, 66);
+  window.__endOnline = () => { cleanup(); };
+  window.__online = () => O;
 }
 
 /* ---------- sun glare: soft CSS flare where the sun is on screen ---------- */
@@ -1294,7 +1335,7 @@ function glareUpdate() {
 }
 
 /* ---------- version + fps meter (long-press the time box, or ?debug) ---------- */
-const BUILD = 'v' + CACHE_V + ' · ' + 'b20261204c';
+const BUILD = 'v' + CACHE_V + ' · ' + 'b20261204d-online';
 (function () {
   const fb = document.createElement('div'); fb.id = 'fpsb'; fb.style.cssText = 'position:fixed;left:6px;top:calc(env(safe-area-inset-top,0px) + 96px);z-index:60;background:rgba(0,0,0,.6);color:#9f9;font:11px/1.3 monospace;padding:3px 6px;border-radius:6px;pointer-events:none;display:none;direction:ltr;white-space:pre';
   document.body.appendChild(fb); let on = !!DEBUG, fr = 0, t0 = performance.now(), worst = 0, last = t0;
