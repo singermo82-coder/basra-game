@@ -110,7 +110,12 @@
       else if (window.aqInstallHint) window.aqInstallHint();
       else alert('من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».');
     };
-    [home, account, hub, install].forEach(function (n) { grid.appendChild(n); });
+    var snd = el('button', '', '<b>🔊</b><span>الصوت</span>');
+    snd.type = 'button';
+    var paint = function () { var on = window.AQFX ? AQFX.enabled() : true; snd.firstChild.textContent = on ? '🔊' : '🔇'; snd.lastChild.textContent = on ? 'الصوت شغال' : 'الصوت مقفول'; };
+    snd.onclick = function () { if (window.AQFX) { AQFX.toggle(); paint(); } };
+    paint(); document.addEventListener('aq-sound', paint);
+    [home, account, hub, snd, install].forEach(function (n) { grid.appendChild(n); });
     var homes = [].slice.call(grid.children).filter(function (a) { return a.tagName === 'A' && /index\.html/i.test(a.getAttribute('href') || ''); });
     homes.slice(1).forEach(function (a) { a.remove(); });
   }
