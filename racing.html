@@ -21,13 +21,13 @@ button:active{transform:scale(.96)}
 /* one-finger pad */
 #pad{position:absolute!important;inset:0;pointer-events:auto;touch-action:none;z-index:0}
 .top,.icons,#mmWrap,.speed{z-index:2}.icons{pointer-events:auto}
-#ring{position:absolute;width:150px;height:190px;margin:-95px 0 0 -75px;border-radius:75px;border:2px solid rgba(255,255,255,.35);background:rgba(20,10,36,.22);display:none;pointer-events:none}
+#ring{position:absolute;width:150px;height:190px;margin:-95px 0 0 -75px;border-radius:75px;border:2px solid rgba(255,255,255,.35);background:rgba(20,10,36,.08);display:none;pointer-events:none}
 #ring.on{display:block}
 #ring .u,#ring .d{position:absolute;left:0;right:0;text-align:center;font-size:12px;font-weight:900;color:#fff;opacity:.55}
 #ring .u{top:7px;color:#ffcf5a}#ring .d{bottom:7px}
 #ring.n{border-color:#ffcf5a;background:rgba(232,100,28,.28)}#ring.n .u{opacity:1}
 #ring.dr{border-color:#9fd4ff;background:rgba(80,140,230,.25)}#ring.dr .d{opacity:1}
-#dot{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#f4c56f);box-shadow:0 0 14px rgba(255,200,100,.7)}
+#dot{opacity:.55;position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#f4c56f);box-shadow:0 0 14px rgba(255,200,100,.7)}
 #hint{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:15px;line-height:1.6;color:#fff;text-shadow:0 2px 6px #000;background:rgba(20,10,36,.5);margin:0 auto;width:max-content;max-width:90vw;padding:8px 16px;border-radius:14px;pointer-events:none;transition:opacity .6s}
 #hint.off{opacity:0}
 /* hud */
