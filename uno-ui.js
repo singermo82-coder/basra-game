@@ -166,7 +166,7 @@ function afterLocal() {
 var ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function code() { var c = ''; for (var i = 0; i < 6; i++) c += ALPH[UN.rnd(ALPH.length)]; return c; }
 function db() { return window.firebase.database(); }
-function stopOnline() { if (roomRef && listener) try { roomRef.off('value', listener); } catch (e) {} roomRef = null; listener = null; roomId = ''; $('lobby').classList.remove('show'); }
+function stopOnline() { if (window.AQLobby) AQLobby.stop(); if (roomRef && listener) try { roomRef.off('value', listener); } catch (e) {} roomRef = null; listener = null; roomId = ''; $('lobby').classList.remove('show'); }
 function info(t) { $('onInfo').textContent = t; }
 function listen() {
   listener = function (snap) {
@@ -174,7 +174,7 @@ function listen() {
     var first = !state || state.type !== 'uno' || mode !== 'online' || state._r !== roomId;
     var prev = state; state = s; state._r = roomId; me = pid();
     if (s.status === 'waiting') { lobbyShow(); $('mine').innerHTML = ''; $('opps').innerHTML = ''; return; }
-    $('lobby').classList.remove('show');
+    $('lobby').classList.remove('show'); if (window.AQLobby) AQLobby.stop();
     if (prev && prev.seq !== s.seq && prev.status === 'playing' && prev.type === 'uno' && prev.order && s.order) { var last = s.log || ''; FX.play(s.status === 'over' ? (s.winner === me ? 'win' : 'lose') : 'place'); }
     if (prev && prev.status === 'over' && s.status === 'playing') { shownEnd = ''; $('endOv').classList.remove('show'); }
     render();
@@ -186,12 +186,16 @@ function lobbyShow() {
   $('lobCode').textContent = roomId;
   $('lobPl').textContent = 'اتصل ' + n + ' من ' + g.max + ': ' + Object.keys(g.players).map(function (k) { return g.players[k].name; }).join('، ');
   $('lobStart').disabled = !(g.host === me && n >= 2); $('lobStart').style.display = g.host === me ? '' : 'none';
+  if (g.host === me) {
+    if (g.auto !== 0 && n >= g.max && !lobbyShow.go) { lobbyShow.go = 1; startOnline(); return; }
+    if (g.pub && window.AQLobby) AQLobby.sync(roomId, { host: (g.players[me] || {}).name || name, seats: g.max, filled: n, opts: g.opts || {} });
+  }
   $('lobby').classList.add('show'); $('sub').textContent = 'قعدة ' + roomId; $('msg').textContent = 'في انتظار اللاعبين...'; $('disc').innerHTML = ''; $('disc').dataset.i = ''; $('deckN').textContent = '0';
 }
 function mkRoom() {
   stopOnline(); clearT(); mode = 'online'; me = pid(); name = $('nameIn').value.trim() || name; store.set('aq-uno-name', name);
-  var c = code(), ref = db().ref('games/uno_' + c), max = +$('maxIn').value, pl = {}; pl[me] = { name: name, joinedAt: Date.now() };
-  ref.set({ type: 'uno', status: 'waiting', host: me, max: max, players: pl, created: Date.now() })
+  var c = code(), ref = db().ref('games/uno_' + c), max = +$('maxIn').value, pl = {}, lo = window.AQLobby ? AQLobby.read() : { opts: {}, pub: false }; lobbyShow.go = 0; pl[me] = { name: name, joinedAt: Date.now() };
+  ref.set({ type: 'uno', status: 'waiting', host: me, max: max, opts: lo.opts, pub: lo.pub, auto: lo.opts.auto, players: pl, created: Date.now() })
     .then(function () { roomRef = ref; roomId = c; shownEnd = ''; state = null; closeAll(); listen(); })
     .catch(function () { info('تعذر إنشاء القعدة، اتأكد من النت'); });
 }
@@ -217,7 +221,7 @@ function startOnline() {
     if (!f || f.status !== 'waiting' || f.host !== me) return;
     var ids = Object.keys(f.players).sort(function (a, b) { return f.players[a].joinedAt - f.players[b].joinedAt; });
     if (ids.length < 2) return;
-    var g = UN.newState(ids.map(function (k) { return f.players[k].name; }), ids); g.host = f.host; g.max = f.max; g.players = f.players; return g;
+    var g = UN.newState(ids.map(function (k) { return f.players[k].name; }), ids, f.opts); g.host = f.host; g.max = f.max; g.players = f.players; g.opts = f.opts; g.pub = f.pub; g.auto = f.auto; return g;
   }, undefined, false);
 }
 $('lobStart').onclick = startOnline;
@@ -243,7 +247,7 @@ function nextGame() {
   if (mode === 'ai') return startAI();
   roomRef.transaction(function (f) {
     if (!f || f.host !== me || f.status !== 'over') return;
-    var g = UN.newState(f.order.map(function (k) { return f.names[k]; }), f.order); g.host = f.host; g.max = f.max; g.players = f.players; return g;
+    var g = UN.newState(f.order.map(function (k) { return f.names[k]; }), f.order, f.opts); g.host = f.host; g.max = f.max; g.players = f.players; g.opts = f.opts; g.pub = f.pub; g.auto = f.auto; return g;
   }, undefined, false);
 }
 function closeAll() { document.querySelectorAll('.ov').forEach(function (o) { if (o.id !== 'lobby' && o.id !== 'endOv') o.classList.remove('show'); }); }
@@ -257,6 +261,7 @@ document.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = fun
 $('mAI').onclick = function () { name = $('nameIn').value.trim() || name; store.set('aq-uno-name', name); $('aiBox').style.display = ''; $('onBox').style.display = 'none'; startAI(); };
 $('mOn').onclick = function () { $('aiBox').style.display = 'none'; $('onBox').style.display = ''; };
 document.querySelectorAll('[data-bots]').forEach(function (b) { b.onclick = function () { nBots = +b.dataset.bots; store.set('aq-uno-bots', nBots); paintMenu(); }; });
+if (window.AQLobby) AQLobby.mount({ game: 'uno', box: $('onBox'), seatsEl: $('maxIn'), onJoin: function (c) { joinRoom(c); }, options: [{ k: 'hand', label: 'كروت البداية', short: '% كروت', def: 7, choices: [[5, '5 كروت'], [7, '7 كروت (الأصلي)'], [10, '10 كروت']] }] });
 $('mkRoom').onclick = mkRoom; $('joinBtn').onclick = function () { joinRoom($('joinIn').value); };
 $('mSnd').onclick = function () { FX.toggle(); paintMenu(); };
 $('mRules').onclick = function () { $('menu').classList.remove('show'); $('rules').classList.add('show'); };

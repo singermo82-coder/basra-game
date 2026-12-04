@@ -55,7 +55,7 @@ function cardEl(c, o) {
 function revealFor(p, i) { return reveals[p + ':' + i]; }
 function render() {
   var g = state;
-  $('sub').textContent = !g ? 'جاهز' : (mode === 'online' ? 'أونلاين · ' + roomId : 'ضد المعلم') + ' · جولة ' + g.round + '/5';
+  $('sub').textContent = !g ? 'جاهز' : (mode === 'online' ? 'أونلاين · ' + roomId : 'ضد المعلم') + ' · جولة ' + g.round + '/' + (g.rounds || 5);
   var SLOTS = {1:[[50,16]],2:[[15,38],[85,38]],3:[[15,46],[50,15],[85,46]],4:[[15,56],[35,15],[65,15],[85,56]],5:[[15,78],[15,36],[50,15],[85,36],[85,78]]};
   var opps = $('opps'), mine = $('mine'); opps.innerHTML = ''; mine.innerHTML = '';
   if (!g || g.status === 'waiting') { $('deckN').textContent = '0'; $('disc').className = 'c empty'; $('disc').innerHTML = ''; $('drawn').className = 'c empty'; $('drawn').innerHTML = ''; $('meNm').textContent = ''; setMsg(g ? 'مستنيين اللاعبين...' : 'افتح القائمة وابدأ'); buttons(); return; }
@@ -184,11 +184,11 @@ function showEnd() {
 function nextRound() {
   $('endOv').classList.remove('show');
   if (!state) return;
-  if (state.status === 'complete') { if (mode === 'ai') startAI(); else if (mode === 'online' && state.host === me) { var ids = state.order, names = ids.map(function (i) { return state.players[i].name; }); var g = SK.newState(names, ids, 100); g.host = state.host; g.max = state.max; roomRef.set(g); } return; }
+  if (state.status === 'complete') { if (mode === 'ai') startAI(); else if (mode === 'online' && state.host === me) { var ids = state.order, names = ids.map(function (i) { return state.players[i].name; }); var g = SK.newState(names, ids, 100, state.rounds); g.host = state.host; g.max = state.max; g.opts = state.opts; g.pub = state.pub; g.auto = state.auto; roomRef.set(g); } return; }
   if (state.status !== 'ended') return;
   var ids2 = state.order, names2 = ids2.map(function (i) { return state.players[i].name; }), sc = {};
   ids2.forEach(function (i) { sc[i] = state.players[i].score; });
-  var n = SK.newState(names2, ids2, state.target); n.round = state.round + 1; n.history = state.history; n.host = state.host; n.max = state.max;
+  var n = SK.newState(names2, ids2, state.target, state.rounds); n.opts = state.opts; n.pub = state.pub; n.auto = state.auto; n.round = state.round + 1; n.history = state.history; n.host = state.host; n.max = state.max;
   ids2.forEach(function (i) { n.players[i].score = sc[i] || 0; n.players[i].seen = n.round === 5 ? [] : [0, 1]; });
   reveals = {}; peeked = {}; bk = {}; initBk(n);
   if (mode === 'online') roomRef.set(n); else { state = n; render(); afterLocal(); }
@@ -235,12 +235,12 @@ function botStep() {
 var ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function code() { var c = ''; for (var i = 0; i < 6; i++) c += ALPH[SK.rnd(ALPH.length)]; return c; }
 function db() { return window.firebase.database(); }
-function stopOnline() { if (roomRef && listener) try { roomRef.off('value', listener); } catch (e) {} roomRef = null; listener = null; roomId = ''; $('lobby').classList.remove('show'); }
+function stopOnline() { if (window.AQLobby) AQLobby.stop(); if (roomRef && listener) try { roomRef.off('value', listener); } catch (e) {} roomRef = null; listener = null; roomId = ''; $('lobby').classList.remove('show'); }
 function info(t) { $('onInfo').textContent = t; }
 function listen() {
   listener = function (snap) {
     var s = SK.clean(snap.val()); if (!s) return; state = s; me = pid();
-    if (s.status === 'waiting') lobbyShow(); else $('lobby').classList.remove('show');
+    if (s.status === 'waiting') lobbyShow(); else { $('lobby').classList.remove('show'); if (window.AQLobby) AQLobby.stop(); }
     render();
   };
   roomRef.on('value', listener);
@@ -251,11 +251,15 @@ function lobbyShow() {
   $('lobPl').textContent = 'اتصل ' + n + ' من ' + g.max + ': ' + Object.keys(g.players).map(function (k) { return g.players[k].name; }).join('، ');
   $('lobStart').disabled = !(g.host === me && n >= 2); $('lobStart').style.display = g.host === me ? '' : 'none';
   $('lobby').classList.add('show');
+  if (g.host === me) {
+    if (g.auto !== 0 && n >= g.max && !lobbyShow.go) { lobbyShow.go = 1; startRoom(); return; }
+    if (g.pub && window.AQLobby) AQLobby.sync(roomId, { host: (g.players[me] || {}).name || name, seats: g.max, filled: n, opts: g.opts || {} });
+  }
 }
 function mkRoom() {
   stopOnline(); mode = 'online'; me = pid(); name = $('nameIn').value.trim() || name; store.set('aq-skrew-name', name);
-  var c = code(), ref = db().ref('games/skrew_' + c), max = +$('maxIn').value;
-  ref.set({ type: 'skrew', status: 'waiting', host: me, max: max, players: (function () { var o = {}; o[me] = { name: name, joinedAt: Date.now() }; return o; })(), created: Date.now() })
+  var c = code(), ref = db().ref('games/skrew_' + c), max = +$('maxIn').value, lo = window.AQLobby ? AQLobby.read() : { opts: {}, pub: false }; lobbyShow.go = 0;
+  ref.set({ type: 'skrew', status: 'waiting', host: me, max: max, opts: lo.opts, pub: lo.pub, auto: lo.opts.auto, players: (function () { var o = {}; o[me] = { name: name, joinedAt: Date.now() }; return o; })(), created: Date.now() })
     .then(function () { roomRef = ref; roomId = c; target = null; reveals = {}; peeked = {}; shownEnd = ''; closeAll(); listen(); })
     .catch(function () { info('تعذر إنشاء القعدة، اتأكد من النت'); });
 }
@@ -273,13 +277,14 @@ function joinRoom(raw) {
     return p.then(function () { stopOnline(); mode = 'online'; roomRef = ref; roomId = c; target = null; reveals = {}; peeked = {}; shownEnd = ''; closeAll(); listen(); });
   }).catch(function () { info('تعذر الدخول، جرب تاني'); });
 }
-$('lobStart').onclick = function () {
+function startRoom() {
   roomRef.once('value').then(function (s) {
     var f = s.val(); if (!f || f.status !== 'waiting') return;
     var ids = Object.keys(f.players), names = ids.map(function (k) { return f.players[k].name; });
-    var g = SK.newState(names, ids, 100); g.host = me; g.max = f.max; return roomRef.set(g);
+    var g = SK.newState(names, ids, 100, (f.opts || {}).rounds); g.host = me; g.max = f.max; g.opts = f.opts; g.pub = f.pub; g.auto = f.auto; return roomRef.set(g);
   });
-};
+}
+$('lobStart').onclick = startRoom;
 $('lobShare').onclick = function () {
   var u = location.origin + location.pathname + '?room=' + roomId;
   if (navigator.share) navigator.share({ title: 'نيو سكرو', text: 'تعالى نلعب سكرو. الكود ' + roomId, url: u }).catch(function () {});
@@ -299,6 +304,7 @@ document.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = fun
 $('mAI').onclick = function () { name = $('nameIn').value.trim() || name; store.set('aq-skrew-name', name); $('aiBox').style.display = ''; $('onBox').style.display = 'none'; startAI(); };
 $('mOn').onclick = function () { $('aiBox').style.display = 'none'; $('onBox').style.display = ''; };
 document.querySelectorAll('[data-lv]').forEach(function (b) { b.onclick = function () { lv = b.dataset.lv; store.set('aq-skrew-lv', lv); paintMenu(); }; });
+if (window.AQLobby) AQLobby.mount({ game: 'skrew', box: $('onBox'), seatsEl: $('maxIn'), onJoin: function (c) { joinRoom(c); }, options: [{ k: 'rounds', label: 'عدد الجولات', short: '% جولات', def: 5, choices: [[3, '3 جولات'], [5, '5 جولات (الأصلي)']] }] });
 $('mkRoom').onclick = mkRoom; $('joinBtn').onclick = function () { joinRoom($('joinIn').value); };
 $('mSnd').onclick = function () { FX.toggle(); paintMenu(); };
 $('mRules').onclick = function () { $('menu').classList.remove('show'); $('rules').classList.add('show'); };

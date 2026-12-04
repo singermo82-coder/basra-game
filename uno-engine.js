@@ -37,7 +37,8 @@
   function newState(names, ids, opts) {
     var g = { type: 'uno', status: 'playing', order: ids.slice(), names: {}, hands: {}, deck: shuffle(deck()), disc: [], cur: 0, dir: 1, color: 'R', drew: null, called: {}, vuln: null, winner: null, scores: {}, seq: 0, at: Date.now(), log: '' };
     ids.forEach(function (id, k) { g.names[id] = names[k]; g.hands[id] = []; g.called[id] = false; });
-    for (var r = 0; r < 7; r++) ids.forEach(function (id) { draw1(g, id); });
+    var hn = opts && +opts.hand >= 3 && +opts.hand <= 10 ? +opts.hand : 7; g.hand0 = hn;
+    for (var r = 0; r < hn; r++) ids.forEach(function (id) { draw1(g, id); });
     /* first discard must be a number card */
     var c; do { c = g.deck.pop(); if (!/^[0-9]$/.test(c.v)) { g.deck.unshift(c); c = null; } } while (!c);
     g.disc.push(c); g.color = c.c; g.cur = rnd(ids.length);
