@@ -10,3 +10,4 @@ Assets and libraries
 - Backgrounds: Poly Haven CC0 HDRIs sunset_forest, goegap_road, sunny_country_road, german_town_street (4k tone-mapped to JPG for the visible background; 1k HDR for lighting/reflections).
 - Tree crowns: photo cut-outs made from Poly Haven sunny_country_road (CC0), bark trunk from ambientCG Bark014.
 - Backgrounds also: mealie_road, small_harbour_sunset (Poly Haven CC0).
+- Car Concept: Khronos glTF-Sample-Assets, CC BY 4.0 (Khronos Group / model authors as listed in the sample-assets README); textures reduced to 512 px and Draco-compressed.

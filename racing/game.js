@@ -394,7 +394,7 @@ const glow = new Particles(420, glowTex('rgba(255,255,255,1)', 'rgba(255,255,255
 
 /* ---------- cars ---------- */
 const CAR_FILES = ['red', 'yellow', 'green', 'purple', 'blue', 'white']; const CAR_NAMES = ['الأحمر', 'الأصفر', 'الأخضر', 'البنفسجي', 'الأزرق', 'الأبيض']; const CAR_HEX = ['#c8101a', '#f2b705', '#1f8f4a', '#6a2fb0', '#1565d8', '#eceff3'];
-const CARSCALE = 0.86; const gltfLoader = new GLTFLoader(); { const dl = new DRACOLoader(); dl.setDecoderPath('./racing/draco/'); gltfLoader.setDRACOLoader(dl); } const models = []; const vmodels = { kart: [], ferrari: [] }; let tentsModel = null;
+const CARSCALE = 0.86; const gltfLoader = new GLTFLoader(); { const dl = new DRACOLoader(); dl.setDecoderPath('./racing/draco/'); gltfLoader.setDRACOLoader(dl); } const models = []; const vmodels = { kart: [], ferrari: [], concept: [] }; let tentsModel = null;
 const loadGLB = (u) => new Promise((res, rej) => gltfLoader.load(u, (g) => res(g.scene), undefined, rej));
 
 /* Ferrari 458 (CC-BY 4.0, vicent091036 via three.js examples): baked + merged per material so each car is ~25 draw calls, wheels are separate pivots */
@@ -421,6 +421,38 @@ function prepareCars(scene0, hexes) {
     mk(bodyParts, root);
     const names = { fl: 'wheel-front-left', fr: 'wheel-front-right', rl: 'wheel-back-left', rr: 'wheel-back-right' };
     for (const k of ['fl', 'fr', 'rl', 'rr']) { const piv = new THREE.Group(); piv.name = names[k]; piv.position.copy(wc[k]); mk(wheelParts[k], piv); root.add(piv); }
+    out.push(root);
+  });
+  return out;
+}
+
+
+/* Khronos "Car Concept" (CC BY 4.0), textures reduced to 512 px and Draco-compressed (2.9 MB); baked per material like the Ferrari */
+function prepareConcept(scene0, hexes) {
+  scene0.updateMatrixWorld(true);
+  const W = {}; scene0.traverse((o) => { if (/^Wheel(Front|Rear)[LR]$/.test(o.name)) W[o.name] = o; });
+  const zf = (W.WheelFrontL.matrixWorld.elements[14] + W.WheelFrontR.matrixWorld.elements[14]) / 2, zr = (W.WheelRearL.matrixWorld.elements[14] + W.WheelRearR.matrixWorld.elements[14]) / 2;
+  const flip = zf < zr ? -1 : 1; const rot = new THREE.Matrix4().makeRotationY(flip < 0 ? Math.PI : 0);
+  const DROP = /^(Interior|Engine|BodyHoodInterior|BodyHoodUnder|BodyWindshieldWipers|License|Axles)/;
+  const body = new Map(); const wh = {}; const wc = {};
+  for (const k in W) { const b = new THREE.Box3(); W[k].traverse((o) => { if (o.isMesh) b.expandByObject(o); }); wc[k] = b.getCenter(new THREE.Vector3()).applyMatrix4(rot); wh[k] = new Map(); }
+  scene0.traverse((o) => {
+    if (!o.isMesh) return; let n = o, wk = null, drop = false; while (n && n !== scene0) { if (/^Wheel(Front|Rear)[LR]$/.test(n.name)) wk = n.name; if (DROP.test(n.name)) drop = true; n = n.parent; }
+    if (drop) return; const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); g.applyMatrix4(rot);
+    for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal' && a !== 'uv' && a !== 'uv1') g.deleteAttribute(a);
+    if (wk) g.translate(-wc[wk].x, -wc[wk].y, -wc[wk].z);
+    const M = wk ? wh[wk] : body; const key = (Array.isArray(o.material) ? o.material[0] : o.material).uuid; if (!M.has(key)) M.set(key, { mat: Array.isArray(o.material) ? o.material[0] : o.material, gs: [] }); M.get(key).gs.push(g);
+  });
+  const out = [];
+  hexes.forEach((hex) => {
+    const root = new THREE.Group();
+    const mk = (M, parent) => { for (const { mat, gs } of M.values()) { let m = mat.clone(); const nm = mat.name || '';
+      if (/^Paint 1/.test(nm)) { m.color.set(hex); m.map = null; m.metalness = 0.6; m.roughness = 0.28; m.clearcoat = 1; m.clearcoatRoughness = 0.03; }
+      if (/^Glass/.test(nm) || m.transmission > 0) { m.transmission = 0; m.thickness = 0; m.transparent = true; m.opacity = 0.42; m.color = new THREE.Color(0x10151c); m.roughness = 0.03; m.metalness = 0.2; m.depthWrite = false; }
+      m.iridescence = 0; m.envMapIntensity = 1.0; const gg = gs.map((g) => { for (const k of ['uv', 'uv1']) if (!g.attributes[k]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; }); const mesh = new THREE.Mesh(mergeGeometries(gg, false), m); mesh.castShadow = true; parent.add(mesh); } };
+    mk(body, root);
+    const names = { WheelFrontL: 'wheel-front-left', WheelFrontR: 'wheel-front-right', WheelRearL: 'wheel-back-left', WheelRearR: 'wheel-back-right' };
+    for (const k in names) { const piv = new THREE.Group(); piv.name = names[k]; piv.position.copy(wc[k]); mk(wh[k], piv); root.add(piv); }
     out.push(root);
   });
   return out;
@@ -773,11 +805,11 @@ function buildMenu() {
   seg('#diffSel', [[0, 'سهل'], [1, 'عادي'], [2, 'صعب']], S.diff, (v) => { S.diff = v; });
   seg('#lapSel', [[2, '٢'], [3, '٣'], [5, '٥']], S.laps, (v) => { S.laps = v; });
   seg('#eSel', [['forest', 'غابة'], ['desert', 'صحراء'], ['sunset', 'غروب'], ['country', 'ريف'], ['town', 'مدينة'], ['farm', 'مزارع'], ['coast', 'ساحل']], S.env, (v) => { if (v !== S.env) setEnv(v); });
-  seg('#vSel', [['kart', 'كارت كرتوني'], ['ferrari', 'سيارة واقعية']], S.veh, (v) => { S.veh = v; saveS(); useVeh(); showMenuCar(); sfx('click'); });
+  seg('#vSel', [['kart', 'كارت كرتوني'], ['ferrari', 'سيارة واقعية'], ['concept', 'سيارة كونسبت']], S.veh, (v) => { S.veh = v; saveS(); useVeh(); showMenuCar(); sfx('click'); });
   seg('#qSel', [['auto', 'تلقائي'], ['low', 'منخفضة'], ['med', 'متوسطة'], ['high', 'عالية']], S.quality, (v) => { S.quality = v; if (v !== 'auto') qLevel = QLEVELS.indexOf(v); else qLevel = matchMedia('(pointer:coarse)').matches ? 1 : 2; applyQuality(); buildTrack(); });
   $('#best').textContent = S.best ? `أفضل زمن سباق: ${fmt(S.best)}` : '';
 }
-function useVeh() { models.length = 0; (vmodels[S.veh] || vmodels.kart).forEach((x) => models.push(x)); }
+function useVeh() { models.length = 0; (vmodels[S.veh] && vmodels[S.veh].length ? vmodels[S.veh] : vmodels.kart).forEach((x) => models.push(x)); }
 let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.root); if (!models.length) return; menuCar = new Car(models[S.car], true, ''); menuCar.reset(Math.round(8 / SP) % NN, 0); const f = trackFrame(menuCar.idx); menuCar.root.position.set(menuCar.x, f.y, menuCar.z); menuCar.root.rotation.y = menuCar.h; }
 function toMenu() { state = 'menu'; $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false; }
 function startGame() { hintEl.classList.remove('off'); setTimeout(() => hintEl.classList.add('off'), 9000);
@@ -877,6 +909,7 @@ async function boot() {
   try {
     const [fer, t] = await Promise.all([loadGLB('./racing/models/ferrari.glb'), loadGLB('./racing/models/decoration-tents.glb').catch(() => null)]);
     vmodels.ferrari = prepareCars(fer, CAR_HEX); vmodels.ferrari.forEach((x) => { x.userData = { sc: CARSCALE, tail: [0, 0.78, -2.1], tailX: 0.7, flame: 2.2 }; }); vmodels.kart = buildKarts(CAR_HEX); tentsModel = t; useVeh();
+    loadGLB('./racing/models/concept.glb').then((c) => { vmodels.concept = prepareConcept(c, CAR_HEX); vmodels.concept.forEach((x) => { x.userData = { sc: CARSCALE, tail: [0, 0.7, -2.0], tailX: 0.65, flame: 2.1 }; }); if (S.veh === 'concept') { useVeh(); showMenuCar(); } }).catch((e) => { console.warn('concept', e); window.__err2 = String(e); });
   } catch (e) { $('#loadMsg').textContent = 'تعذّر تحميل السيارات'; throw e; }
   try { applyEnv(await prepEnv(S.env)); } catch (e) { console.error('env', e); }
   buildTrack(); buildMenu(); showMenuCar(); $('#loading').classList.add('off'); window.__race = { get state() { return state; }, get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S };
