@@ -6,3 +6,4 @@ Assets and libraries
 - Environments: sky HDRIs (kloppenheim_06_puresky, syferfontein_1d_clear_puresky, qwantani_dusk_2_puresky) and textures (asphalt_02, aerial_grass_rock, aerial_sand, gravel_road; resized to 512px) from Poly Haven (polyhaven.com), CC0 1.0. Trees, cacti, palms, rocks, logs (racing/nature/*.glb): Kenney Nature Kit, CC0 1.0 (mirror: github.com/shorepine/kenney/tree/main/3d/nature). Colours of these models are re-assigned in code.
 - RGBELoader.js: three.js r160, MIT.
 - Road: asphalt_02 diffuse/normal/roughness (Poly Haven, CC0, 1k) tiled; lane paint, cracks, tyre marks, patches and dust are drawn in code over it.
+- Roadside textures (ambientCG, CC0, resized to 512): Bark014, Bricks097, Plaster001, Concrete034, Planks037A, CorrugatedSteel005, RoofingTiles014A, Leaf001 (colour+opacity, used for photo-leaf canopy cards). Signs are drawn in code.
