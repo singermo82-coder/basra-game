@@ -355,7 +355,8 @@ function roadsideProps(q0, col) {
   const NU = Math.round(LEN / 60); const upG = new THREE.CylinderGeometry(0.11, 0.15, 8.5, 6); const upI = mkI(upG, new THREE.MeshLambertMaterial({ map: T.bark, color: 0xb0a090 }), NU); let un = 0; const barG = new THREE.BoxGeometry(2.2, 0.12, 0.12); const barI = mkI(barG, new THREE.MeshLambertMaterial({ color: 0x4a3a2a }), NU);
   for (let k = 0; k < NU; k++) { const i = Math.floor(k / NU * NN) % NN; if (E !== ENVS.desert && k % 2) continue; const side = 1, p = place(GRAV + 5, side, i), [ni, d] = nearest(p.x, p.z, -1); if (d < GRAV + 3) continue; const y = groundH(p.x, p.z, ni, d); q.setFromEuler(e.set(0, Math.atan2(tx[i], tz[i]) + Math.PI / 2, 0)); v.set(p.x, y + 4.2, p.z); m4.compose(v, q, s.set(1, 1, 1)); upI.setMatrixAt(un, m4); v.y = y + 7.6; m4.compose(v, q, s); barI.setMatrixAt(un, m4); un++; }
   upI.count = barI.count = un; add(upI, false); add(barI, false);
-  if (E.night) nightProps(q0, col);
+  if (E.night || E.ring) nightProps(q0, col);
+  if (E.chev || E.guard) roadSigns(E);
 }
 
 /* ---------- night highway look (lamp rows, amber studs, blue gantry signs, lit apartment blocks), all generated in code ---------- */
@@ -398,6 +399,20 @@ function nightProps(q0, col) {
   for (let t = 0, c = 0; t < nb * 8 && c < nb; t++) { const i = (rnd() * NN) | 0, sd = rnd() < 0.5 ? -1 : 1, lat = 34 + rnd() * 70; const x = px[i] + tz[i] * lat * sd, z = pz[i] - tx[i] * lat * sd; const [ni, d] = nearest(x, z, -1); if (d < 28) continue;
     const w = 12 + rnd() * 10, dp = 10 + rnd() * 8, h = 22 + rnd() * 34; const g = new THREE.BoxGeometry(w, h, dp); const uv = g.attributes.uv; for (let a = 0; a < uv.count; a++) uv.setXY(a, uv.getX(a) * w / 12, uv.getY(a) * h / 20);
     const wallC = [0x6a6258, 0x58606a, 0x6a5c5a, 0x5a625a][(rnd() * 4) | 0]; const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: wallC, emissiveMap: wt, emissive: 0xffffff, emissiveIntensity: 1.6, map: wt })); m.position.set(x, groundH(x, z, ni, d) + h / 2 - 0.3, z); m.rotation.y = Math.atan2(tx[i], tz[i]) + (rnd() - 0.5) * 0.2; add(m); c++; }
+}
+
+/* ---------- chevron warning signs (green-bordered) on curve outsides, guardrail along the outer edge ---------- */
+function chevTex(dir) { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#1f7a3a'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#ffd400'; g.fillRect(8, 8, 240, 112); g.strokeStyle = '#111'; g.lineWidth = 14; g.lineJoin = 'miter'; for (const ox of [-34, 34]) { g.beginPath(); g.moveTo(128 + ox - dir * 26, 24); g.lineTo(128 + ox + dir * 26, 64); g.lineTo(128 + ox - dir * 26, 104); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+function roadSigns(E) {
+  const q = new THREE.Quaternion(), v = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1), m4 = new THREE.Matrix4(), e = new THREE.Euler();
+  const spots = []; let last = -99; for (let i = 0; i < NN; i += 2) { if (cv[i] > 0.012 && i - last > 4) { const j = (i + 6) % NN; const dr = (tx[j] - tx[i]) * tz[i] + (tz[j] - tz[i]) * -tx[i]; spots.push([i, dr > 0 ? 1 : -1]); last = i; } }
+  const mk = (dir) => new THREE.InstancedMesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshBasicMaterial({ map: chevTex(dir), side: THREE.DoubleSide }), spots.length + 1);
+  const mats = [mk(1), mk(-1)]; const cnt = [0, 0]; const poleG = new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6); poleG.translate(0, 1.2, 0); const poles = new THREE.InstancedMesh(poleG, new THREE.MeshLambertMaterial({ color: 0x9aa0a8 }), spots.length + 1);
+  spots.forEach(([i, turn], n) => { const out = -turn; const lat = (BARR + 1.4) * out; const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat; const yaw = Math.atan2(tx[i], tz[i]) + Math.PI;
+    q.setFromEuler(e.set(0, yaw, 0)); v.set(x, py[i], z); m4.compose(v, q, s1); poles.setMatrixAt(n, m4);
+    v.set(x, py[i] + 2.4, z); m4.compose(v, q, s1); const k = turn > 0 ? 0 : 1; mats[k].setMatrixAt(cnt[k]++, m4); });
+  poles.count = spots.length; poles.frustumCulled = false; trackGroup.add(poles); mats.forEach((m, k) => { m.count = cnt[k]; m.frustumCulled = false; trackGroup.add(m); });
+  if (E.guard) { const rg = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.34, SP * 1.05), new THREE.MeshStandardMaterial({ color: 0xc9ced4, metalness: 0.7, roughness: 0.35 }), NN * 2); let rn = 0; for (let i = 0; i < NN; i++) for (const sd of [-1, 1]) { const lat = (BARR + 0.6) * sd; v.set(px[i] + tz[i] * lat, py[i] + 0.7, pz[i] - tx[i] * lat); q.setFromEuler(e.set(0, Math.atan2(tx[i], tz[i]), 0)); m4.compose(v, q, s1); rg.setMatrixAt(rn++, m4); } rg.count = rn; rg.frustumCulled = false; trackGroup.add(rg); }
 }
 function mergeGeos(list) {
   const pos = [], uv = [], idx = []; let off = 0;
@@ -570,6 +585,17 @@ const ENVS = {
   mountain: { label: 'جبل', bg: 'bg-mountain.jpg', sky: 'sky-mountain.hdr', ground: 'sand.jpg', shoulder: 'gravel.jpg', tint: 0xd8c8a0, near: 0xb8a888, alt: 0xa89870, far: 0x9a8a70, exp: 0.95, sunI: 2.8, sunC: 0xffd8b0, hemiS: 0xcfe0ff, hemiG: 0x8a7a58, hemiI: 0.8, fogK: 1.0, fogN: 150, fogF: 1000, dens: 0.8, amp: 1.7,
     leaf: [0x6a8a4a], leafDark: [0x4a6a38], bark: 0x7a5c3a, trees: [],
     rocks: [['rock_largeA', 2, 6], ['rock_largeB', 2, 6], ['rock_largeC', 2, 6], ['rock_tallA', 3, 7], ['stone_largeB', 1.5, 3.5]] },
+  ringsunset: { label: 'دائري غروب', bg: 'bg-ringsunset.jpg', sky: 'sky-ringsunset.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xb89a80, near: 0x9a8a78, alt: 0x8a7a68, far: 0x7a6a64, exp: 1.0, sunI: 2.6, sunC: 0xffa860, hemiS: 0xffc8a0, hemiG: 0x6a5048, hemiI: 0.9, fogK: 1.0, fogN: 140, fogF: 1100, dens: 0.15, amp: 0.25, bld: 3, ring: 1,
+    leaf: [0x6a7a40], leafDark: [0x4a5a30], bark: 0x4a3626, trees: [], rocks: [['stone_largeB', 1, 2]] },
+  storm: { label: 'ريف عاصف', bg: 'bg-storm.jpg', sky: 'sky-storm.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xb8d0a0, near: 0xa8a890, alt: 0x88a860, far: 0x7a8a70, exp: 0.85, sunI: 1.6, sunC: 0xffe8c8, hemiS: 0xb8c8e8, hemiG: 0x5a6a40, hemiI: 0.8, fogK: 1.0, fogN: 140, fogF: 1000, dens: 0.8, amp: 0.9, guard: 1,
+    leaf: [0x3f6a2c, 0x4a7a30], leafDark: [0x2a4a24], bark: 0x4a3626, trees: [], rocks: [['rock_largeA', 1.2, 3], ['stone_largeB', 1.2, 2.5]] },
+  alpine: { label: 'جبال ذهبية', bg: 'bg-alpine.jpg', sky: 'sky-alpine.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xe0d0a0, near: 0xc0b090, alt: 0xa8a060, far: 0x9a8a68, exp: 0.95, sunI: 3.4, sunC: 0xffc078, hemiS: 0xc8d8ff, hemiG: 0x8a7a48, hemiI: 0.75, fogK: 1.0, fogN: 160, fogF: 1100, dens: 0.9, amp: 1.2,
+    leaf: [0x3a6a30], leafDark: [0x254a26], bark: 0x4a3626, trees: [], rocks: [['rock_largeA', 2, 5], ['rock_largeB', 2, 5], ['rock_tallA', 3, 6]] },
+  highland: { label: 'مرتفعات الغروب', bg: 'bg-highland.jpg', sky: 'sky-highland.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xc0a888, near: 0xa89478, alt: 0x8a7a58, far: 0x7a6a5a, exp: 1.0, sunI: 2.2, sunC: 0xffb078, hemiS: 0xb8b8e0, hemiG: 0x5a4a38, hemiI: 0.85, fogK: 1.0, fogN: 150, fogF: 1050, dens: 0.4, amp: 1.0,
+    leaf: [0x5a6a30], leafDark: [0x3a4a28], bark: 0x4a3626, trees: [], rocks: [['rock_largeA', 1.5, 4], ['stone_largeB', 1.2, 3]] },
+  bright: { label: 'صحراء الطريق السريع', bg: 'bg-bright.jpg', sky: 'sky-bright.hdr', ground: 'sand.jpg', shoulder: 'sand.jpg', tint: 0xf0d8b0, near: 0xd2bc90, alt: 0xe8b078, far: 0xc4906a, exp: 1.0, sunI: 3.6, sunC: 0xfff0d0, hemiS: 0xcfe0ff, hemiG: 0xb08a58, hemiI: 0.8, fogK: 1.0, fogN: 180, fogF: 1300, dens: 0.6, amp: 0.5, chev: 1,
+    leaf: [0x6a8a4a], leafDark: [0x4a6a38], bark: 0x7a5c3a, trees: [],
+    rocks: [['rock_largeA', 2, 6], ['rock_largeB', 2, 6], ['rock_tallA', 3, 7], ['stone_largeB', 1.5, 3.5]] },
   sunset: { label: 'غروب', sky: 'sky-sunset.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xd8c690, near: 0xc09a68, alt: 0x9a8a48, far: 0x7a6a58, exp: 1.0, sunI: 2.9, sunC: 0xffc690, hemiS: 0xbcd2ff, hemiG: 0x8a6a40, hemiI: 0.75, fogK: 1.0, fogN: 140, fogF: 1150, dens: 2.2, amp: 1,
     leaf: [0x4a6a2a, 0x7a8a2a, 0xa86a22], leafDark: [0x2f4a28], bark: 0x4a3626,
     trees: [],
@@ -871,7 +897,7 @@ function buildMenu() {
   const seg = (id, items, cur, cb) => { const el = $(id); el.innerHTML = ''; items.forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; if (v === cur) b.className = 'on'; b.onclick = () => { cb(v); saveS(); buildMenu(); sfx('click'); audioInit(); }; el.appendChild(b); }); };
   seg('#diffSel', [[0, 'سهل'], [1, 'عادي'], [2, 'صعب']], S.diff, (v) => { S.diff = v; });
   seg('#lapSel', [[2, '٢'], [3, '٣'], [5, '٥']], S.laps, (v) => { S.laps = v; });
-  seg('#eSel', [['forest', 'غابة'], ['desert', 'صحراء'], ['sunset', 'غروب'], ['country', 'ريف'], ['town', 'مدينة'], ['farm', 'مزارع'], ['coast', 'ساحل'], ['night', 'دائري ليلي'], ['mountain', 'جبل']], S.env, (v) => { if (v !== S.env) setEnv(v); });
+  seg('#eSel', [['forest', 'غابة'], ['desert', 'صحراء'], ['sunset', 'غروب'], ['country', 'ريف'], ['town', 'مدينة'], ['farm', 'مزارع'], ['coast', 'ساحل'], ['night', 'دائري ليلي'], ['ringsunset', 'دائري غروب'], ['storm', 'ريف عاصف'], ['alpine', 'جبال ذهبية'], ['highland', 'مرتفعات'], ['bright', 'صحراء سريعة'], ['mountain', 'جبل']], S.env, (v) => { if (v !== S.env) setEnv(v); });
   seg('#vSel', [['kart', 'كارت كرتوني'], ['ferrari', 'سيارة واقعية'], ['concept', 'سيارة كونسبت']], S.veh, (v) => { S.veh = v; saveS(); useVeh(); showMenuCar(); sfx('click'); });
   seg('#qSel', [['auto', 'تلقائي'], ['low', 'منخفضة'], ['med', 'متوسطة'], ['high', 'عالية']], S.quality, (v) => { S.quality = v; if (v !== 'auto') qLevel = QLEVELS.indexOf(v); else qLevel = matchMedia('(pointer:coarse)').matches ? 1 : 2; applyQuality(); buildTrack(); });
   $('#best').textContent = S.best ? `أفضل زمن سباق: ${fmt(S.best)}` : '';
