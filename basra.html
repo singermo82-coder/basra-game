@@ -2137,6 +2137,15 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
   .deck-preview-realistic .sample-real { position:absolute; top:9px; width:42px; height:auto; border-radius:4px; box-shadow:0 5px 10px #0008; }
   .deck-preview-realistic .sample-real-q { left:37px; transform:rotate(-1deg); z-index:2; }
   .deck-preview-realistic .sample-real-k { left:67px; transform:rotate(7deg); z-index:3; }
+
+  /* Tablet portrait (761-1050px): give the hand row the full card height above the dock,
+     and let the table shrink accordingly (it was a tall empty area). */
+  @media (min-width:761px) and (max-width:1050px) and (orientation:portrait) {
+    body.game-active .hand-panel { flex:0 0 calc(min(clamp(92px,17dvh,160px),calc((100vw - 56px)/4/.668)) + 52px)!important; height:auto!important; max-height:none!important; overflow:visible!important; }
+    body.game-active .hand-cards { height:min(clamp(92px,17dvh,160px),calc((100vw - 56px)/4/.668))!important; min-height:0!important; max-height:none!important; overflow-x:auto!important; overflow-y:visible!important; }
+    body.game-active .table-panel { min-height:0!important; }
+    body.game-active .table-surface { min-height:0!important; }
+  }
 </style>
 </head>
 <body>
