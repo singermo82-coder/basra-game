@@ -170,7 +170,12 @@ function buildTrack() {
   trackGroup.clear(); if (terrain) { terrain.geometry.dispose(); }
   const rep = Math.round(LEN / 64);
   roadTex.repeat.set(1, 1);
-  const road = ribbon(-ROAD, ROAD, 0.05, rep, new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.92, metalness: 0 }), true); trackGroup.add(road);
+  if (ENVR) {
+    const am = new THREE.MeshStandardMaterial({ map: ENVR.asph, normalMap: ENVR.asphN, roughnessMap: ENVR.asphR, roughness: 1, metalness: 0, color: 0xffffff, envMapIntensity: 0.5 }); am.normalScale.set(1.1, 1.1);
+    trackGroup.add(ribbon(-ROAD, ROAD, 0.05, Math.round(LEN / 2), am, true));
+    const dm = new THREE.MeshStandardMaterial({ map: ENVR.decal, transparent: true, depthWrite: false, roughness: 0.85, metalness: 0, envMapIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    trackGroup.add(ribbon(-ROAD, ROAD, 0.062, rep, dm, true));
+  } else { const road = ribbon(-ROAD, ROAD, 0.05, rep, new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.92, metalness: 0 }), true); trackGroup.add(road); }
   const crep = Math.round(LEN / 4.8);
   for (const [a, b] of [[-CURB, -ROAD], [ROAD, CURB]]) trackGroup.add(ribbon(a, b, 0.07, crep, new THREE.MeshStandardMaterial({ map: curbTex, roughness: 0.8 }), true));
   const grep = Math.round(LEN / 8);
@@ -182,9 +187,14 @@ function buildTrack() {
   for (let side = -1; side <= 1; side += 2) for (let k = 0; k < nb / 2; k++) {
     const i = Math.floor((k / (nb / 2)) * NN); const x = px[i] + tz[i] * BARR * side, z = pz[i] - tx[i] * BARR * side;
     e.set(0, Math.atan2(tx[i], tz[i]), 0); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, py[i] + 0.55, z), q, new THREE.Vector3(1, 1, 1)); bi.setMatrixAt(n, m4);
-    bi.setColorAt(n, col.set(k % 2 ? 0xd82b25 : 0xf4f1ea)); n++;
+    bi.setColorAt(n, col.set(ENVR ? (k % 2 ? 0xc4c2bb : 0xaeada7) : (k % 2 ? 0xd82b25 : 0xf4f1ea))); n++;
   }
   bi.castShadow = true; bi.receiveShadow = true; bi.frustumCulled = false; trackGroup.add(bi);
+  if (ENVR) { // roadside delineator posts
+    const pc = Math.floor(LEN / 28) * 2, pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 1.0, 0.16), new THREE.MeshLambertMaterial({ color: 0xf2f2ee }), pc); let pn = 0; const pq = new THREE.Quaternion(), pv = new THREE.Vector3(), ps1 = new THREE.Vector3(1, 1, 1);
+    for (let side = -1; side <= 1; side += 2) for (let k = 0; k < pc / 2; k++) { const i = Math.floor((k / (pc / 2)) * NN); pv.set(px[i] + tz[i] * (GRAV + 0.2) * side, py[i] + 0.5, pz[i] - tx[i] * (GRAV + 0.2) * side); m4.compose(pv, pq, ps1); pm.setMatrixAt(pn, m4); pm.setColorAt(pn++, col.set(k % 5 === 0 ? 0xd83a30 : 0xf2f2ee)); }
+    pm.frustumCulled = false; trackGroup.add(pm);
+  }
   // terrain
   const q0 = QSET[qLevel]; const GR = q0.grid;
   let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9; for (let i = 0; i < NN; i++) { minx = Math.min(minx, px[i]); maxx = Math.max(maxx, px[i]); minz = Math.min(minz, pz[i]); maxz = Math.max(maxz, pz[i]); }
@@ -399,9 +409,24 @@ function analyzeHDR(tex) { // sun direction + horizon colour from the HDRI itsel
   for (let k = 0; k < data.length; k++) if (data[k] > 16) data[k] = 16; tex.needsUpdate = true;
   return { dir: dir.normalize(), fog: new THREE.Color().setRGB(tm(r), tm(g), tm(b), THREE.SRGBColorSpace) };
 }
+
+function makeRoadDecal() { // alpha overlay on the photo asphalt: lane paint, tyre marks, cracks, patches, dust, wear (16 m wide x 64 m long tile)
+  const W = 512, H = 2048, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); let sd = 7; const r = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+  for (let i = 0; i < 26; i++) { const x = r() * W, y = r() * H, rw = 40 + r() * 140, rh = 60 + r() * 260; const gr = g.createRadialGradient(x, y, 0, x, y, rw); const l = r() < 0.5; gr.addColorStop(0, l ? 'rgba(210,205,195,.16)' : 'rgba(0,0,0,.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.translate(x, y); g.scale(1, rh / rw); g.translate(-x, -y); g.fillStyle = gr; g.fillRect(x - rw, y - rw, rw * 2, rw * 2); g.restore(); }
+  for (const e of [0, 1]) { const x0 = e ? W : 0, dir = e ? -1 : 1; const gr = g.createLinearGradient(x0, 0, x0 + dir * 70, 0); gr.addColorStop(0, 'rgba(200,190,168,.34)'); gr.addColorStop(1, 'rgba(200,190,168,0)'); g.fillStyle = gr; g.fillRect(e ? W - 70 : 0, 0, 70, H); }
+  for (const cx of [0.3, 0.7]) for (const off of [-0.075, 0.075]) { const x = (cx + off) * W; for (let y = 0; y < H; y += 20 + r() * 90) { g.fillStyle = `rgba(8,8,10,${0.1 + r() * 0.2})`; g.fillRect(x + (r() - 0.5) * 6, y, 6 + r() * 8, 40 + r() * 140); } }
+  for (let i = 0; i < 4; i++) { const x = r() * W, y = r() * H, w = 24 + r() * 70, h = 40 + r() * 110; g.fillStyle = r() < 0.5 ? 'rgba(10,10,12,.28)' : 'rgba(70,70,74,.22)'; g.fillRect(x, y, w, h); }
+  g.lineCap = 'round'; const crack = (x, y, ang, len, a) => { g.strokeStyle = `rgba(10,10,12,${a})`; g.lineWidth = 0.8 + r() * 1.4; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < len; k++) { ang += (r() - 0.5) * 0.9; x += Math.cos(ang) * 7; y += Math.sin(ang) * 7; g.lineTo(x, y); if (r() < 0.05) crack(x, y, ang + (r() - 0.5) * 2, len - k - 4, a * 0.8); } g.stroke(); };
+  for (let i = 0; i < 40; i++) { const e = r() < 0.5; crack(e ? r() * 60 : W - r() * 60, r() * H, Math.PI / 2 + (r() - 0.5) * 0.6, 10 + r() * 30, 0.5); }
+  for (let i = 0; i < 12; i++) crack(r() * W, r() * H, (r() < 0.5 ? 0 : Math.PI) + (r() - 0.5) * 0.7, 5 + r() * 18, 0.4);
+  g.fillStyle = 'rgba(238,238,228,.96)'; g.fillRect(0.035 * W, 0, 6, H); g.fillRect(0.965 * W - 6, 0, 6, H);
+  g.fillStyle = 'rgba(246,216,84,.95)'; for (let y = 0; y < H; y += 512) g.fillRect(W / 2 - 3, y, 6, 256);
+  g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 2400; i++) { g.fillStyle = `rgba(0,0,0,${0.25 + r() * 0.6})`; const x = r() < 0.5 ? 0.035 * W + (r() - 0.2) * 10 : (r() < 0.5 ? 0.965 * W - 3 + (r() - 0.5) * 10 : W / 2 + (r() - 0.5) * 10); g.fillRect(x, r() * H, 1 + r() * 4, 2 + r() * 14); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
 async function prepEnv(name) {
   if (ENVCACHE[name]) return ENVCACHE[name]; const E0 = ENVS[name]; const R = { name };
-  const [ground, shoulder, asph, hdr] = await Promise.all([loadImg(`./racing/env/${E0.ground}`), loadImg(`./racing/env/${E0.shoulder}`), loadImg('./racing/env/asphalt.jpg'), loadHDR(`./racing/env/${E0.sky}`)]);
+  const [ground, shoulder, asph, hdr, aN, aR] = await Promise.all([loadImg(`./racing/env/${E0.ground}`), loadImg(`./racing/env/${E0.shoulder}`), loadImg('./racing/env/a-diff.jpg'), loadHDR(`./racing/env/${E0.sky}`), loadImg('./racing/env/a-nor.jpg'), loadImg('./racing/env/a-rough.jpg')]);
   const mk = (img, rep, aniso) => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso || MAXANI; if (rep) t.repeat.set(rep[0], rep[1]); t.needsUpdate = true; return t; };
   R.groundTex = mk(ground); R.gravTex = mk(shoulder);
   const c = document.createElement('canvas'); c.width = 256; c.height = 1024; const g = c.getContext('2d');
@@ -412,6 +437,7 @@ async function prepEnv(name) {
   g.fillStyle = 'rgba(244,214,80,.95)'; for (let y = 0; y < 1024; y += 256) g.fillRect(126, y, 4, 128);
   g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.35})`; g.fillRect(Math.random() * 256, Math.random() * 1024, Math.random() * 3, Math.random() * 14); }
   R.roadTex = mk(c); R.roadTex.anisotropy = MAXANI;
+  R.asph = mk(asph); R.asphN = mk(aN); R.asphR = mk(aR); for (const t of [R.asph, R.asphN, R.asphR]) t.repeat.set(8, 1); R.asphN.colorSpace = THREE.NoColorSpace; R.asphR.colorSpace = THREE.NoColorSpace; R.decal = makeRoadDecal();
   hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.colorSpace = THREE.LinearSRGBColorSpace; const an = analyzeHDR(hdr); R.sunDir = an.dir; R.fog = an.fog; R.sky = hdr;
   const pm = new THREE.PMREMGenerator(renderer); R.envTex = pm.fromEquirectangular(hdr).texture; pm.dispose();
   const ms = [...E0.trees.map((t) => t[0]), ...E0.rocks.map((t) => t[0])]; R.models = {}; await Promise.all(ms.map(async (m) => { try { R.models[m] = await loadNat(m); } catch (e) { console.warn('model', m, e); } }));
