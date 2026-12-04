@@ -258,7 +258,7 @@ function scatterScenery(q0, e, q, m4, col) {
   const put = (def, kind, x, y, z, s0) => { const key = def[0]; if (!per.has(key)) per.set(key, { def, kind, mats: [] }); const P = new THREE.Matrix4(); const mdl = M[key]; const sc = s0 / mdl.userData.h; P.compose(new THREE.Vector3(x, y - mdl.userData.minY * sc - 0.15, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(kind === 'rock' ? (rnd() - 0.5) * 0.4 : 0, rnd() * 6.28, kind === 'rock' ? (rnd() - 0.5) * 0.4 : 0)), new THREE.Vector3(sc * (0.9 + rnd() * 0.25), sc, sc * (0.9 + rnd() * 0.25))); per.get(key).mats.push(P); };
   const wsum = treeDefs.reduce((a, t) => a + t[3], 0);
   let tc = 0; for (let t = 0; t < NT * 4 && tc < NT && treeDefs.length; t++) {
-    const i = (rnd() * NN) | 0; const side = rnd() < 0.5 ? -1 : 1; const lat = 15 + Math.pow(rnd(), 1.8) * 120; const x = px[i] + tz[i] * lat * side + (rnd() - 0.5) * 14, z = pz[i] - tx[i] * lat * side + (rnd() - 0.5) * 14;
+    const i = (rnd() * NN) | 0; const side = rnd() < 0.5 ? -1 : 1; const lat = (E.bld ? 20 : 36) + Math.pow(rnd(), 1.8) * 130; const x = px[i] + tz[i] * lat * side + (rnd() - 0.5) * 14, z = pz[i] - tx[i] * lat * side + (rnd() - 0.5) * 14;
     const [ni, d] = nearest(x, z, -1); if (d < 16) continue; let r = rnd() * wsum, def = treeDefs[0]; for (const td of treeDefs) { r -= td[3]; if (r <= 0) { def = td; break; } }
     put(def, 'tree', x, groundH(x, z, ni, d), z, def[1] + rnd() * (def[2] - def[1])); tc++;
   }
@@ -316,7 +316,7 @@ function roadsideProps(q0, col) {
   }
   // buildings
   const kinds = E === ENVS.desert ? [['plaster', 'metal'], ['brick', 'concrete'], ['plaster', 'roof']] : E === ENVS.sunset ? [['brick', 'roof'], ['plaster', 'roof'], ['concrete', 'metal']] : [['wood', 'roof'], ['wood', 'metal'], ['brick', 'roof']];
-  const NB = Math.round(q0.trees * 0.03) + 5; let nb = 0;
+  const NB = Math.round(q0.trees * 0.03) * (E.bld || 1) + 5 + (E.bld ? 14 : 0); let nb = 0;
   for (let t = 0; t < NB * 8 && nb < NB; t++) {
     const i = (rnd() * NN) | 0, side = rnd() < 0.5 ? -1 : 1, lat = 34 + rnd() * 50; const p = place(lat, side, i); const [ni, d] = nearest(p.x, p.z, -1); if (d < 30) continue;
     const kd = kinds[(rnd() * kinds.length) | 0], w = 7 + rnd() * 7, dp = 6 + rnd() * 6, h = 3.2 + rnd() * 3.5, y = groundH(p.x, p.z, ni, d);
@@ -463,14 +463,22 @@ function buildKarts(hexes) {
 
 /* ---------- environments: Poly Haven CC0 HDRI sky + CC0 photo textures, Kenney Nature Kit (CC0) trees/rocks ---------- */
 const ENVS = {
-  forest: { label: 'غابة', sky: 'sky-forest.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xcfe6b0, near: 0xb8a67a, alt: 0x8aa860, far: 0x7c8470, exp: 0.9, sunI: 3.0, sunC: 0xfff2dc, hemiS: 0xcfe2ff, hemiG: 0x56603a, hemiI: 0.7, fogK: 1.0, fogN: 130, fogF: 1000, dens: 3.0, amp: 1,
+  forest: { label: 'غابة', bg: 'bg-forest.jpg', sky: 'sky-forest.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xcfe6b0, near: 0xb8a67a, alt: 0x8aa860, far: 0x7c8470, exp: 0.9, sunI: 3.0, sunC: 0xfff2dc, hemiS: 0xcfe2ff, hemiG: 0x56603a, hemiI: 0.7, fogK: 1.0, fogN: 130, fogF: 1000, dens: 3.0, amp: 1,
     leaf: [0x3c6b2a, 0x4a7a30, 0x2f5a28], leafDark: [0x24472a, 0x2c5430], bark: 0x4a3626,
     trees: [['tree_pineTallA_detailed', 12, 20, 3], ['tree_pineTallB_detailed', 12, 20, 3], ['tree_pineTallC_detailed', 12, 20, 3], ['tree_pineTallD_detailed', 12, 20, 3], ['tree_pineRoundA', 9, 15, 2], ['tree_pineSmallA', 6, 10, 2], ['tree_oak', 8, 13, 2], ['tree_detailed', 9, 15, 2], ['tree_default', 7, 11, 1]],
     rocks: [['rock_largeA', 1.5, 4], ['rock_largeC', 1.5, 4], ['stone_largeB', 1.2, 3], ['log', 1.5, 3]] },
-  desert: { label: 'صحراء', sky: 'sky-desert.hdr', ground: 'sand.jpg', shoulder: 'sand.jpg', tint: 0xf0d8b0, near: 0xd2bc90, alt: 0xe8b078, far: 0xc4906a, exp: 1.0, sunI: 3.4, sunC: 0xfff0d0, hemiS: 0xd8e6ff, hemiG: 0xb08a58, hemiI: 0.75, fogK: 1.0, fogN: 160, fogF: 1250, dens: 1.3, amp: 0.55,
+  desert: { label: 'صحراء', bg: 'bg-desert.jpg', sky: 'sky-desert.hdr', ground: 'sand.jpg', shoulder: 'sand.jpg', tint: 0xf0d8b0, near: 0xd2bc90, alt: 0xe8b078, far: 0xc4906a, exp: 1.0, sunI: 3.4, sunC: 0xfff0d0, hemiS: 0xd8e6ff, hemiG: 0xb08a58, hemiI: 0.75, fogK: 1.0, fogN: 160, fogF: 1250, dens: 1.3, amp: 0.55,
     leaf: [0x6a8a4a, 0x587a3e], leafDark: [0x4a6a38], bark: 0x7a5c3a,
     trees: [['cactus_tall', 5, 9, 4], ['cactus_short', 2.5, 4.5, 4], ['tree_palmTall', 9, 14, 1], ['tree_palmDetailedShort', 6, 9, 1]],
     rocks: [['rock_largeA', 2, 6], ['rock_largeB', 2, 6], ['rock_largeC', 2, 6], ['rock_tallA', 3, 7], ['stone_largeB', 1.5, 3.5]] },
+  country: { label: 'ريف', bg: 'bg-country.jpg', sky: 'sky-country.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xd8f0b8, near: 0xb8b090, alt: 0x9ab860, far: 0x8a9a70, exp: 0.95, sunI: 3.0, sunC: 0xfff4e0, hemiS: 0xcfe2ff, hemiG: 0x6a7a40, hemiI: 0.8, fogK: 1.0, fogN: 160, fogF: 1100, dens: 0.8, amp: 0.7,
+    leaf: [0x4a7a30, 0x5a8a38], leafDark: [0x2f5a28], bark: 0x4a3626,
+    trees: [['tree_oak', 8, 13, 3], ['tree_detailed', 9, 15, 2], ['tree_default', 7, 11, 2]],
+    rocks: [['rock_largeA', 1.2, 3], ['stone_largeB', 1.2, 2.5]] },
+  town: { label: 'مدينة', bg: 'bg-town.jpg', sky: 'sky-town.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xc8dcb0, near: 0xa8a894, alt: 0x9ab070, far: 0x8a9488, exp: 0.95, sunI: 3.0, sunC: 0xfff4e8, hemiS: 0xcfe2ff, hemiG: 0x707a58, hemiI: 0.8, fogK: 1.0, fogN: 160, fogF: 1100, dens: 0.35, amp: 0.4, bld: 3,
+    leaf: [0x4a7a30, 0x5a8a38], leafDark: [0x2f5a28], bark: 0x4a3626,
+    trees: [['tree_oak', 7, 11, 2], ['tree_default', 6, 9, 2]],
+    rocks: [['stone_largeB', 1, 2]] },
   sunset: { label: 'غروب', sky: 'sky-sunset.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xd8c690, near: 0xc09a68, alt: 0x9a8a48, far: 0x7a6a58, exp: 1.0, sunI: 2.9, sunC: 0xffc690, hemiS: 0xbcd2ff, hemiG: 0x8a6a40, hemiI: 0.75, fogK: 1.0, fogN: 140, fogF: 1150, dens: 2.2, amp: 1,
     leaf: [0x4a6a2a, 0x7a8a2a, 0xa86a22], leafDark: [0x2f4a28], bark: 0x4a3626,
     trees: [['tree_pineTallA_detailed', 12, 20, 3], ['tree_pineTallC_detailed', 12, 20, 3], ['tree_pineRoundA', 9, 15, 2], ['tree_detailed_fall', 9, 15, 2], ['tree_oak_fall', 8, 13, 2], ['tree_thin_fall', 8, 12, 1]],
@@ -520,7 +528,7 @@ async function prepEnv(name) {
   R.roadTex = mk(c); R.roadTex.anisotropy = MAXANI;
   R.asph = mk(asph); R.asphN = mk(aN); R.asphR = mk(aR); for (const t of [R.asph, R.asphN, R.asphR]) t.repeat.set(8, 1); R.asphN.colorSpace = THREE.NoColorSpace; R.asphR.colorSpace = THREE.NoColorSpace; R.decal = makeRoadDecal();
   { const names = ['bark', 'brick', 'plaster', 'concrete', 'wood', 'metal', 'roof']; const imgs = await Promise.all([...names.map((n) => loadImg(`./racing/rs/${n}.jpg`)), loadImg('./racing/rs/leaf.png')]); R.rs = {}; names.forEach((n, k) => { R.rs[n] = mk(imgs[k]); }); R.rs.canopy = makeCanopyTex(imgs[names.length]); R.rs.signs = [0, 1, 2].map(makeSignTex); }
-  hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.colorSpace = THREE.LinearSRGBColorSpace; const an = analyzeHDR(hdr); R.sunDir = an.dir; R.fog = an.fog; R.sky = hdr;
+  hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.colorSpace = THREE.LinearSRGBColorSpace; const an = analyzeHDR(hdr); R.sunDir = an.dir; R.fog = an.fog; R.sky = hdr; if (E0.bg) { const bi = await loadImg(`./racing/env/${E0.bg}`); const bt = new THREE.Texture(bi); bt.mapping = THREE.EquirectangularReflectionMapping; bt.colorSpace = THREE.SRGBColorSpace; bt.needsUpdate = true; R.sky = bt; }
   const pm = new THREE.PMREMGenerator(renderer); R.envTex = pm.fromEquirectangular(hdr).texture; pm.dispose();
   const ms = [...E0.trees.map((t) => t[0]), ...E0.rocks.map((t) => t[0])]; R.models = {}; await Promise.all(ms.map(async (m) => { try { R.models[m] = await loadNat(m); } catch (e) { console.warn('model', m, e); } }));
   return (ENVCACHE[name] = R);
@@ -754,7 +762,7 @@ function buildMenu() {
   const seg = (id, items, cur, cb) => { const el = $(id); el.innerHTML = ''; items.forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; if (v === cur) b.className = 'on'; b.onclick = () => { cb(v); saveS(); buildMenu(); sfx('click'); audioInit(); }; el.appendChild(b); }); };
   seg('#diffSel', [[0, 'سهل'], [1, 'عادي'], [2, 'صعب']], S.diff, (v) => { S.diff = v; });
   seg('#lapSel', [[2, '٢'], [3, '٣'], [5, '٥']], S.laps, (v) => { S.laps = v; });
-  seg('#eSel', [['forest', 'غابة'], ['desert', 'صحراء'], ['sunset', 'غروب']], S.env, (v) => { if (v !== S.env) setEnv(v); });
+  seg('#eSel', [['forest', 'غابة'], ['desert', 'صحراء'], ['sunset', 'غروب'], ['country', 'ريف'], ['town', 'مدينة']], S.env, (v) => { if (v !== S.env) setEnv(v); });
   seg('#vSel', [['kart', 'كارت كرتوني'], ['ferrari', 'سيارة واقعية']], S.veh, (v) => { S.veh = v; saveS(); useVeh(); showMenuCar(); sfx('click'); });
   seg('#qSel', [['auto', 'تلقائي'], ['low', 'منخفضة'], ['med', 'متوسطة'], ['high', 'عالية']], S.quality, (v) => { S.quality = v; if (v !== 'auto') qLevel = QLEVELS.indexOf(v); else qLevel = matchMedia('(pointer:coarse)').matches ? 1 : 2; applyQuality(); buildTrack(); });
   $('#best').textContent = S.best ? `أفضل زمن سباق: ${fmt(S.best)}` : '';
