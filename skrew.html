@@ -16,44 +16,50 @@ button{font:inherit;color:var(--cream);cursor:pointer;border:1px solid var(--lin
 button:active{transform:scale(.96)}button:disabled{opacity:.38}
 button.primary{background:linear-gradient(180deg,#ffdf8a,#c58422);color:#2a1706;border-color:#ffdf8a;font-weight:900}
 input,select{font:inherit;color:var(--cream);background:#24140c;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:44px;width:100%}
-#app{height:100dvh;display:grid;grid-template-rows:50px auto minmax(0,1fr) auto auto 62px;max-width:720px;margin:0 auto;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom);gap:6px}
+#app{height:100dvh;display:grid;grid-template-rows:50px minmax(0,1fr) auto auto 62px;max-width:720px;margin:0 auto;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom);gap:6px}
 .bar{display:flex;align-items:center;gap:8px}
 .bar .t{flex:1;text-align:center;font-weight:900;color:var(--gold);font-size:17px;line-height:1.1}.bar .t small{display:block;font-size:11px;color:#cfe8d6;font-weight:600}
 .ib{width:44px;padding:0;display:grid;place-items:center;font-size:20px;text-decoration:none;color:var(--cream);border:1px solid var(--line);border-radius:14px;min-height:44px;background:linear-gradient(180deg,rgba(80,48,28,.95),rgba(34,19,11,.98))}
-.opps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;align-content:start}
-.opp{border:1px solid var(--line);border-radius:14px;padding:4px 6px;min-width:0;background:rgba(10,30,22,.55)}
-.opp.turn,.me.turn .nm{box-shadow:0 0 0 2px rgba(244,197,111,.4);border-color:var(--gold)}
+.table{position:relative;min-height:0;border-radius:50% / 40%;background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.07),transparent 70%)}
+.opps{position:absolute;inset:0}
+.opp{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;width:92px}
+.opp .row{display:grid;grid-template-columns:repeat(2,auto);gap:3px;justify-content:center}
+.opp.turn .nm,.me.turn .nm{box-shadow:0 0 0 2px rgba(244,197,111,.55);border-color:var(--gold);background:rgba(244,197,111,.16)}
 .nm{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;margin-bottom:4px;font-weight:700;white-space:nowrap;overflow:hidden}.nm span{overflow:hidden;text-overflow:ellipsis}.nm small{color:#cfe8d6;font-weight:500}
 .row{display:flex;gap:4px;justify-content:center;flex-wrap:nowrap}
-/* real Skrew deck look: deep violet card, white line art, white corner numerals, sunburst corners */
-.c{width:var(--cw);height:calc(var(--cw) * 1.4);border-radius:calc(var(--cw) * .11);border:0;position:relative;display:block;padding:0;min-height:0;overflow:hidden;flex:0 0 auto;box-shadow:0 4px 9px #0007,0 1px 0 rgba(255,255,255,.25)}
-.c.face{background:radial-gradient(130% 90% at 50% -10%,#1fa563 0,#0d7a45 55%,#075a33 100%);color:#fff;box-shadow:0 4px 9px #0007,inset 0 0 0 1.5px rgba(255,255,255,.95),inset 0 0 14px rgba(0,0,0,.3)}
-.c.face.pw{background:radial-gradient(130% 90% at 50% -10%,#3a3a40 0,#1d1d22 55%,#0e0e12 100%);color:#ffc94a}
-.c.face.pw .cn,.c.face.pw .cap{color:#ffc94a}.c.face.pw .art svg{stroke:#ffc94a}
-.c.face .ring{position:absolute;left:50%;top:46%;width:calc(var(--cw) * .8);height:calc(var(--cw) * .8);transform:translate(-50%,-50%);border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 calc(var(--cw) * .045),rgba(255,255,255,.22) calc(var(--cw) * .045) calc(var(--cw) * .075));pointer-events:none}
-.c.face.pw .ring{display:none}
-.c.face:before{content:"";position:absolute;inset:calc(var(--cw) * .055);border-radius:calc(var(--cw) * .07);border:1px solid rgba(255,255,255,.34);pointer-events:none}
-.c.face:after{content:"";position:absolute;left:-20%;top:-40%;width:70%;height:60%;background:radial-gradient(closest-side,rgba(255,255,255,.16),transparent);transform:rotate(18deg);pointer-events:none}
-.c .cn{direction:ltr;unicode-bidi:isolate;position:absolute;top:calc(var(--cw) * .07);left:calc(var(--cw) * .11);font-size:calc(var(--cw) * .21);line-height:1;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55);font-family:"Tajawal","Cairo",Arial,sans-serif}
-.c .cn.b{top:auto;left:auto;bottom:calc(var(--cw) * .07);right:calc(var(--cw) * .11);transform:rotate(180deg)}
-.c .art{position:absolute;inset:calc(var(--cw) * .14) calc(var(--cw) * .12) calc(var(--cw) * .2);display:grid;place-items:center}
-.c .art svg{width:calc(var(--cw) * .54);height:calc(var(--cw) * .54);stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
-.c .big{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cw) * .46);font-weight:900;color:#fff;line-height:1;text-shadow:0 2px 3px rgba(0,0,0,.55);text-align:center;padding:0 calc(var(--cw) * .08)}
-.c .cap{position:absolute;left:0;right:0;bottom:0;padding:calc(var(--cw) * .05) 0 calc(var(--cw) * .07);text-align:center;font-size:calc(var(--cw) * .135);font-weight:800;color:#fff;background:linear-gradient(180deg,transparent,rgba(10,6,26,.72));text-shadow:0 1px 2px rgba(0,0,0,.7)}
-.c.hi .big,.c.hi .cn{color:#ffb3b3}
-.c.neg .big,.c.neg .cn{color:#8dfab8}
+/* Skrew deck look: matches the real deck chart (white card, navy frame, circled numerals; teal 7-10; coloured panels for +20, -1, red, driver) */
+.c{width:var(--cw);height:calc(var(--cw) * 1.4);border-radius:calc(var(--cw) * .12);border:0;position:relative;display:block;padding:0;min-height:0;overflow:hidden;flex:0 0 auto;box-shadow:0 4px 9px #0007}
+.c.face{--k:#2d2a63;background:#fff;color:var(--k);box-shadow:0 4px 9px #0007,inset 0 0 0 calc(var(--cw) * .055) var(--k),inset 0 0 0 calc(var(--cw) * .09) #fff}
+.c.face.k7{--k:#0f8a80}
+.c .cn{position:absolute;top:calc(var(--cw) * .1);left:calc(var(--cw) * .115);font-size:calc(var(--cw) * .15);line-height:1;font-weight:900;color:var(--k);direction:ltr;unicode-bidi:isolate;font-family:"Tajawal","Cairo",Arial,sans-serif;z-index:2}
+.c .cn.b{top:auto;left:auto;bottom:calc(var(--cw) * .1);right:calc(var(--cw) * .115);transform:rotate(180deg)}
+.c .cv{position:absolute;left:50%;top:50%;width:70%;height:50%;transform:translate(-50%,-50%);border-radius:50%;background:#fff;border:calc(var(--cw) * .045) solid var(--k);box-shadow:0 0 0 calc(var(--cw) * .02) #fff,0 0 0 calc(var(--cw) * .035) var(--k);display:flex;align-items:center;justify-content:center}
+.c .cv .big{font-size:calc(var(--cw) * .42);font-weight:900;line-height:1;color:var(--k);position:static;display:block;padding:0}
+.c .ico{position:absolute;left:50%;bottom:calc(var(--cw) * .17);transform:translateX(-50%);display:flex;gap:calc(var(--cw) * .04)}
+.c .ico svg{width:calc(var(--cw) * .17);height:calc(var(--cw) * .17);stroke:var(--k);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.c .tx{position:absolute;inset:calc(var(--cw) * .12);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;line-height:1.05;color:var(--k);font-size:calc(var(--cw) * .27);transform:rotate(-8deg)}
+.c .pn{position:absolute;left:calc(var(--cw) * .17);right:calc(var(--cw) * .17);top:calc(var(--cw) * .17);bottom:calc(var(--cw) * .17);border-radius:calc(var(--cw) * .07);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;text-align:center;line-height:1.05;overflow:hidden}
+.c .pn.p20{background:#c9241f;color:#26c3b4;font-size:calc(var(--cw) * .3);box-shadow:0 0 0 calc(var(--cw) * .03) #26c3b4 inset;background-image:radial-gradient(circle at 15% 12%,#26c3b4 0 8%,transparent 9%),radial-gradient(circle at 88% 85%,#26c3b4 0 10%,transparent 11%),radial-gradient(circle at 85% 20%,#26c3b4 0 5%,transparent 6%)}
+.c .pn.pn1{background:#2e9d4a;color:#ffd23a;font-size:calc(var(--cw) * .38)}
+.c .pn.pn1 i{position:absolute;color:#ffd23a;font-style:normal;font-size:calc(var(--cw) * .13)}
+.c .pn.pr{background:#d7261f;color:#fff;font-size:calc(var(--cw) * .2)}
+.c .pn.pr svg{width:calc(var(--cw) * .3);height:calc(var(--cw) * .42);stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:calc(var(--cw) * .03)}
+.c .pn.pd{background:#27d03a;color:#fff;font-size:calc(var(--cw) * .22);text-shadow:0 1px 2px #0a5a14}
+.c .lb{position:absolute;left:calc(var(--cw) * .1);right:calc(var(--cw) * .1);top:50%;transform:translateY(-50%);font-size:calc(var(--cw) * .17);font-weight:900;color:#fff;background:var(--k);border-radius:calc(var(--cw) * .06);text-align:center;line-height:1.2;padding:calc(var(--cw) * .04) 2px;z-index:3}
 .c.back{background:linear-gradient(137deg,#008742 0 49%,#bb2331 50% 100%);box-shadow:0 4px 9px #0007,inset 0 0 0 1.5px rgba(255,255,255,.95),inset 0 0 0 3.5px rgba(0,0,0,.15)}
-.c.back:after{content:"نيو سكرو";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-24deg);font-size:calc(var(--cw) * .2);font-weight:900;white-space:nowrap;color:#ffd77d;background:#2a1706cc;padding:calc(var(--cw) * .03) calc(var(--cw) * .07);border-radius:8px;text-shadow:0 1px 2px #000a}
+.c.back:after{content:"سكرو";position:absolute;left:50%;top:50%;width:70%;height:34%;transform:translate(-50%,-50%) rotate(-24deg);border-radius:50%;display:grid;place-items:center;font-size:calc(var(--cw) * .2);font-weight:900;color:#ffd77d;background:radial-gradient(#3b2a6e,#1c1240);border:calc(var(--cw) * .03) solid #ffd77d;box-shadow:0 2px 4px #0009}
 .c.empty{background:rgba(0,0,0,.18);border:2px dashed rgba(244,197,111,.35);box-shadow:none}
-.c.mini{--cw:30px;border-radius:4px;box-shadow:0 2px 3px #0005}.c.mini .cn{font-size:calc(var(--cw) * .3)}.c.mini .cap{display:none}.c.pw .cn.b{display:none}
+
 .opp .c .cap{display:none}
-.opp .c{--cw:min(calc((100vw - 62px) / 8),46px);height:auto;aspect-ratio:5/7}
+.opp .c{--cw:42px;height:auto;aspect-ratio:5/7}
+.opp .nm{margin:0;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:rgba(10,30,22,.75);font-size:11.5px;max-width:100%;justify-content:center;gap:5px}
+.opp .nm small{font-size:10px}
 .c.tap{outline:3px solid var(--gold);outline-offset:2px;animation:pulse 1s infinite}
 @keyframes pulse{50%{outline-color:rgba(244,197,111,.3)}}
 .c.pop{animation:pop .35s ease-out}@keyframes pop{0%{transform:scale(.6) rotate(-8deg);opacity:.2}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.c.tap,.c.pop{animation:none}}
-.mid{display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vw,26px);min-height:0}
-.pile{text-align:center;font-size:12px;color:#d6efe0}.pile .c{--cw:min(calc((100vw - 44px) / 4.6),74px);margin:0 auto 3px}
+.mid{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:clamp(6px,2vw,12px);z-index:2}
+.pile{text-align:center;font-size:11px;white-space:nowrap;color:#d6efe0}.pile .c{--cw:min(calc((100vw - 200px) / 3),60px);margin:0 auto 3px}
 .msg{min-height:38px;text-align:center;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:4px 10px;border-radius:12px;background:rgba(0,0,0,.28)}
 .me{padding:2px 0}.me .nm{justify-content:center;gap:10px;padding:3px 10px;border:1px solid transparent;border-radius:12px;width:max-content;margin:0 auto 6px}
 .dock{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
@@ -78,12 +84,12 @@ input,select{font:inherit;color:var(--cream);background:#24140c;border:1px solid
   <div class="t">🃏 نيو سكرو<small id="sub">جاهز</small></div>
   <button class="ib" id="menuBtn" aria-label="القائمة">☰</button>
  </header>
- <section class="opps" id="opps"></section>
- <section class="mid">
+ <section class="table"><div class="opps" id="opps"></div>
+ <div class="mid">
   <div class="pile"><div id="deck" class="c back"></div><span id="deckN">0</span> كارت</div>
   <div class="pile"><div id="disc" class="c empty"></div>كارت الرمي</div>
   <div class="pile"><div id="drawn" class="c empty"></div>المسحوب</div>
- </section>
+ </div></section>
  <div class="msg" id="msg">اختار نوع اللعب من القائمة</div>
  <section class="me" id="me"><div class="nm" id="meNm"></div><div class="row" id="mine"></div></section>
  <div class="dock" id="dock">
@@ -121,6 +127,6 @@ input,select{font:inherit;color:var(--cream);background:#24140c;border:1px solid
 <script src="aq-rooms.js"></script>
 <script src="aq-fx.js"></script>
 <script src="skrew-engine.js"></script>
-<script src="skrew-ui.js?v=3"></script>
+<script src="skrew-ui.js?v=5"></script>
 </body>
 </html>

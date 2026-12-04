@@ -24,17 +24,28 @@ var ART = {
 };
 var CAP = { self: 'كارتك', opponent: 'عند غيرك', swap: 'خد وهات', round: 'كعب داير', basra: 'البصرة', red: 'أحمر', driver: 'داريفر' };
 var SYM = { swap: 1, round: 1, basra: 1, red: 1, driver: 1 };
+var SCREW = '<svg viewBox="0 0 24 34"><path d="M5 3h14M12 3v6M7 11l10 2M7 16l10 2M8 21l8 2M9.5 26l5 1.5M12 29v3"/></svg>';
 function cardEl(c, o) {
   o = o || {};
   var d = document.createElement(o.tap ? 'button' : 'div');
   var face = o.face && c;
-  d.className = 'c ' + (face ? 'face' : 'back') + (o.mini ? ' mini' : '') + (face && c.power && ART[c.power] ? ' pw' : '') + (face && c.value < 0 ? ' neg' : '') + (face && c.value >= 20 ? ' hi' : '') + (o.tapping ? ' tap' : '') + (o.pop ? ' pop' : '');
+  var k = (face && (c.power === 'self' || c.power === 'opponent')) ? 'k7' : '';
+  d.className = 'c ' + (face ? 'face ' + k : 'back') + (o.mini ? ' mini' : '') + (o.tapping ? ' tap' : '') + (o.pop ? ' pop' : '');
   if (face) {
-    var num = SYM[c.power] ? '★' : String(c.rank || c.value);
+    var num = String(c.rank || c.value);
+    if (c.power === 'swap' || c.power === 'round' || c.power === 'basra') num = '10';
     var body;
-    if (o.label) body = '<div class="big" style="font-size:calc(var(--cw) * .21);line-height:1.2;font-weight:800">' + esc(o.label) + '</div>';
-    else if (c.power && ART[c.power]) body = '<div class="art">' + ART[c.power] + '</div><div class="cap">' + (CAP[c.power] || '') + '</div>';
-    else body = '<div class="ring"></div><div class="big">' + esc(String(c.value)) + '</div>';
+    if (o.label) body = '<div class="lb">' + esc(o.label) + '</div>';
+    else if (c.power === 'red') body = '<div class="pn pr">' + SCREW + '<span>سكرو</span></div>';
+    else if (c.power === 'driver') body = '<div class="pn pd">سكرو<br>درايفر</div>';
+    else if (c.value >= 20) body = '<div class="pn p20">+20</div>';
+    else if (c.value < 0) body = '<div class="pn pn1"><i style="left:12%;top:10%">★</i><i style="right:10%;bottom:12%">★</i><i style="right:14%;top:18%">★</i>-1</div>';
+    else if (c.power === 'swap') body = '<div class="tx">خد<br>وهات</div>';
+    else if (c.power === 'round') body = '<div class="tx">كعب<br>داير</div>';
+    else if (c.power === 'basra') body = '<div class="tx">بصرة</div>';
+    else if (c.power === 'self') body = '<div class="cv"><div class="big">' + esc(String(c.rank)) + '</div></div><div class="ico">' + ART.self + '</div>';
+    else if (c.power === 'opponent') body = '<div class="cv"><div class="big">' + esc(String(c.rank)) + '</div></div><div class="ico">' + ART.opponent + '</div>';
+    else body = '<div class="cv"><div class="big">' + esc(String(c.value)) + '</div></div>';
     d.innerHTML = '<b class="cn">' + esc(num) + '</b><b class="cn b">' + esc(num) + '</b>' + body;
     d.setAttribute('aria-label', SK.labelCard(c) + ' — ' + c.value);
   }
@@ -45,9 +56,11 @@ function revealFor(p, i) { return reveals[p + ':' + i]; }
 function render() {
   var g = state;
   $('sub').textContent = !g ? 'جاهز' : (mode === 'online' ? 'أونلاين · ' + roomId : 'ضد المعلم') + ' · جولة ' + g.round + '/5';
+  var SLOTS = {1:[[50,16]],2:[[15,38],[85,38]],3:[[15,46],[50,15],[85,46]],4:[[15,56],[35,15],[65,15],[85,56]],5:[[15,78],[15,36],[50,15],[85,36],[85,78]]};
   var opps = $('opps'), mine = $('mine'); opps.innerHTML = ''; mine.innerHTML = '';
   if (!g || g.status === 'waiting') { $('deckN').textContent = '0'; $('disc').className = 'c empty'; $('disc').innerHTML = ''; $('drawn').className = 'c empty'; $('drawn').innerHTML = ''; $('meNm').textContent = ''; setMsg(g ? 'مستنيين اللاعبين...' : 'افتح القائمة وابدأ'); buttons(); return; }
   var showAll = ended();
+  var oi = 0, others = g.order.filter(function (x) { return x !== me && g.players[x]; }), slots = SLOTS[Math.min(5, others.length)] || [];
   g.order.forEach(function (id) {
     var p = g.players[id]; if (!p) return;
     if (id === me) {
@@ -59,7 +72,7 @@ function render() {
         mine.appendChild(cardEl(c, { face: vis, label: rv && !showAll ? rv : null, tap: (myTurn() || target) && !showAll ? function () { onCard(id, i); } : null, tapping: tapping }));
       });
     } else {
-      var box = document.createElement('div'); box.className = 'opp' + (id === cur() && !showAll ? ' turn' : '');
+      var box = document.createElement('div'); box.className = 'opp' + (id === cur() && !showAll ? ' turn' : ''); var sl = slots[oi++] || [50, 10]; box.style.left = sl[0] + '%'; box.style.top = sl[1] + '%';
       box.innerHTML = '<div class="nm"><span>🃏 ' + esc(p.name) + '</span><small>' + (p.score || 0) + ' نقطة</small></div>';
       var row = document.createElement('div'); row.className = 'row';
       p.hand.forEach(function (c, i) {
