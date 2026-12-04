@@ -678,6 +678,15 @@ function stepCar(c, dt, inp, race) {
   vf -= vf * 0.05 * dt * (1 + rough * 4);
   // steering
   const TT = c.human && !Q.get('autopilot') && !c.finishedAuto; // direct, snappy thumb steering for the human player
+  if (TT) { // Traffic-Racer style: drives along the road, finger offset = target lane position, glides there smoothly
+    const tgt = -clamp(inp.steer, -1, 1) * (ROAD - 2.4); c.vlat = c.vlat || 0;
+    let want = clamp((tgt - lat) * 2.0, -7, 7); if ((lat > ROAD - 0.8 && want > 0) || (lat < -ROAD + 0.8 && want < 0)) want = 0;
+    c.vlat += (want - c.vlat) * Math.min(1, dt * 5);
+    c.rawSteer = inp.steer; vl = c.vlat;
+    c.vx = tx[i] * vf + tz[i] * c.vlat; c.vz = tz[i] * vf - tx[i] * c.vlat;
+    const hd = Math.atan2(tx[i], tz[i]) + Math.atan2(c.vlat, Math.max(vf, 12)) * 0.6; c.h = lerpAngle(c.h, hd, Math.min(1, dt * 8));
+    c.steer += (clamp(-c.vlat / 7, -1, 1) - c.steer) * Math.min(1, dt * 8);
+  } else {
   let wantS = inp.steer;
   if (TT) { // gentle lane-keeping: aim at a point ahead on the road centre; strong when finger is centred, weak while steering
     const j = (i + clamp(Math.round((Math.abs(vf) * 0.4 + 6) / SP), 3, 40)) % NN; let d = Math.atan2(px[j] - c.x, pz[j] - c.z) - c.h; d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -692,6 +701,7 @@ function stepCar(c, dt, inp, race) {
   // recompose with updated heading
   const nfx = Math.sin(c.h), nfz = Math.cos(c.h), nrx = Math.cos(c.h), nrz = -Math.sin(c.h);
   c.vx = nfx * vf + nrx * vl; c.vz = nfz * vf + nrz * vl;
+  }
   c.slip = Math.abs(vl);
   if (c.slip > 5 && Math.abs(vf) > 20) c.nitro = Math.min(100, c.nitro + (c.human ? 14 : 8) * dt);
   c.x += c.vx * dt; c.z += c.vz * dt;
@@ -700,7 +710,7 @@ function stepCar(c, dt, inp, race) {
   if (Math.abs(lat2) > WALL) {
     const s = Math.sign(lat2), push = Math.abs(lat2) - WALL; c.x -= tz[i] * s * push; c.z += tx[i] * s * push;
     if (c.human) c.h = lerpAngle(c.h, Math.atan2(tx[i], tz[i]), 0.3); const nvx = tz[i] * s, nvz = -tx[i] * s; const vn = c.vx * nvx + c.vz * nvz;
-    if (vn > 0) { c.vx -= nvx * vn * 1.05; c.vz -= nvz * vn * 1.05; const k = clamp(vn / 25, 0, 1); c.vx *= 1 - 0.02 * k; c.vz *= 1 - 0.02 * k; if (vn > 4 && c.bump <= 0) { c.bump = 0.25; hit(c, vn, nvx, nvz); } }
+    if (vn > 0) { if (c.human) { c.vx -= nvx * vn; c.vz -= nvz * vn; } else { c.vx -= nvx * vn * 1.05; c.vz -= nvz * vn * 1.05; const k = clamp(vn / 25, 0, 1); c.vx *= 1 - 0.02 * k; c.vz *= 1 - 0.02 * k; if (vn > 4 && c.bump <= 0) { c.bump = 0.25; hit(c, vn, nvx, nvz); } } }
   }
   c.speed = Math.hypot(c.vx, c.vz);
   // height / pitch / roll
@@ -828,7 +838,7 @@ function bindHold(el, key) {
   const off = (e) => { touch[key] = false; el.classList.remove('down'); };
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off); el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
-const pad = $('#pad'), ring = $('#ring'), dotEl = $('#dot'), hintEl = $('#hint'); const fing = { id: null, x0: 0, y0: 0 }; const PADR = 62, STEER_PX = 60; let hintDone = false;
+const pad = $('#pad'), ring = $('#ring'), dotEl = $('#dot'), hintEl = $('#hint'); const fing = { id: null, x0: 0, y0: 0 }; const PADR = 62, STEER_PX = 70; let hintDone = false;
 function padSet(e) {
   const dx = e.clientX - fing.x0, dy = e.clientY - fing.y0; const ax = clamp((Math.abs(dx) - 3) / (STEER_PX - 3), 0, 1), sx = Math.sign(dx) * Math.pow(ax, 1.25);
   touch.s = sx; touch.n = dy < -48; touch.b = dy > 95;
