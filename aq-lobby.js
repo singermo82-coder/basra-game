@@ -60,7 +60,8 @@
     var title = cfg.box.querySelector('h4'); if (title && title.textContent.indexOf('قعدة') === 0) title.textContent = '🔑 دخول بالكود';
     A.listEl = $('lbList'); $('lbRef').onclick = refresh;
     paint([]);
-    clearInterval(A.timer); A.timer = setInterval(refresh, 3500);
+    clearInterval(A.timer); A.timer = setInterval(refresh, 3000);
+    document.addEventListener('click', function () { setTimeout(refresh, 60); }, true);
     setTimeout(refresh, 100);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
   };
