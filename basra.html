@@ -2128,6 +2128,16 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
   .head-action[href="index.html"]{min-width:55px!important;min-height:36px!important}
 }
 </style>
+<style>
+  /* Realistic deck: public-domain vector-playing-cards faces (cards/*.webp) */
+  body[data-deck-style="realistic"] .card.asset-card { aspect-ratio: 167.086/242.667; }
+  body[data-deck-style="realistic"] .card-full-art { filter:none!important; background:transparent!important; }
+  body[data-deck-style="realistic"] .deck-style-option[data-deck-style="realistic"] { border-color:#ffdc7a; box-shadow:0 0 0 2px #e7b64c33,inset 0 0 0 1px #ffdb7644; }
+  .deck-preview-realistic .sample-back { background-color:#9c1226; background-image:repeating-linear-gradient(45deg,#ffffff14 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,#ffffff14 0 2px,transparent 2px 6px),radial-gradient(ellipse at 50% 45%,#d31f38,#5a0714); border-color:#f3e3c2; }
+  .deck-preview-realistic .sample-real { position:absolute; top:9px; width:42px; height:auto; border-radius:4px; box-shadow:0 5px 10px #0008; }
+  .deck-preview-realistic .sample-real-q { left:37px; transform:rotate(-1deg); z-index:2; }
+  .deck-preview-realistic .sample-real-k { left:67px; transform:rotate(7deg); z-index:3; }
+</style>
 </head>
 <body>
   <main class="container">
@@ -2354,6 +2364,7 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
       <h2 id="deckTitle">🂠 كوتشينتك على مزاجك</h2>
       <p class="modal-subtitle">اختار الظهر اللي يعجبك. صور الولد J والبنت Q والشايب K والأرقام بتفضل واضحة وكاملة في كل الأشكال، واختيارك بيتحفظ على جهازك.</p>
       <div class="deck-style-grid" id="deckStyleGrid">
+        <button class="deck-style-option" type="button" data-deck-style="realistic" onclick="setDeckStyle('realistic')"><span class="deck-preview deck-preview-realistic" aria-hidden="true"><i class="sample-back">✦</i><img class="sample-real sample-real-q" src="cards/QH.webp" alt=""><img class="sample-real sample-real-k" src="cards/KC.webp" alt=""></span><strong>واقعي زي الحقيقي</strong><small>كروت كلاسيكية حقيقية</small></button>
         <button class="deck-style-option" type="button" data-deck-style="red" onclick="setDeckStyle('red')"><span class="deck-preview deck-preview-red" aria-hidden="true"><i class="sample-back">✦</i><i class="sample-face sample-queen">Q<em>♥</em></i><i class="sample-face sample-king">K<em>♣</em></i></span><strong>كلاسيك أحمر</strong><small>ظهر أحمر مزخرف</small></button>
         <button class="deck-style-option" type="button" data-deck-style="blue" onclick="setDeckStyle('blue')"><span class="deck-preview deck-preview-blue" aria-hidden="true"><i class="sample-back">✦</i><i class="sample-face sample-queen">Q<em>♥</em></i><i class="sample-face sample-king">K<em>♣</em></i></span><strong>أزرق ملكي</strong><small>ظهر أزرق ملكي</small></button>
         <button class="deck-style-option" type="button" data-deck-style="vintage" onclick="setDeckStyle('vintage')"><span class="deck-preview deck-preview-vintage" aria-hidden="true"><i class="sample-back">✦</i><i class="sample-face sample-queen">Q<em>♥</em></i><i class="sample-face sample-king">K<em>♣</em></i></span><strong>ورق معتّق</strong><small>لون تراثي دافئ</small></button>
@@ -2362,7 +2373,7 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
         <button class="deck-style-option" type="button" data-deck-style="purple" onclick="setDeckStyle('purple')"><span class="deck-preview deck-preview-purple" aria-hidden="true"><i class="sample-back">✦</i><i class="sample-face sample-queen">Q<em>♥</em></i><i class="sample-face sample-king">K<em>♣</em></i></span><strong>بنفسجي ملكي</strong><small>ظهر بنفسجي مزخرف</small></button>
         <button class="deck-style-option" type="button" data-deck-style="ivory" onclick="setDeckStyle('ivory')"><span class="deck-preview deck-preview-ivory" aria-hidden="true"><i class="sample-back">✦</i><i class="sample-face sample-queen">Q<em>♥</em></i><i class="sample-face sample-king">K<em>♣</em></i></span><strong>لؤلؤي كلاسيك</strong><small>ظهر عاجي بإطار ذهبي</small></button>
       </div>
-      <p class="radio-legal-note">الاختيارات تغيّر الظهر ولمسات لون الورق، مع الحفاظ على علامات ♠ ♥ ♦ ♣ والأرقام وصور الولد والبنت والشايب الكلاسيكية الواضحة.</p>
+      <p class="radio-legal-note">الاختيارات تغيّر الظهر ولمسات لون الورق، وشكل «واقعي زي الحقيقي» بيحط كروت كلاسيكية بشكل حقيقي زي الكوتشينة اللي في إيدك.</p>
     </section>
   </div>
 
@@ -2560,9 +2571,9 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
     let knownChatMessageIds = new Set();
     let chatUnreadCount = 0;
     let chatNotificationSoundEnabled = localStorage.getItem('aqahwa-chat-notification-sound') !== 'false';
-    const DECK_STYLES = { red: 'أحمر كلاسيكي', blue: 'أزرق ملكي', vintage: 'ورق معتّق', green: 'أخضر وذهبي', blackgold: 'أسود وذهبي', purple: 'بنفسجي ملكي', ivory: 'لؤلؤي كلاسيك' };
-    let selectedDeckStyle = localStorage.getItem('aqahwa-deck-style') || 'red';
-    if (!DECK_STYLES[selectedDeckStyle]) selectedDeckStyle = 'red';
+    const DECK_STYLES = { realistic: 'واقعي زي الحقيقي', red: 'أحمر كلاسيكي', blue: 'أزرق ملكي', vintage: 'ورق معتّق', green: 'أخضر وذهبي', blackgold: 'أسود وذهبي', purple: 'بنفسجي ملكي', ivory: 'لؤلؤي كلاسيك' };
+    let selectedDeckStyle = localStorage.getItem('aqahwa-deck-style') || 'realistic';
+    if (!DECK_STYLES[selectedDeckStyle]) selectedDeckStyle = 'realistic';
     document.body.dataset.deckStyle = selectedDeckStyle;
     const TABLE_STYLES = { green: 'أخضر القهوة', blue: 'أزرق ملكي', wine: 'نبيتي فاخر', walnut: 'خشب وذهبي' };
     let selectedTableStyle = localStorage.getItem('aqahwa-table-style') || 'green';
@@ -3755,13 +3766,30 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
       el.append(top, center, bottom);
     }
 
+    const REALISTIC_SUIT_LETTERS = { '♠': 'S', '♥': 'H', '♦': 'D', '♣': 'C' };
+    function realisticCardUrl(card) {
+      const suitLetter = REALISTIC_SUIT_LETTERS[card.suit] || 'S';
+      return 'cards/' + String(card.val).toUpperCase() + suitLetter + '.webp';
+    }
     function makeCardElement(card, interactive) {
-      // All faces are rendered locally for crisp, reliable cards on mobile and desktop.
-      // This avoids a network-dependent image silently showing an incorrect/simple pip face for J/Q/K.
+      // Realistic deck: classic full-card faces (public-domain vector-playing-cards art) as local images.
+      // Other styles: faces drawn locally in the DOM so they stay crisp without any network fetch.
       const el = document.createElement('div');
-      el.className = 'card fallback-card deck-face-' + selectedDeckStyle + (interactive ? ' hand-card' : '');
       el.setAttribute('aria-label', card.val + ' ' + card.suit);
       el.setAttribute('role', 'img');
+      if (selectedDeckStyle === 'realistic') {
+        el.className = 'card asset-card deck-face-realistic' + (interactive ? ' hand-card' : '');
+        const art = document.createElement('img');
+        art.className = 'card-full-art';
+        art.alt = '';
+        art.setAttribute('aria-hidden', 'true');
+        art.decoding = 'async';
+        art.draggable = false;
+        art.src = realisticCardUrl(card);
+        el.appendChild(art);
+        return el;
+      }
+      el.className = 'card fallback-card deck-face-' + selectedDeckStyle + (interactive ? ' hand-card' : '');
       renderFallbackCardContent(el, card);
       return el;
     }

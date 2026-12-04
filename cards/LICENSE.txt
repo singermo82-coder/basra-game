@@ -1,0 +1,4 @@
+Card face art: "Vector Playing Cards" by Byron Knoll
+(https://code.google.com/archive/p/vector-playing-cards)
+Released into the public domain by the author. No rights reserved.
+Rasterized locally from the original SVGs to 240px-wide WebP.
