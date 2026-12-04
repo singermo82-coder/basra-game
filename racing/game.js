@@ -1009,15 +1009,17 @@ function simulate(dt) {
     { const rk = rankOf(player); cmRank(rk, cars.length); } hud.pos.textContent = `${rankOf(player)}/${cars.length}`; hud.lap.textContent = `${clamp(player.lap + 1, 1, laps)}/${laps}`; hud.tm.textContent = fmt(raceT); mmDraw();
   }
 }
-function updateCamera(dt) {
+let _cdt = 1 / 60, _camY = null;
+function updateCamera(dt0) {
+  const OLD = Q.get('oldcam'); _cdt += (Math.min(dt0, 0.05) - _cdt) * 0.15; const dt = dt0; const KP = +(Q.get('kp') || 0) || 0; const ex = (k) => OLD ? Math.min(1, dt * k) : 1 - Math.exp(-k * dt);
   const c = player; if (!c) return; const sp = clamp(c.speed / (MAXV * 1.2), 0, 1.15);
   const velAng = c.speed > 6 ? Math.atan2(c.vx, c.vz) : c.h; const tgtYaw = lerpAngle(c.h, velAng, 0.35);
   if (!camInit) { camYaw = c.h; camInit = true; }
-  camYaw = lerpAngle(camYaw, tgtYaw, Math.min(1, dt * 5));
+  camYaw = lerpAngle(camYaw, tgtYaw, ex(5));
   const CK = S.veh === 'kart' ? 0.74 : 1; const dist = ([9.6, 14.5, 0][camMode] + (camMode < 2 ? sp * 1.2 : 0)) * CK, height = [4.0, 6.0, 1.15][camMode] * (S.veh === 'kart' ? 0.85 : 1);
-  const bx = c.x - Math.sin(camYaw) * dist, bz = c.z - Math.cos(camYaw) * dist; let by = c.y + height; if (camMode === 2) { camPos.set(c.x + Math.sin(c.h) * 1.1, by, c.z + Math.cos(c.h) * 1.1); } else { camPos.lerp(new THREE.Vector3(bx, by, bz), camMode === 0 ? Math.min(1, dt * 9) : Math.min(1, dt * 6)); if (camPos.distanceTo(new THREE.Vector3(c.x, c.y, c.z)) > 25) camPos.set(bx, by, bz); }
-  const [ni, nd] = nearest(camPos.x, camPos.z, c.hint); const gh = groundH(camPos.x, camPos.z, ni, nd); const rh = Math.abs(((camPos.x - px[ni]) * tz[ni] + (camPos.z - pz[ni]) * -tx[ni])) < GRAV ? py[ni] : gh; camPos.y = Math.max(camPos.y, rh + 0.9);
-  const sh = (REDUCED ? 0 : 1) * (fx.shake * 0.5 + (c.boost ? 0.06 : 0) + (c.speed > 50 ? 0.015 : 0)); fx.shake *= Math.pow(0.02, dt);
+  const bx = c.x - Math.sin(camYaw) * dist, bz = c.z - Math.cos(camYaw) * dist; let by = c.y + height; if (camMode === 2) { camPos.set(c.x + Math.sin(c.h) * 1.1, by, c.z + Math.cos(c.h) * 1.1); } else { camPos.lerp(new THREE.Vector3(bx, by, bz), camMode === 0 ? ex(KP || 9) : ex(KP || 7)); if (camPos.distanceTo(new THREE.Vector3(c.x, c.y, c.z)) > 25) camPos.set(bx, by, bz); }
+  const [ni, nd] = nearest(camPos.x, camPos.z, c.hint); const gh = groundH(camPos.x, camPos.z, ni, nd); const rh = Math.abs(((camPos.x - px[ni]) * tz[ni] + (camPos.z - pz[ni]) * -tx[ni])) < GRAV ? py[ni] : gh; { const ty = Math.max(camPos.y, rh + 0.9); if (OLD || _camY === null || Math.abs(ty - _camY) > 8) _camY = ty; else _camY += (ty - _camY) * ex(12); camPos.y = _camY; }
+  const sh = (REDUCED ? 0 : 1) * (fx.shake * 0.5 + (c.boost ? 0.06 : 0) + (OLD && c.speed > 50 ? 0.015 : 0)); fx.shake *= Math.pow(0.02, dt0);
   camera.position.copy(camPos); camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh;
   const la = camMode === 2 ? 30 : 7; camera.lookAt(c.x + Math.sin(camYaw) * la, c.y + (camMode === 2 ? 1.0 : 1.2), c.z + Math.cos(camYaw) * la);
   const base = camera.aspect < 0.8 ? 74 : 64; const ft = base + sp * 14 + (c.boost ? 13 : 0); fov += (ft - fov) * Math.min(1, dt * 4); camera.fov = fov; camera.updateProjectionMatrix();
@@ -1044,7 +1046,7 @@ async function boot() {
   resize(); addEventListener('resize', resize); applyQuality(); mmInit();
   vmodels.kart = buildKarts(CAR_HEX); useVeh(); buildMenu();
   $('#loading').classList.add('off'); // menu UI is usable immediately; assets stream in behind it
-  window.__race = { get state() { return state; }, get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, ready: false };
+  window.__race = { camStep: (dt) => { updateCamera(dt); camera.updateMatrixWorld(); const v = new THREE.Vector3(player.x, player.y + 0.5, player.z).project(camera); return [v.x, v.y, camera.position.distanceTo(new THREE.Vector3(player.x, player.y, player.z))]; }, setCamMode: (m) => { camMode = m; }, get state() { return state; }, get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, ready: false };
   busy(1, 'جاري تحميل البيئة…');
   let ok = false; for (let a = 0; a < 2 && !ok; a++) { try { applyEnv(await prepEnv(S.env)); ok = true; } catch (e) { console.error('env', e); window.__err = String(e); } }
   if (!ok) { busyErr('تعذّر تحميل البيئة'); S.env = 'forest'; try { applyEnv(await prepEnv('forest')); ok = true; } catch (e) { } }
