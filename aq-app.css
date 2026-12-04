@@ -128,3 +128,6 @@ html.aq-shell, body.aq-shell { --aq-dock-h: 66px; }
   body.aq-game-snakes .boardTitle span:last-child { display: none !important; }
   body.aq-game-snakes .boardTitle { justify-content: center !important; }
 }
+@media (max-width: 820px) {
+  body.aq-game-snakes #roundLabel { display: none !important; }
+}
