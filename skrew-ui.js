@@ -34,7 +34,7 @@ function cardEl(c, o) {
     var body;
     if (o.label) body = '<div class="big" style="font-size:calc(var(--cw) * .21);line-height:1.2;font-weight:800">' + esc(o.label) + '</div>';
     else if (c.power && ART[c.power]) body = '<div class="art">' + ART[c.power] + '</div><div class="cap">' + (CAP[c.power] || '') + '</div>';
-    else body = '<div class="big">' + esc(String(c.value)) + '</div>';
+    else body = '<div class="ring"></div><div class="big">' + esc(String(c.value)) + '</div>';
     d.innerHTML = '<b class="cn">' + esc(num) + '</b><b class="cn b">' + esc(num) + '</b>' + body;
     d.setAttribute('aria-label', SK.labelCard(c) + ' — ' + c.value);
   }
