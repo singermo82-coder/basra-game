@@ -61,6 +61,9 @@ button:active{transform:scale(.96)}
 .ctl .drift{width:70px;height:70px;font-size:12px;background:rgba(40,20,60,.6)}
 .ctl button.down{transform:scale(.93);filter:brightness(1.35)}
 .rgrp{flex-direction:row;align-items:flex-end}
+#eSel{overflow-x:auto;scrollbar-width:none;padding:2px}#eSel::-webkit-scrollbar{display:none}
+#eSel button.thb{flex:0 0 92px;height:64px;padding:0 4px 5px;display:flex;align-items:flex-end;justify-content:center;font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 4px #000,0 0 8px #000;background:linear-gradient(0deg,rgba(0,0,0,.55),rgba(0,0,0,0) 60%),var(--th) center/cover;border-radius:12px;border:2px solid rgba(255,255,255,.25)}
+#eSel button.thb.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(244,197,111,.6);color:#fff}
 /* menu */
 #menu{background:linear-gradient(180deg,rgba(16,8,32,.55) 0,rgba(16,8,32,0) 30%,rgba(16,8,32,0) 42%,rgba(16,8,32,.92) 70%)}
 #menu h1{margin:0;position:absolute;top:calc(env(safe-area-inset-top) + 14px);left:0;right:0;text-align:center;font-size:36px;font-weight:900;color:var(--gold);text-shadow:0 3px 14px #000c}
@@ -105,7 +108,7 @@ button:active{transform:scale(.96)}
     <div class="row"><label>عدد اللفّات</label><div class="seg" id="lapSel"></div></div>
     <div class="row"><label>جودة الرسوم</label><div class="seg" id="qSel"></div></div>
     <div id="best"></div>
-    <div style="font-size:11px;opacity:.55;text-align:center">موديل السيارة الواقعية: Ferrari 458 بواسطة vicent091036 (CC BY 4.0) · أصوات Kenney (CC0) · three.js (MIT)</div>
+    <div style="font-size:11px;opacity:.55;text-align:center">موديل السيارة الواقعية: Ferrari 458 بواسطة vicent091036 (CC BY 4.0) · Car Concept (Khronos، CC BY 4.0) · خلفيات Poly Haven (CC0) · أصوات Kenney (CC0) · three.js (MIT)</div>
     <button class="go" id="go">ابدأ السباق ←</button>
   </div>
 </div>
