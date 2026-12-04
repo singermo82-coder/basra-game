@@ -20,20 +20,31 @@ input,select{font:inherit;color:var(--cream);background:#24140c;border:1px solid
 .bar{display:flex;align-items:center;gap:8px}
 .bar .t{flex:1;text-align:center;font-weight:900;color:var(--gold);font-size:17px;line-height:1.1}.bar .t small{display:block;font-size:11px;color:#cfe8d6;font-weight:600}
 .ib{width:44px;padding:0;display:grid;place-items:center;font-size:20px;text-decoration:none;color:var(--cream);border:1px solid var(--line);border-radius:14px;min-height:44px;background:linear-gradient(180deg,rgba(80,48,28,.95),rgba(34,19,11,.98))}
-.opps{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.opp{flex:1 1 140px;max-width:300px;border:1px solid var(--line);border-radius:14px;padding:6px 8px;background:rgba(10,30,22,.55)}
+.opps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;align-content:start}
+.opp{border:1px solid var(--line);border-radius:14px;padding:4px 6px;min-width:0;background:rgba(10,30,22,.55)}
 .opp.turn,.me.turn .nm{box-shadow:0 0 0 2px rgba(244,197,111,.4);border-color:var(--gold)}
-.nm{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;font-weight:700}.nm small{color:#cfe8d6;font-weight:500}
-.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
-.c{width:var(--cw);height:calc(var(--cw) * 1.4);border-radius:10px;border:2px solid #f6e3b4;position:relative;display:grid;place-items:center;padding:0;min-height:0;font-weight:900;color:#2a1706;box-shadow:0 4px 8px #0006;flex:0 0 auto}
-.c.back{background:linear-gradient(135deg,#1c8a52 0 50%,#a82a35 50% 100%);color:#fff0c8}
-.c.back:after{content:"سكرو";font-size:calc(var(--cw) * .24);transform:rotate(-24deg);text-shadow:0 1px 2px #000a;background:#2a1706aa;padding:1px 5px;border-radius:8px}
-.c.face{background:linear-gradient(180deg,#fffaf0,#efdcb3)}
-.c.face b{font-size:calc(var(--cw) * .3);line-height:1.1;text-align:center;padding:0 3px}.c.face small{position:absolute;bottom:4px;font-size:calc(var(--cw) * .15);color:#6a4a20;font-weight:700}
-.c.pw b{color:#8a2a6a}.c.neg b{color:#1a7a3a}.c.hi b{color:#b3262e}
+.nm{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;margin-bottom:4px;font-weight:700;white-space:nowrap;overflow:hidden}.nm span{overflow:hidden;text-overflow:ellipsis}.nm small{color:#cfe8d6;font-weight:500}
+.row{display:flex;gap:4px;justify-content:center;flex-wrap:nowrap}
+/* real Skrew deck look: deep violet card, white line art, white corner numerals, sunburst corners */
+.c{width:var(--cw);height:calc(var(--cw) * 1.4);border-radius:calc(var(--cw) * .11);border:0;position:relative;display:block;padding:0;min-height:0;overflow:hidden;flex:0 0 auto;box-shadow:0 4px 9px #0007,0 1px 0 rgba(255,255,255,.25)}
+.c.face{background:radial-gradient(130% 90% at 50% -10%,#4b3690 0,#332561 52%,#221a43 100%);color:#fff;box-shadow:0 4px 9px #0007,inset 0 0 0 1.5px rgba(255,255,255,.92),inset 0 0 14px rgba(0,0,0,.35)}
+.c.face:before{content:"";position:absolute;inset:calc(var(--cw) * .055);border-radius:calc(var(--cw) * .07);border:1px solid rgba(255,255,255,.34);pointer-events:none}
+.c.face:after{content:"";position:absolute;left:-20%;top:-40%;width:70%;height:60%;background:radial-gradient(closest-side,rgba(255,255,255,.16),transparent);transform:rotate(18deg);pointer-events:none}
+.c .cn{position:absolute;top:calc(var(--cw) * .07);left:calc(var(--cw) * .11);font-size:calc(var(--cw) * .21);line-height:1;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55);font-family:"Tajawal","Cairo",Arial,sans-serif}
+.c .cn.b{top:auto;left:auto;bottom:calc(var(--cw) * .07);right:calc(var(--cw) * .11);transform:rotate(180deg)}
+.c .art{position:absolute;inset:calc(var(--cw) * .14) calc(var(--cw) * .12) calc(var(--cw) * .2);display:grid;place-items:center}
+.c .art svg{width:calc(var(--cw) * .54);height:calc(var(--cw) * .54);stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.c .big{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cw) * .46);font-weight:900;color:#fff;line-height:1;text-shadow:0 2px 3px rgba(0,0,0,.55);text-align:center;padding:0 calc(var(--cw) * .08)}
+.c .cap{position:absolute;left:0;right:0;bottom:0;padding:calc(var(--cw) * .05) 0 calc(var(--cw) * .07);text-align:center;font-size:calc(var(--cw) * .135);font-weight:800;color:#fff;background:linear-gradient(180deg,transparent,rgba(10,6,26,.72));text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.c.hi .big,.c.hi .cn{color:#ff7d7d}
+.c.neg .big,.c.neg .cn{color:#8dfab8}
+.c.back{background:radial-gradient(130% 90% at 50% 10%,#6c3fb2 0,#412471 46%,#241140 100%);box-shadow:0 4px 9px #0007,inset 0 0 0 1.5px rgba(255,255,255,.92),inset 0 0 0 3.5px rgba(255,255,255,.12)}
+.c.back:before{content:"";position:absolute;inset:calc(var(--cw) * .07);border-radius:calc(var(--cw) * .07);background:repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 2px,transparent 2px 5px)}
+.c.back:after{content:"سكرو";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:calc(var(--cw) * .3);font-weight:900;letter-spacing:-1px;background:linear-gradient(180deg,#ffd34a,#ff6a2c 55%,#e02a2a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 0 #6d0f1e) drop-shadow(0 3px 4px rgba(0,0,0,.6))}
 .c.empty{background:rgba(0,0,0,.18);border:2px dashed rgba(244,197,111,.35);box-shadow:none}
-.c.mini{--cw:30px;border-radius:5px;border-width:1px;box-shadow:0 2px 3px #0005}.c.mini.back:after{font-size:6px;padding:0 2px}.c.mini.face b{font-size:9px}.c.mini.face small{display:none}
-.opp .c{--cw:min(calc((100vw - 60px) / 5.4),52px)}
+.c.mini{--cw:30px;border-radius:4px;box-shadow:0 2px 3px #0005}.c.mini .cn{font-size:calc(var(--cw) * .3)}.c.mini .cap{display:none}.c.pw .cn.b{display:none}
+.opp .c .cap{display:none}
+.opp .c{--cw:min(calc((100vw - 62px) / 8),46px);height:auto;aspect-ratio:5/7}
 .c.tap{outline:3px solid var(--gold);outline-offset:2px;animation:pulse 1s infinite}
 @keyframes pulse{50%{outline-color:rgba(244,197,111,.3)}}
 .c.pop{animation:pop .35s ease-out}@keyframes pop{0%{transform:scale(.6) rotate(-8deg);opacity:.2}100%{transform:none;opacity:1}}
@@ -107,6 +118,6 @@ input,select{font:inherit;color:var(--cream);background:#24140c;border:1px solid
 <script src="aq-rooms.js"></script>
 <script src="aq-fx.js"></script>
 <script src="skrew-engine.js"></script>
-<script src="skrew-ui.js?v=1"></script>
+<script src="skrew-ui.js?v=3"></script>
 </body>
 </html>

@@ -13,12 +13,31 @@ function myTurn() { return !!state && state.status === 'playing' && cur() === me
 function ended() { return state && (state.status === 'ended' || state.status === 'complete'); }
 
 /* ---------- cards ---------- */
+var ART = {
+  self: '<svg viewBox="0 0 24 24"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3.2"/></svg>',
+  opponent: '<svg viewBox="0 0 24 24"><path d="M1.5 11s3.4-6 9-6 9 6 9 6-3.4 6-9 6-9-6-9-6z"/><circle cx="10.5" cy="11" r="2.6"/><path d="M19 4.5v11M19 4.5l3 2M19 4.5l-3 2"/></svg>',
+  swap: '<svg viewBox="0 0 24 24"><path d="M3 8h14l-3.5-3.5M21 16H7l3.5 3.5"/></svg>',
+  round: '<svg viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5V9H15"/></svg>',
+  basra: '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.6 6.9 6.9 2.6-6.9 2.6L12 21.5l-2.6-6.9L2.5 12l6.9-2.6z"/></svg>',
+  red: '<svg viewBox="0 0 24 24"><path d="M12 3l7 4v6c0 4-3.2 7.2-7 8-3.8-.8-7-4-7-8V7z"/><path d="M9 12l2 2 4-4"/></svg>',
+  driver: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M4.7 15.6l5.1-2.2M19.3 15.6l-5.1-2.2"/></svg>'
+};
+var CAP = { self: 'كارتك', opponent: 'عند غيرك', swap: 'خد وهات', round: 'كعب داير', basra: 'البصرة', red: 'أحمر', driver: 'داريفر' };
+var SYM = { swap: 1, round: 1, basra: 1, red: 1, driver: 1 };
 function cardEl(c, o) {
   o = o || {};
   var d = document.createElement(o.tap ? 'button' : 'div');
   var face = o.face && c;
-  d.className = 'c ' + (face ? 'face' : 'back') + (o.mini ? ' mini' : '') + (face && c.power && ['self', 'opponent', 'swap', 'round', 'basra'].indexOf(c.power) >= 0 ? ' pw' : '') + (face && c.value < 0 ? ' neg' : '') + (face && c.value >= 20 ? ' hi' : '') + (o.tapping ? ' tap' : '') + (o.pop ? ' pop' : '');
-  if (face) d.innerHTML = '<b>' + esc(o.label || SK.labelCard(c)) + '</b>' + (o.label ? '' : '<small>' + c.value + ' نقطة</small>');
+  d.className = 'c ' + (face ? 'face' : 'back') + (o.mini ? ' mini' : '') + (face && c.power && ART[c.power] ? ' pw' : '') + (face && c.value < 0 ? ' neg' : '') + (face && c.value >= 20 ? ' hi' : '') + (o.tapping ? ' tap' : '') + (o.pop ? ' pop' : '');
+  if (face) {
+    var num = SYM[c.power] ? '★' : String(c.rank || c.value);
+    var body;
+    if (o.label) body = '<div class="big" style="font-size:calc(var(--cw) * .21);line-height:1.2;font-weight:800">' + esc(o.label) + '</div>';
+    else if (c.power && ART[c.power]) body = '<div class="art">' + ART[c.power] + '</div><div class="cap">' + (CAP[c.power] || '') + '</div>';
+    else body = '<div class="big">' + esc(String(c.value)) + '</div>';
+    d.innerHTML = '<b class="cn">' + esc(num) + '</b><b class="cn b">' + esc(num) + '</b>' + body;
+    d.setAttribute('aria-label', SK.labelCard(c) + ' — ' + c.value);
+  }
   if (o.tap) d.onclick = o.tap;
   return d;
 }
