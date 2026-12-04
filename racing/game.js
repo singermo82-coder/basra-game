@@ -646,6 +646,7 @@ class Car {
     this.m.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = false; } if (c.name && c.name.startsWith('wheel')) { c.rotation.order = 'YXZ'; this.wh[c.name] = c; } });
     const bl = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.2), new THREE.MeshBasicMaterial({ map: glowTex('rgba(0,0,0,.85)', 'rgba(0,0,0,.55)'), transparent: true, depthWrite: false })); bl.rotation.x = -Math.PI / 2; bl.position.y = 0.06; this.blob = bl; this.root.add(bl);
     this.tail = []; const tl = ud.tail || [0, 0.85, -1.55]; for (const sx of [-(ud.tailX || 0.62), ud.tailX || 0.62]) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,60,40,1)', 'rgba(255,30,20,.5)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); s.position.set(sx, tl[1], tl[2]); s.scale.setScalar(0.9); this.tilt.add(s); this.tail.push(s); }
+    this.blink = []; for (const sx of [-(ud.tailX || 0.62) - 0.3, (ud.tailX || 0.62) + 0.3]) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,170,30,1)', 'rgba(255,120,0,.55)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); s.position.set(sx, tl[1] + 0.02, tl[2]); s.scale.setScalar(0.7); s.material.opacity = 0; this.tilt.add(s); this.blink.push(s); }
     scene.add(this.root); this.reset(0, 0);
   }
   reset(idx, lat) {
@@ -844,7 +845,7 @@ function padSet(e) {
   touch.s = sx; touch.n = dy < -48; touch.b = dy > 95;
   dotEl.style.transform = `translate(${clamp(dx, -PADR, PADR)}px,${clamp(dy, -70, 70)}px)`; ring.classList.toggle('n', touch.n); ring.classList.toggle('dr', touch.b);
 }
-pad.addEventListener('pointerdown', (e) => {
+pad.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('#dial,#nitroBtn')) return; if (!hintDone) { hintDone = true; hintEl.classList.add('off'); } return; /* steering now lives on the bottom dial */
   if (fing.id !== null) return; e.preventDefault(); fing.id = e.pointerId; fing.x0 = e.clientX; fing.y0 = e.clientY; try { pad.setPointerCapture(e.pointerId); } catch (_) { }
   ring.style.left = e.clientX + 'px'; ring.style.top = e.clientY + 'px'; ring.classList.add('on'); padSet(e); audioInit(); if (!hintDone) { hintDone = true; hintEl.classList.add('off'); }
 });
@@ -939,7 +940,8 @@ function simulate(dt) {
      c.tilt.scale.set(1, 1, 1); /* rigid body: no squash/stretch */
     c.tilt.rotation.x = -c.pitch - clamp(acc * 0.002, -0.05, 0.05); c.tilt.rotation.z = c.roll + c.steer * c.speed * 0.0006;
     for (const k in c.wh) { const w = c.wh[k]; w.rotation.x = c.wrot; if (k.includes('front')) w.rotation.y = c.steer * 0.3; }
-    const br = c.brake || (c.fwd < c.speed * 0.2 && c.speed > 5); c.tail.forEach((t) => { t.material.opacity = 0.65 + (c.rawSteer === 0 && c.speed > 3 ? 0 : 0.0); t.scale.setScalar(c.boost ? 1.4 : 0.9); });
+    const br = c.brake || (c.fwd < c.speed * 0.2 && c.speed > 5); const slow = c.brake || acc < -5 || (c.vlat !== undefined && false); c.tail.forEach((t) => { t.material.opacity = slow ? 1 : 0.5; t.scale.setScalar(slow ? 1.7 : c.boost ? 1.4 : 0.8); t.material.color.setRGB(1, slow ? 0.35 : 1, slow ? 0.3 : 1); });
+    { const sv = c.vlat !== undefined && c.human ? c.steer : (c.rawSteer || 0); const on = Math.abs(sv) > 0.22 && Math.floor(performance.now() / 280) % 2 === 0; c.sigT = (c.sigT || 0); const side = sv > 0 ? 0 : 1; c.blink.forEach((b, k) => { b.material.opacity = on && k === side ? 1 : 0; b.scale.setScalar(on && k === side ? 1.0 : 0.7); }); }
     // particles
     const ex = Math.sin(c.h), ez = Math.cos(c.h);
     if (c.boost && run) for (const sx of [-0.35, 0.35]) { const wx = c.x - ex * (c.ud.flame || 1.9) + ez * sx * 1.1, wz = c.z - ez * (c.ud.flame || 1.9) - ex * sx * 1.1; glow.emit(wx, c.y + 0.6, wz, -c.vx * 0.5 + (Math.random() - 0.5) * 2, 0.5 + Math.random(), -c.vz * 0.5 + (Math.random() - 0.5) * 2, 0.28, 1.1, 0.2, 0.35, 0.65, 1, 1, 0.9), glow.emit(wx, c.y + 0.6, wz, -c.vx * 0.4, 0.3, -c.vz * 0.4, 0.18, 0.7, 0.1, 1, 0.55, 0.15, 1, 0.9); }
@@ -958,7 +960,7 @@ function updateCamera(dt) {
   const velAng = c.speed > 6 ? Math.atan2(c.vx, c.vz) : c.h; const tgtYaw = lerpAngle(c.h, velAng, 0.35);
   if (!camInit) { camYaw = c.h; camInit = true; }
   camYaw = lerpAngle(camYaw, tgtYaw, Math.min(1, dt * 5));
-  const CK = S.veh === 'kart' ? 0.74 : 1; const dist = ([8.4, 13.5, 0][camMode] + (camMode < 2 ? sp * 1.2 : 0)) * CK, height = [3.1, 5.4, 1.15][camMode] * (S.veh === 'kart' ? 0.85 : 1);
+  const CK = S.veh === 'kart' ? 0.74 : 1; const dist = ([9.6, 14.5, 0][camMode] + (camMode < 2 ? sp * 1.2 : 0)) * CK, height = [4.0, 6.0, 1.15][camMode] * (S.veh === 'kart' ? 0.85 : 1);
   const bx = c.x - Math.sin(camYaw) * dist, bz = c.z - Math.cos(camYaw) * dist; let by = c.y + height; if (camMode === 2) { camPos.set(c.x + Math.sin(c.h) * 1.1, by, c.z + Math.cos(c.h) * 1.1); } else { camPos.lerp(new THREE.Vector3(bx, by, bz), camMode === 0 ? Math.min(1, dt * 9) : Math.min(1, dt * 6)); if (camPos.distanceTo(new THREE.Vector3(c.x, c.y, c.z)) > 25) camPos.set(bx, by, bz); }
   const [ni, nd] = nearest(camPos.x, camPos.z, c.hint); const gh = groundH(camPos.x, camPos.z, ni, nd); const rh = Math.abs(((camPos.x - px[ni]) * tz[ni] + (camPos.z - pz[ni]) * -tx[ni])) < GRAV ? py[ni] : gh; camPos.y = Math.max(camPos.y, rh + 0.9);
   const sh = (REDUCED ? 0 : 1) * (fx.shake * 0.5 + (c.boost ? 0.06 : 0) + (c.speed > 50 ? 0.015 : 0)); fx.shake *= Math.pow(0.02, dt);
@@ -983,3 +985,16 @@ async function boot() {
   if (Q.get('demo')) { startGame(); }
 }
 boot().catch((e) => { console.error(e); window.__err = String(e); });
+
+/* ---------- bottom steering dial (Traffic-Racer style): drag the knob left/right, snaps to centre on release ---------- */
+{
+  const dial = $('#dial'), knob = $('#knob'), nb = $('#nitroBtn'); let id = null, x0 = 0; const MAXX = 62;
+  const set = (e) => { const dx = clamp(e.clientX - x0, -MAXX, MAXX); touch.s = clamp(dx / 50, -1, 1); knob.style.transform = `translateX(${dx}px)`; };
+  dial.addEventListener('pointerdown', (e) => { if (id !== null) return; e.preventDefault(); id = e.pointerId; const r = dial.getBoundingClientRect(); x0 = r.left + r.width / 2; try { dial.setPointerCapture(id); } catch (_) { } audioInit(); hintEl.classList.add('off'); set(e); });
+  dial.addEventListener('pointermove', (e) => { if (e.pointerId === id) { e.preventDefault(); set(e); } });
+  const end = (e) => { if (e.pointerId !== id) return; id = null; touch.s = 0; knob.style.transition = 'transform .12s'; knob.style.transform = 'translateX(0)'; setTimeout(() => { knob.style.transition = ''; }, 140); };
+  dial.addEventListener('pointerup', end); dial.addEventListener('pointercancel', end); dial.addEventListener('lostpointercapture', end); dial.addEventListener('contextmenu', (e) => e.preventDefault());
+  const non = (e) => { e.preventDefault(); touch.n = true; nb.classList.add('down'); try { nb.setPointerCapture(e.pointerId); } catch (_) { } audioInit(); };
+  const noff = () => { touch.n = false; nb.classList.remove('down'); };
+  nb.addEventListener('pointerdown', non); nb.addEventListener('pointerup', noff); nb.addEventListener('pointercancel', noff); nb.addEventListener('lostpointercapture', noff); nb.addEventListener('contextmenu', (e) => e.preventDefault());
+}
