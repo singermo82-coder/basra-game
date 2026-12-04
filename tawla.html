@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a0e08">
+<title>ع القهوة | طاولة</title>
+<link rel="icon" href="ahwa-icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+:root{--gold:#f4c56f;--cream:#fff0d2;--line:rgba(244,197,111,.45);--pw:calc((min(100vw,720px) - 28px) / 13)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#150b06;color:var(--cream);font-family:"Tajawal","Cairo",Tahoma,Arial,sans-serif}
+body{background:radial-gradient(ellipse at 50% 35%,#4a2a17 0,#22110a 62%,#0f0703 100%)}
+button{font:inherit;color:var(--cream);cursor:pointer;border:1px solid var(--line);background:linear-gradient(180deg,rgba(80,48,28,.95),rgba(34,19,11,.98));border-radius:14px;padding:8px 12px;min-height:44px;transition:transform .12s}
+button:active{transform:scale(.96)}button:disabled{opacity:.38}
+button.primary{background:linear-gradient(180deg,#ffdf8a,#c58422);color:#2a1706;border-color:#ffdf8a;font-weight:900}
+input,select{font:inherit;color:var(--cream);background:#24140c;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:44px;width:100%}
+#app{height:100dvh;display:grid;grid-template-rows:50px 44px auto 44px minmax(0,1fr) 64px;max-width:720px;margin:0 auto;padding:env(safe-area-inset-top) 6px env(safe-area-inset-bottom);gap:6px}
+.bar{display:flex;align-items:center;gap:8px}
+.bar .t{flex:1;text-align:center;font-weight:900;color:var(--gold);font-size:17px;line-height:1.1}.bar .t small{display:block;font-size:11px;color:#e3cfa5;font-weight:600}
+.ib{width:44px;padding:0;display:grid;place-items:center;font-size:20px;text-decoration:none;color:var(--cream);border:1px solid var(--line);border-radius:14px;min-height:44px;background:linear-gradient(180deg,rgba(80,48,28,.95),rgba(34,19,11,.98))}
+.pl{display:flex;align-items:center;gap:8px;padding:4px 10px;border:1px solid var(--line);border-radius:14px;background:rgba(30,16,9,.75)}
+.pl.turn{border-color:var(--gold);box-shadow:0 0 0 2px rgba(244,197,111,.3)}
+.pl .dot{width:22px;height:22px;border-radius:50%;flex:0 0 22px;border:2px solid #0006}
+.pl .dot.w{background:radial-gradient(circle at 35% 30%,#fff,#d9c9a4)}.pl .dot.b{background:radial-gradient(circle at 35% 30%,#6b625a,#14100d)}
+.pl b{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl small{font-size:12px;color:#e3cfa5;white-space:nowrap}
+.board{position:relative;border-radius:12px;padding:6px;background:linear-gradient(135deg,#7a4a25,#3b2111);box-shadow:0 0 0 2px #d9b268,0 12px 26px #000a}
+.half{display:grid;grid-template-columns:repeat(6,1fr) .9fr repeat(6,1fr);height:calc(var(--pw) * 5.3);background:#16422f;position:relative}
+.half.top{border-bottom:2px solid #0006;border-radius:6px 6px 0 0}.half.bot{border-radius:0 0 6px 6px}
+.pt{position:relative;display:flex;align-items:center;min-width:0;padding:1px 0}
+.half.top .pt{flex-direction:column;justify-content:flex-start}.half.bot .pt{flex-direction:column-reverse;justify-content:flex-start}
+.pt:before{content:"";position:absolute;left:8%;right:8%;top:0;bottom:0;background:var(--tc);z-index:0}
+.half.top .pt:before{clip-path:polygon(0 0,100% 0,50% 92%)}.half.bot .pt:before{clip-path:polygon(50% 8%,0 100%,100% 100%)}
+.pt.a{--tc:#c9a15c}.pt.b{--tc:#7b2f2a}
+.pt.dest:after{content:"";position:absolute;inset:0;background:rgba(255,230,120,.28);border:2px solid #ffe27a;border-radius:6px;z-index:3;pointer-events:none}
+.pt.sel:after{content:"";position:absolute;inset:0;border:2px solid #7dff9a;border-radius:6px;z-index:3;pointer-events:none;background:rgba(125,255,154,.18)}
+.pt.last:after{content:"";position:absolute;inset:0;border-radius:6px;z-index:3;pointer-events:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.bar{}
+.ck{position:relative;z-index:2;width:calc(var(--pw) * .94);height:calc(var(--pw) * .94);border-radius:50%;margin:0 auto -1px;flex:0 0 auto;border:2px solid #0007;box-shadow:0 2px 3px #0008,inset 0 -3px 5px #0004,inset 0 2px 3px #fff5;display:grid;place-items:center;font-size:11px;font-weight:900}
+.ck.w{background:radial-gradient(circle at 35% 30%,#fffdf5,#e3d3ae 70%,#b8a47a);color:#4a3220}
+.ck.b{background:radial-gradient(circle at 35% 30%,#7a7068,#27211d 70%,#0c0907);color:#f0dfb8}
+.ck.pop{animation:pop .3s ease-out}@keyframes pop{0%{transform:scale(1.5);opacity:.4}100%{transform:none;opacity:1}}
+.ck.tap{outline:2px solid #7dff9a;outline-offset:1px}
+@media (prefers-reduced-motion:reduce){.ck.pop{animation:none}}
+.mid .pt:before{display:none}.mid{background:#2b1609;border-left:1px solid #0006;border-right:1px solid #0006}
+.dice{display:flex;align-items:center;justify-content:center;gap:12px;min-height:0}
+.die{width:54px;height:54px;border-radius:12px;background:linear-gradient(145deg,#fff,#e6d8b6);color:#2a1706;display:grid;place-items:center;font-size:42px;line-height:1;box-shadow:0 4px 8px #0008;border:2px solid #fff3d0}
+.die.used{opacity:.3;filter:grayscale(1)}.die.roll{animation:shake .12s linear infinite}
+@keyframes shake{0%{transform:rotate(-14deg)}50%{transform:rotate(12deg) scale(.94)}100%{transform:rotate(-14deg)}}
+@media (prefers-reduced-motion:reduce){.die.roll{animation:none}}
+.msg{text-align:center;font-size:14px;font-weight:700;padding:6px 10px;border-radius:12px;background:rgba(0,0,0,.3);min-height:34px;display:flex;align-items:center;justify-content:center}
+.center{display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:0}
+.dock{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}.dock button{font-size:13px;line-height:1.1}
+.ov{position:fixed;inset:0;z-index:50;background:rgba(8,3,1,.8);display:none;align-items:center;justify-content:center;padding:14px}.ov.show{display:flex}
+.sheet{width:min(460px,100%);max-height:90dvh;overflow:auto;background:linear-gradient(180deg,#2a170d,#170c07);border:1px solid var(--line);border-radius:20px;padding:16px;animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.sheet h3{margin:0 0 10px;color:var(--gold);display:flex;justify-content:space-between;align-items:center}.sheet h4{margin:14px 0 6px;color:#ffd98f;font-size:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opt.on{border-color:var(--gold);background:linear-gradient(180deg,#6d4a1c,#3b250f)}
+.code{font-size:28px;letter-spacing:6px;text-align:center;color:var(--gold);font-weight:900;direction:ltr;padding:8px;border:1px dashed var(--line);border-radius:12px;margin:8px 0}
+.info{font-size:13px;color:#d6c9a8;margin:8px 0;min-height:18px}
+.rules p{font-size:13.5px;line-height:1.6;margin:6px 0;color:#f0e2c2}
+</style>
+</head>
+<body>
+<div id="app">
+ <header class="bar">
+  <a class="ib" href="index.html" aria-label="الرئيسية">⌂</a>
+  <div class="t">🎲 طاولة ع القهوة<small id="sub"></small></div>
+  <button class="ib" id="menuBtn" aria-label="القائمة">☰</button>
+ </header>
+ <div class="pl" id="plTop"><span class="dot b" id="dTop"></span><b id="nTop"></b><small id="oTop"></small></div>
+ <div class="board" id="board"><div class="half top" id="top"></div><div class="half bot" id="bot"></div></div>
+ <div class="pl" id="plBot"><span class="dot w" id="dBot"></span><b id="nBot"></b><small id="oBot"></small></div>
+ <div class="center"><div class="dice" id="dice"></div><div class="msg" id="msg"></div></div>
+ <div class="dock"><button class="primary" id="bRoll">🎲 ارمي الزهر</button><button id="bOff">إخراج ⇥</button><button id="bMenu">☰ القائمة</button></div>
+</div>
+
+<div class="ov" id="menu"><div class="sheet">
+ <h3>القائمة <button class="ib" data-close>✕</button></h3>
+ <h4>طريقة اللعب</h4>
+ <div class="g3"><button class="opt" data-mode="cpu">🤖 ضد المعلم</button><button class="opt" data-mode="local">👥 لاعبين</button><button class="opt" data-mode="online">🌐 أونلاين</button></div>
+ <div id="cpuBox"><h4>مستوى المعلم</h4><div class="g2"><button class="opt" data-lv="easy">سهل</button><button class="opt" data-lv="normal">شاطر</button></div></div>
+ <div id="onBox" style="display:none"><h4>قعدة أونلاين</h4>
+  <div class="g2"><button class="primary" id="mkRoom">إنشاء قعدة</button><button id="shRoom">مشاركة الرابط</button></div>
+  <div class="code" id="roomCode">------</div>
+  <div class="g2" style="grid-template-columns:1fr auto"><input id="joinIn" placeholder="كود القعدة" maxlength="6" dir="ltr" autocapitalize="characters"><button class="primary" id="joinBtn">دخول</button></div>
+  <div class="info" id="onInfo"></div></div>
+ <h4>أخرى</h4>
+ <div class="g3"><button id="mSnd">🔊 الصوت</button><button id="mRules">📜 القواعد</button><button id="mNew">↻ جولة جديدة</button></div>
+</div></div>
+<div class="ov" id="rules"><div class="sheet rules"><h3>📜 قواعد الطاولة <button class="ib" data-close>✕</button></h3>
+<p>كل لاعب معاه 15 حجر. الأبيض بيمشي من فوق يمين لتحت يمين ويدخل بيته (6 خانات اليمين تحت). الأسود عكسه.</p>
+<p>ارمي الزهرتين وحرك الأحجار بعدد النقط. الخانة اللي فيها حجرين أو أكتر للخصم مقفولة. لو نزلت على حجر واحد للخصم بتاكله ويرجع للوسط، وهو لازم يدخله الأول.</p>
+<p>الدبل (زهرتين زي بعض) بتلعبه 4 مرات. لازم تلعب الزهرتين لو ممكن. لما كل أحجارك تبقى في بيتك تقدر تخرجها. أول واحد يخرج كل أحجاره يكسب.</p>
+<p>اضغط على الحجر اللي عايز تحركه، هتنور الخانات المتاحة، واضغط على الخانة.</p></div></div>
+<div class="ov" id="endOv"><div class="sheet" style="text-align:center"><div style="font-size:44px" id="endI">🏆</div><h3 style="justify-content:center" id="endT"></h3><div class="g2"><button class="primary" id="endNew">جولة جديدة</button><button id="endHide">إغلاق</button></div></div></div>
+
+<script src="aq-rooms.js"></script>
+<script src="aq-fx.js"></script>
+<script src="tawla-engine.js"></script>
+<script src="tawla-game.js?v=1"></script>
+</body>
+</html>

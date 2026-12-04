@@ -7,7 +7,7 @@
   'use strict';
   var SB_URL = 'https://fmqseuzljkuzpwawmdud.supabase.co';
   var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtcXNldXpsamt1enB3YXdtZHVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MDg0MjMsImV4cCI6MjExMTE4NDQyM30.WdBy-yc_VCteR6-qaimY9wj3aaJipNwz1hcWNj9NO_o';
-  var GAMES = { snakes: 1, ludo: 1, domino: 1, skrew: 1, chess: 1 };
+  var GAMES = { snakes: 1, ludo: 1, domino: 1, skrew: 1, chess: 1, tawla: 1 };
   var clone = function (v) { return v === undefined || v === null ? null : JSON.parse(JSON.stringify(v)); };
   var segs = function (p) { return String(p == null ? '' : p).split('/').filter(Boolean); };
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
