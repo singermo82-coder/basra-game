@@ -1,4 +1,5 @@
-Racing game assets and libraries
-- Cars (vehicle-truck-*.glb), decoration-tents.glb, Textures/colormap.png, engine/skid/impact .ogg, smoke.png: Kenney (kenney.nl) "Starter Kit Racing" / Racing Kit, CC0 1.0 (public domain). Source: https://github.com/KenneyNL/Starter-Kit-Racing (code MIT, see LICENSE-kenney-starter-kit-MIT.txt)
-- three.js r160 (three.module.min.js, GLTFLoader.js, BufferGeometryUtils.js): MIT, (c) three.js authors.
-- Track, terrain, trees, sky, textures, particles, HUD, physics: generated in code for this project.
+Assets and libraries
+- Cartoon karts, track, terrain, trees, sky, particles, HUD, physics: generated in code for this project (no external assets).
+- Realistic car ("سيارة واقعية"): Ferrari 458 Italia model by vicent091036 (Sketchfab https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6), Creative Commons Attribution 4.0 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/), taken from the three.js examples (https://github.com/mrdoob/three.js/blob/dev/examples/models/gltf/ferrari.glb). Changes: parts merged, interior removed, body colour changed per car, wheels separated. No affiliation with or endorsement by Ferrari.
+- decoration-tents.glb, Textures/colormap.png, engine/skid/impact .ogg, smoke.png: Kenney (kenney.nl) "Starter Kit Racing" / Racing Kit, CC0 1.0. Source: https://github.com/KenneyNL/Starter-Kit-Racing (code MIT, see LICENSE-kenney-starter-kit-MIT.txt)
+- three.js r160 (three.module.min.js, GLTFLoader.js, DRACOLoader.js, BufferGeometryUtils.js): MIT, (c) three.js authors. Draco decoder (racing/draco): Apache-2.0, Google.

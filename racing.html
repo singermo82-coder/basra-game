@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#1b1230">
-<title>ع القهوة | سباق السرعة</title>
-<link rel="icon" href="ahwa-icon-192.png">
-<link rel="manifest" href="./manifest.webmanifest">
+<title>نيترو كارت</title>
+<link rel="icon" href="racing/icon-192.png"><link rel="apple-touch-icon" href="racing/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="نيترو كارت">
+<link rel="manifest" href="./racing.webmanifest">
 <style>
 :root{--gold:#f4c56f;--cream:#fff0d2;--line:rgba(244,197,111,.5)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -18,6 +18,18 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1b1230;color:var(--cr
 button{font:inherit;color:var(--cream);cursor:pointer;border:1px solid var(--line);background:rgba(30,16,50,.72);border-radius:14px;padding:8px 12px;min-height:44px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 button:active{transform:scale(.96)}
 .ov{position:fixed;inset:0;display:none}.ov.on{display:block}
+/* one-finger pad */
+#pad{position:absolute!important;inset:0;pointer-events:auto;touch-action:none;z-index:0}
+.top,.icons,#mmWrap,.speed{z-index:2}.icons{pointer-events:auto}
+#ring{position:absolute;width:150px;height:190px;margin:-95px 0 0 -75px;border-radius:75px;border:2px solid rgba(255,255,255,.35);background:rgba(20,10,36,.22);display:none;pointer-events:none}
+#ring.on{display:block}
+#ring .u,#ring .d{position:absolute;left:0;right:0;text-align:center;font-size:12px;font-weight:900;color:#fff;opacity:.55}
+#ring .u{top:7px;color:#ffcf5a}#ring .d{bottom:7px}
+#ring.n{border-color:#ffcf5a;background:rgba(232,100,28,.28)}#ring.n .u{opacity:1}
+#ring.dr{border-color:#9fd4ff;background:rgba(80,140,230,.25)}#ring.dr .d{opacity:1}
+#dot{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#f4c56f);box-shadow:0 0 14px rgba(255,200,100,.7)}
+#hint{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:15px;line-height:1.6;color:#fff;text-shadow:0 2px 6px #000;background:rgba(20,10,36,.5);margin:0 auto;width:max-content;max-width:90vw;padding:8px 16px;border-radius:14px;pointer-events:none;transition:opacity .6s}
+#hint.off{opacity:0}
 /* hud */
 #hud{pointer-events:none}
 #hud>*{position:absolute}
@@ -77,22 +89,23 @@ button:active{transform:scale(.96)}
   <div class="icons"><button id="bMenu" aria-label="القائمة">✕</button><button id="bCam" aria-label="الكاميرا">📷</button><button id="bSnd" aria-label="الصوت">🔊</button></div>
   <div id="msg"></div><div id="cd"></div>
   <div class="speed"><span id="spd">0</span><small>كم/س</small><div class="nitbar"><div id="nitFill"></div></div></div>
-  <div class="ctl"><div class="grp"><button class="steer" id="bL" aria-label="يسار">◀</button><button class="steer" id="bR" aria-label="يمين">▶</button></div><div class="grp rgrp"><button class="drift" id="bB">درفت</button><button class="nit" id="bN">نيترو<br>⚡</button></div></div>
+  <div id="pad"><div id="ring"><i id="dot"></i><span class="u">⚡ نيترو</span><span class="d">درفت</span></div><div id="hint">اضغط بصباعك في النص واسحب يمين/شمال للتوجيه<br>اسحب لفوق = نيترو ⚡ · لتحت = درفت</div></div>
 </div>
 <div id="menu" class="ov on">
-  <a class="back" href="index.html" aria-label="القائمة الرئيسية">⌂</a>
-  <h1>سباق السرعة<small>٦ سيارات · نيترو · درفت</small></h1>
+  <h1><span id="brandName">نيترو كارت</span><small>٦ متسابقين · نيترو · درفت</small></h1>
   <div class="sheet">
-    <div class="row"><label>السيارة</label><div id="carSel"></div></div>
+    <div class="row"><label>نوع المركبة</label><div class="seg" id="vSel"></div></div>
+    <div class="row"><label>اللون</label><div id="carSel"></div></div>
     <div class="row"><label>مستوى المنافسين</label><div class="seg" id="diffSel"></div></div>
     <div class="row"><label>عدد اللفّات</label><div class="seg" id="lapSel"></div></div>
     <div class="row"><label>جودة الرسوم</label><div class="seg" id="qSel"></div></div>
     <div id="best"></div>
+    <div style="font-size:11px;opacity:.55;text-align:center">موديل السيارة الواقعية: Ferrari 458 بواسطة vicent091036 (CC BY 4.0) · أصوات Kenney (CC0) · three.js (MIT)</div>
     <button class="go" id="go">ابدأ السباق ←</button>
   </div>
 </div>
 <div id="results" class="ov"><div class="box"><h2 id="resTitle"></h2><ul id="resList"></ul><div id="resNote"></div><button class="go" id="again" style="min-height:50px;font-size:18px">سباق جديد</button><button id="toMenu">القائمة</button></div></div>
-<div id="loading"><div><b>سباق السرعة</b><p id="loadMsg">جاري التحميل…</p></div></div>
+<div id="loading"><div><b id="loadName">نيترو كارت</b><p id="loadMsg">جاري التحميل…</p></div></div>
 <script type="module" src="./racing/game.js"></script>
 </body>
 </html>

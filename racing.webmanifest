@@ -1,0 +1,37 @@
+{
+  "name": "نيترو كارت",
+  "short_name": "نيترو كارت",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./racing.html",
+  "scope": "./racing.html",
+  "id": "./racing.html",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#1b1230",
+  "theme_color": "#1b1230",
+  "icons": [
+    {
+      "src": "racing/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "racing/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "racing/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
