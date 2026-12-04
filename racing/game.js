@@ -44,7 +44,7 @@ const MAXANI = renderer.capabilities.getMaxAnisotropy();
 
 function applyQuality() {
   const q = QSET[qLevel];
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr) * (window.__dynRes || 1));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr) * (window.__dynRes || 1) * (state === 'race' && camMode === 1 ? 0.8 : 1));
   renderer.shadowMap.enabled = q.shadow > 0;
   if (sun) {
     sun.castShadow = q.shadow > 0;
@@ -944,7 +944,7 @@ function autoRes(ts) {
   _fn++; if (ts - _ft < 2000) return;
   const fps = _fn * 1000 / (ts - _ft); _fn = 0; _ft = ts; if (ts < _dcool) return;
   const d = window.__dynRes || 1;
-  if (fps < 42 && d > 0.55) { window.__dynRes = Math.max(0.55, d - 0.15); applyQuality(); _dcool = ts + 3000; }
+  if (fps < 50 && d > 0.4) { window.__dynRes = Math.max(0.4, d - 0.15); applyQuality(); _dcool = ts + 3000; }
   else if (fps > 58 && d < 1) { window.__dynRes = Math.min(1, d + 0.1); applyQuality(); _dcool = ts + 6000; }
 }
 function frame(ts) {
@@ -1009,7 +1009,7 @@ function simulate(dt) {
     { const rk = rankOf(player); cmRank(rk, cars.length); } hud.pos.textContent = `${rankOf(player)}/${cars.length}`; hud.lap.textContent = `${clamp(player.lap + 1, 1, laps)}/${laps}`; hud.tm.textContent = fmt(raceT); mmDraw();
   }
 }
-let _cdt = 1 / 60, _camY = null;
+let _farMode = false, _cdt = 1 / 60, _camY = null;
 function updateCamera(dt0) {
   const OLD = Q.get('oldcam'); _cdt += (Math.min(dt0, 0.05) - _cdt) * 0.15; const dt = dt0; const KP = +(Q.get('kp') || 0) || 0; const ex = (k) => OLD ? Math.min(1, dt * k) : 1 - Math.exp(-k * dt);
   const c = player; if (!c) return; const sp = clamp(c.speed / (MAXV * 1.2), 0, 1.15);
@@ -1023,6 +1023,7 @@ function updateCamera(dt0) {
   camera.position.copy(camPos); camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh;
   const la = camMode === 2 ? 30 : 7; camera.lookAt(c.x + Math.sin(camYaw) * la, c.y + (camMode === 2 ? 1.0 : 1.2), c.z + Math.cos(camYaw) * la);
   const base = camera.aspect < 0.8 ? 74 : 64; const ft = base + sp * 14 + (c.boost ? 13 : 0); fov += (ft - fov) * Math.min(1, dt * 4); camera.fov = fov; camera.updateProjectionMatrix();
+  { const far = camMode === 1; if (far !== _farMode) { _farMode = far; applyQuality(); if (sun && QSET[qLevel].shadow) sun.castShadow = !far; } if (ENV) { scene.fog.far = far ? Math.min(ENV.fogF, 520) : ENV.fogF; scene.fog.near = far ? Math.min(ENV.fogN, 90) : ENV.fogN; camera.far = far ? 700 : 2600; } }
   sun.position.set(c.x, c.y, c.z).addScaledVector(SUNDIR, 150); sun.target.position.set(c.x, c.y, c.z); sun.target.updateMatrixWorld();
   drawLines(sp, c.boost); fx.flash = Math.max(0, fx.flash - dt * 2.2); $('#flash').style.opacity = fx.flash * 0.35 + (c.boost ? 0.12 : 0);
 }
@@ -1281,3 +1282,16 @@ function glareUpdate() {
   glareEl.style.opacity = o.toFixed(2); glareEl.style.left = ((_gv.x + 1) / 2 * innerWidth) + 'px'; glareEl.style.top = ((1 - _gv.y) / 2 * innerHeight) + 'px';
   glareEl.style.setProperty('--gc', '#' + new THREE.Color(ENV.sunC).getHexString());
 }
+
+/* ---------- version + fps meter (long-press the time box, or ?debug) ---------- */
+const BUILD = 'v' + CACHE_V + ' · ' + 'b20261204c';
+(function () {
+  const fb = document.createElement('div'); fb.id = 'fpsb'; fb.style.cssText = 'position:fixed;left:6px;top:calc(env(safe-area-inset-top,0px) + 96px);z-index:60;background:rgba(0,0,0,.6);color:#9f9;font:11px/1.3 monospace;padding:3px 6px;border-radius:6px;pointer-events:none;display:none;direction:ltr;white-space:pre';
+  document.body.appendChild(fb); let on = !!DEBUG, fr = 0, t0 = performance.now(), worst = 0, last = t0;
+  const tick = (t) => { requestAnimationFrame(tick); worst = Math.max(worst, t - last); last = t; fr++; if (t - t0 >= 1000) { if (on) fb.textContent = Math.round(fr * 1000 / (t - t0)) + ' fps · worst ' + Math.round(worst) + 'ms\nres ' + (renderer.getPixelRatio()).toFixed(2) + ' q' + qLevel + ' cam' + camMode + '\n' + BUILD; fr = 0; worst = 0; t0 = t; } };
+  requestAnimationFrame(tick);
+  const set = (v) => { on = v; fb.style.display = v ? 'block' : 'none'; };
+  set(on); let tm; const tn = document.getElementById('timeN'); const box = tn && tn.parentElement;
+  if (box) { box.addEventListener('touchstart', () => { tm = setTimeout(() => set(!on), 600); }, { passive: true }); box.addEventListener('touchend', () => clearTimeout(tm)); box.addEventListener('mousedown', () => { tm = setTimeout(() => set(!on), 600); }); box.addEventListener('mouseup', () => clearTimeout(tm)); }
+  const adv = document.getElementById('adv'); if (adv) { const d = document.createElement('div'); d.style.cssText = 'text-align:center;font-size:11px;opacity:.6;margin-top:8px;direction:ltr'; d.textContent = BUILD; const b = document.createElement('button'); b.className = 'setb'; b.style.marginTop = '8px'; b.textContent = '📈 عدّاد الإطارات'; b.onclick = () => set(!on); adv.appendChild(b); adv.appendChild(d); }
+})();
