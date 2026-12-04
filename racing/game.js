@@ -44,7 +44,7 @@ const MAXANI = renderer.capabilities.getMaxAnisotropy();
 
 function applyQuality() {
   const q = QSET[qLevel];
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr) * (window.__dynRes || 1));
   renderer.shadowMap.enabled = q.shadow > 0;
   if (sun) {
     sun.castShadow = q.shadow > 0;
@@ -938,8 +938,17 @@ function showResults() {
 
 /* ---------- main loop ---------- */
 const clock = new THREE.Clock(); const camTarget = new THREE.Vector3(); let fpsAcc = 0, fpsN = 0, lowT = 0, fpsShow = 0, tAll = 0, autoDown = 0; const DEBUG = !!Q.get('fps');
-function frame() {
-  requestAnimationFrame(frame);
+let _fa = 0, _fn = 0, _ft = 0, _dcool = 0;
+function autoRes(ts) {
+  if (state !== 'race') { _fa = 0; _fn = 0; _ft = ts; return; }
+  _fn++; if (ts - _ft < 2000) return;
+  const fps = _fn * 1000 / (ts - _ft); _fn = 0; _ft = ts; if (ts < _dcool) return;
+  const d = window.__dynRes || 1;
+  if (fps < 42 && d > 0.55) { window.__dynRes = Math.max(0.55, d - 0.15); applyQuality(); _dcool = ts + 3000; }
+  else if (fps > 58 && d < 1) { window.__dynRes = Math.min(1, d + 0.1); applyQuality(); _dcool = ts + 6000; }
+}
+function frame(ts) {
+  requestAnimationFrame(frame); autoRes(ts || performance.now());
   let dt = Math.min(clock.getDelta(), 0.05); const realDt = dt; if (Q.get("fixed")) dt = 1 / 30; tAll += dt;
   advance(dt);
   if (state === 'menu') { menuAng += dt * 0.35; if (menuCar) { const c = menuCar; const r = 10.5; camera.position.set(c.x + Math.sin(menuAng + c.h) * r, c.y + 2.6 + Math.sin(menuAng * 0.7) * 0.4, c.z + Math.cos(menuAng + c.h) * r); camera.lookAt(c.x, c.y - 1.6, c.z); camera.fov = 44; camera.updateProjectionMatrix(); menuCar.root.position.y = c.y; sun.position.set(c.x, 0, c.z).addScaledVector(SUNDIR, 120); sun.target.position.set(c.x, c.y, c.z); sun.target.updateMatrixWorld(); } else { const f = trackFrame(5); camera.position.set(f.x + 20, f.y + 8, f.z - 20); camera.lookAt(f.x, f.y + 1, f.z + 60); } }
@@ -948,7 +957,7 @@ function frame() {
   smoke.mat.uniforms.scale.value = glow.mat.uniforms.scale.value = renderer.domElement.height * 0.5 / Math.tan(camera.fov * Math.PI / 360) * 0.5;
   smoke.update(dt); glow.update(dt);
   for (const p of pads) p.m.material.opacity = 0.65 + 0.35 * Math.sin(tAll * 6 + p.i);
-  audioUpdate(); lockUpdate(); renderer.render(scene, camera);
+  audioUpdate(); lockUpdate(); glareUpdate(); renderer.render(scene, camera);
   // perf governor
   fpsAcc += realDt; fpsN++; if (fpsN >= 60) { const ms = (fpsAcc / fpsN) * 1000; fpsShow = 1000 / ms; if (DEBUG) hud.msg.textContent = `${fpsShow.toFixed(0)} fps · q${qLevel}`, hud.msg.classList.add('on'); window.__fps = fpsShow; fpsAcc = 0; fpsN = 0; if (state === 'race' && S.quality === 'auto' && ms > 27 && qLevel > 0 && tAll - autoDown > 4) { qLevel--; autoDown = tAll; applyQuality(); } }
 }
@@ -1257,4 +1266,16 @@ window.__hitBanner = hitBanner;
   $('#privNew').onclick = () => { const c = Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join(''); $('#privOut').textContent = c; $('#lobMsg').textContent = 'ابعت الكود لصحابك'; L.priv = true; $('#privStart').style.display = 'none'; };
   $('#privStart').onclick = finish;
   $('#privJoin').onclick = () => { const c = $('#privCode').value.trim().toUpperCase(); $('#privOut').textContent = c.length === 6 ? '✓ ' + c : 'الكود ٦ حروف'; };
+}
+
+/* ---------- sun glare: soft CSS flare where the sun is on screen ---------- */
+let glareEl = null; const _gv = new THREE.Vector3();
+function glareUpdate() {
+  if (!glareEl) { glareEl = document.createElement('div'); glareEl.id = 'glare'; document.body.insertBefore(glareEl, document.getElementById('vig')); }
+  if (!ENV || ENV.ring || ENV.sunI < 1.2 || (state !== 'race' && state !== 'cd' && state !== 'finished')) { glareEl.style.opacity = 0; return; }
+  _gv.copy(camera.position).addScaledVector(SUNDIR, 1000).project(camera);
+  if (_gv.z > 1) { glareEl.style.opacity = 0; return; }
+  const edge = Math.max(Math.abs(_gv.x), Math.abs(_gv.y)); const o = clamp(1.25 - edge, 0, 1) * Math.min(1, ENV.sunI / 3);
+  glareEl.style.opacity = o.toFixed(2); glareEl.style.left = ((_gv.x + 1) / 2 * innerWidth) + 'px'; glareEl.style.top = ((1 - _gv.y) / 2 * innerHeight) + 'px';
+  glareEl.style.setProperty('--gc', '#' + new THREE.Color(ENV.sunC).getHexString());
 }
