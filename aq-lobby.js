@@ -18,6 +18,7 @@
     '.lbx .empty{font-size:13px;color:#d6c9a8;text-align:center;padding:10px;border:1px dashed rgba(244,197,111,.3);border-radius:12px}.lbx .hd{display:flex;justify-content:space-between;align-items:center}.lbx .hd button{min-height:32px;padding:2px 10px;font-size:12px}';
   document.head.appendChild(css);
 
+  var tracked = {};
   var A = { game: null, spec: null, onJoin: null, box: null, listEl: null, timer: null, hb: null, cur: null };
   function $(id) { return document.getElementById(id); }
   function optLabel(o) {
@@ -29,6 +30,8 @@
   function paint(rooms) {
     var el = A.listEl; if (!el) return; el.innerHTML = '';
     if (!rooms.length) { var e = document.createElement('div'); e.className = 'empty'; e.textContent = 'مفيش غرف مفتوحة دلوقتي. اعمل غرفتك واستنى اللاعبين.'; el.appendChild(e); return; }
+    rooms = rooms.filter(function (r) { return !(A.cur && A.cur.code === r.code) && !tracked[A.game + '_' + r.code]; });
+    if (!rooms.length) { var e2 = document.createElement('div'); e2.className = 'empty'; e2.textContent = 'مفيش غرف مفتوحة دلوقتي. اعمل غرفتك واستنى اللاعبين.'; el.appendChild(e2); return; }
     rooms.forEach(function (r) {
       var d = document.createElement('div'); d.className = 'rm';
       var t = document.createElement('div'); var b = document.createElement('b'); b.textContent = 'قعدة ' + (r.host || 'لاعب'); var s = document.createElement('small');
@@ -97,7 +100,7 @@
     tawla: function (d) { return { waiting: !d.guest, seats: 2, filled: d.guest ? 2 : 1, host: d.host }; },
     basra: function (d) { var f = cnt(d.players); return { waiting: f < 2 && d.status !== 'over', seats: 2, filled: f, host: firstName(d.players) }; }
   };
-  var SELF = { skrew: 1, uno: 1 }, tracked = {};
+  var SELF = { skrew: 1, uno: 1 };
   function pubOn() { try { return localStorage.getItem('aq-lobby-pub') !== '0'; } catch (e) { return true; } }
   /* a game page calls this when this browser created room `code`; peek() returns the room's latest data */
   A.track = function (game, code, peek) {
