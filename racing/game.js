@@ -1258,7 +1258,8 @@ window.__hitBanner = hitBanner;
   }
   function tick() {
     const s = (performance.now() - L.t0) / 1000, left = Math.max(0, 25 - s), n = L.players.length;
-    if (L.priv) { $('#lobMsg').textContent = n < 2 ? 'ابعت الكود لصحابك وانتظرهم' : 'اضغط «ابدأ» لما صحابك يدخلوا'; $('#lobBar').style.width = n / 6 * 100 + '%'; $('#privStart').style.display = n >= 2 ? '' : 'none'; if (n >= 6) finish(); if (Math.random() < 0.05 && n < 4) { const nm = FAKE.filter((x) => !L.players.map((p) => p.name).includes(x))[0]; L.players.push({ name: nm }); draw(L.players.length - 1); } return; }
+    if (L.mode === 'priv') { $('#lobMsg').textContent = n < 2 ? 'ابعت الكود لصحابك وانتظرهم' : 'اضغط «ابدأ» لما صحابك يدخلوا'; $('#lobBar').style.width = n / 6 * 100 + '%'; $('#privStart').style.display = n >= 2 && L.priv ? '' : 'none'; if (Math.random() < 0.05 && n < 4) { const nm = FAKE.filter((x) => !L.players.map((p) => p.name).includes(x))[0]; L.players.push({ name: nm }); draw(L.players.length - 1); } return; }
+    if (L.mode !== 'pub') return;
     if (n >= 6) { $('#lobMsg').textContent = 'اكتملت! السباق هيبدأ…'; $('#lobBar').style.width = '100%'; return finish(); }
     if (left <= 0) { if (n >= 2) { $('#lobMsg').textContent = 'المهلة خلصت، هنبدأ باللي موجودين…'; return finish(); } L.t0 = performance.now(); }
     $('#lobMsg').textContent = n < 2 ? 'بندوّر على لاعبين…' : `تبدأ بعد ${ar(Math.ceil(left))} ث أو لما تكتمل`; $('#lobBar').style.width = Math.max(n / 6 * 100, (1 - left / 25) * 100) + '%';
@@ -1266,15 +1267,17 @@ window.__hitBanner = hitBanner;
   }
   function finish() { clearInterval(L.timer); L.timer = null; setTimeout(() => { if (!L.on) return; AINAMES.splice(0, 5, ...L.players.filter((p) => !p.me).map((p) => p.name).concat(['زكي', 'حودة', 'سمسم', 'الريس', 'نونو']).slice(0, 5)); close(); startGame(); }, 1200); }
   function open(priv) {
-    L.priv = false; L.on = true; $('#lobby').classList.add('on'); $('#lobName').value = localStorage.getItem('aq-name') || ''; L.players = [{ name: myName(), me: true }]; L.t0 = performance.now();
-    $('#lobTitle').textContent = priv ? 'غرفة خاصة' : 'غرفة عامة'; $('#privP').classList.toggle('on', !!priv); draw(); clearInterval(L.timer); L.timer = setInterval(tick, 500); audioInit(); sfx('click');
+    L.priv = false; L.mode = null; L.on = true; $('#lobTitle').textContent = 'العب أونلاين'; $('#lobby').classList.add('on', 'pick'); clearInterval(L.timer); L.timer = null; $('#lobName').value = localStorage.getItem('aq-name') || ''; L.players = [{ name: myName(), me: true }]; L.t0 = performance.now();
+    $('#privP').classList.remove('on'); draw(); audioInit(); sfx('click');
   }
-  function close() { L.priv = false; L.on = false; clearInterval(L.timer); L.timer = null; $('#lobby').classList.remove('on'); }
+  function close() { L.priv = false; L.mode = null; L.on = false; clearInterval(L.timer); L.timer = null; $('#lobby').classList.remove('on'); }
+  const go = (mode) => { L.mode = mode; L.players = [{ name: myName(), me: true }]; L.t0 = performance.now(); L.priv = false; $('#lobby').classList.remove('pick'); $('#lobTitle').textContent = mode === 'pub' ? 'غرفة عامة' : 'غرفة خاصة'; $('#privP').classList.toggle('on', mode === 'priv'); $('#privStart').style.display = 'none'; $('#privOut').textContent = ''; $('#lobNote').textContent = mode === 'pub' ? 'بتبدأ لما تكتمل ٦، أو بعد المهلة لو فيه ٢ على الأقل. تقدر تخرج في أي وقت' : 'مفيش بدء تلقائي. صاحب الغرفة بس هو اللي بيضغط ابدأ'; draw(); clearInterval(L.timer); L.timer = setInterval(tick, 500); sfx('click'); };
+  $('#pickPub').onclick = () => go('pub'); $('#pickPriv').onclick = () => go('priv');
   $('#onlineBtn').onclick = () => open(false); $('#lobX').onclick = $('#lobLeave').onclick = close;
   $('#lobName').oninput = () => { localStorage.setItem('aq-name', $('#lobName').value); if (L.players[0]) { L.players[0].name = myName(); draw(); } };
   $('#lobPriv').onclick = () => $('#privP').classList.toggle('on');
   $('#privNew').onclick = () => { const c = Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join(''); $('#privOut').textContent = c; $('#lobMsg').textContent = 'ابعت الكود لصحابك'; L.priv = true; $('#privStart').style.display = 'none'; };
-  $('#privStart').onclick = finish;
+  $('#privStart').onclick = () => { if (L.mode === 'priv' && L.priv && L.players.length >= 2) finish(); };
   $('#privJoin').onclick = () => { const c = $('#privCode').value.trim().toUpperCase(); $('#privOut').textContent = c.length === 6 ? '✓ ' + c : 'الكود ٦ حروف'; };
 }
 
