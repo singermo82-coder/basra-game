@@ -363,6 +363,7 @@ let cars = [], player = null;
 /* ---------- physics ---------- */
 const MAXV = 62;
 const fx = { shake: 0, flash: 0 };
+const STEER_RATE = 30, TURN_RATE = 3.0; // snappy steering tuning (was 6.5 / 2.25)
 function stepCar(c, dt, inp, race) {
   const fxv = Math.sin(c.h), fzv = Math.cos(c.h), rxv = Math.cos(c.h), rzv = -Math.sin(c.h);
   let vf = c.vx * fxv + c.vz * fzv, vl = c.vx * rxv + c.vz * rzv;
@@ -379,10 +380,11 @@ function stepCar(c, dt, inp, race) {
   if (inp.brake) { vf -= Math.sign(vf) * Math.min(Math.abs(vf), 14 * dt); }
   vf -= vf * 0.05 * dt * (1 + rough * 4);
   // steering
-  c.rawSteer = inp.steer; c.steer += (inp.steer - c.steer) * Math.min(1, dt * (inp.steer === 0 ? 9 : 6.5));
-  const sf = clamp(Math.abs(vf) / 9, 0, 1) * (1 / (1 + Math.abs(vf) * 0.011)); const dr = inp.brake && Math.abs(vf) > 25;
-  c.h -= c.steer * 2.25 * sf * (dr ? 1.35 : 1) * Math.sign(vf || 1) * dt;
-  const grip = dr ? 2.3 : (Math.abs(c.steer) > 0.55 && vf > 42 ? 5.2 : 9.5);
+  const TT = c.human && !Q.get('autopilot') && !c.finishedAuto; // direct, snappy thumb steering for the human player
+  c.rawSteer = inp.steer; c.steer += (inp.steer - c.steer) * Math.min(1, dt * (TT ? STEER_RATE : (inp.steer === 0 ? 9 : 6.5)));
+  const sf = TT ? clamp(Math.abs(vf) / 4, 0, 1) * (1 / (1 + Math.abs(vf) * 0.0055)) : clamp(Math.abs(vf) / 9, 0, 1) * (1 / (1 + Math.abs(vf) * 0.011)); const dr = inp.brake && Math.abs(vf) > 25;
+  c.h -= c.steer * (TT ? TURN_RATE : 2.25) * sf * (dr ? 1.3 : 1) * Math.sign(vf || 1) * dt;
+  const grip = dr ? (TT ? 3.4 : 2.3) : (TT ? (Math.abs(c.steer) > 0.55 && vf > 42 ? 11 : 15) : (Math.abs(c.steer) > 0.55 && vf > 42 ? 5.2 : 9.5));
   vl *= Math.exp(-grip * dt);
   // recompose with updated heading
   const nfx = Math.sin(c.h), nfz = Math.cos(c.h), nrx = Math.cos(c.h), nrz = -Math.sin(c.h);
@@ -523,9 +525,9 @@ function bindHold(el, key) {
   const off = (e) => { touch[key] = false; el.classList.remove('down'); };
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off); el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
-const pad = $('#pad'), ring = $('#ring'), dotEl = $('#dot'), hintEl = $('#hint'); const fing = { id: null, x0: 0, y0: 0 }; const PADR = 62; let hintDone = false;
+const pad = $('#pad'), ring = $('#ring'), dotEl = $('#dot'), hintEl = $('#hint'); const fing = { id: null, x0: 0, y0: 0 }; const PADR = 62, STEER_PX = 36; let hintDone = false;
 function padSet(e) {
-  const dx = e.clientX - fing.x0, dy = e.clientY - fing.y0; const sx = Math.abs(dx) < 6 ? 0 : clamp((dx - Math.sign(dx) * 6) / (PADR - 6), -1, 1);
+  const dx = e.clientX - fing.x0, dy = e.clientY - fing.y0; const ax = clamp((Math.abs(dx) - 3) / (STEER_PX - 3), 0, 1), sx = Math.sign(dx) * Math.pow(ax, 0.85);
   touch.s = sx; touch.n = dy < -40; touch.b = dy > 42;
   dotEl.style.transform = `translate(${clamp(dx, -PADR, PADR)}px,${clamp(dy, -70, 70)}px)`; ring.classList.toggle('n', touch.n); ring.classList.toggle('dr', touch.b);
 }
