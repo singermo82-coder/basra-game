@@ -8,8 +8,6 @@
   <meta name="theme-color" content="#1a0f08">
   <title>ع القهوة | بصرة – واجهة محسنة وسرعة الاستجابة</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
   <style>
   :root{--coffee:#1b100c;--coffee-2:#29170f;--wood:#4b2b18;--gold:#dbb66f;--gold-bright:#f2d493;--ivory:#f8f0dc;--muted:#c4b69f;--felt:#07513d;--felt-deep:#043628;--felt-light:#0b674c;--panel:rgba(20,12,8,.86);--line:rgba(219,182,111,.34);--green:#91d7a7;--red:#df6d6d;--shadow:0 18px 55px rgba(0,0,0,.32)}
   *{box-sizing:border-box}
@@ -1657,7 +1655,7 @@ body.game-active #handCards .hand-card:active{transform:translateY(-12px) scale(
 
 
 <style id="basra-v783-final-layout-fixes">
-/* v7.8.3: clean live board layout and footer, preserving all Firebase/game nodes. */
+/* v7.8.3: clean live board layout and footer, preserving all السيرفر/game nodes. */
 body.game-active .game-stage {
   grid-template-columns: minmax(205px, 225px) minmax(0, 1fr) minmax(232px, 278px) !important;
   gap: 8px !important;
@@ -2030,7 +2028,7 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ع القهوة">
-<link rel="manifest" href="./manifest.webmanifest">
+
 <link rel="apple-touch-icon" href="./ahwa-app-icon-192.png">
 
 <style id="ahwa-mobile-pro-2026">
@@ -2403,19 +2401,11 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
   <audio id="teaPourAudio" preload="none" src="https://commons.wikimedia.org/wiki/Special:Redirect/file/Boiling_water_being_poured_into_a_mug_for_tea.ogg"></audio>
   <audio id="cafeMusicAudio" preload="none" loop src="https://d8j0ntlcm91z4.cloudfront.net/user_3KEeVUDOdudYfWe4t1svkbLgdEO/hf_20261027_201147_7c6a9e2a-b48c-4596-a169-a40514a0d9b4.m4a"></audio>
   <script>
-    // Firebase Realtime Database. Uses the existing project's public client configuration.
-    const firebaseConfig = {
-      apiKey: "AIzaSyAc21tJsinRp3I-op4gtthSj9SiZmQOt3I",
-      authDomain: "basra-game-2995a.firebaseapp.com",
-      databaseURL: "https://basra-game-2995a-default-rtdb.firebaseio.com",
-      projectId: "basra-game-2995a",
-      storageBucket: "basra-game-2995a.firebasestorage.app",
-      messagingSenderId: "1024179389498",
-      appId: "1:1024179389498:web:3ba98f053d49bfa1676103"
-    };
-    firebase.initializeApp(firebaseConfig);
-    const realDb = firebase.database();
-    // Offline room store: games against the teacher (AI) live in the browser, so they never depend on the Firebase rules.
+    // Online rooms: Supabase (free tier). Rooms are only reachable through two limited functions by room code.
+    const SB_URL = 'https://fmqseuzljkuzpwawmdud.supabase.co';
+    const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtcXNldXpsamt1enB3YXdtZHVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MDg0MjMsImV4cCI6MjExMTE4NDQyM30.WdBy-yc_VCteR6-qaimY9wj3aaJipNwz1hcWNj9NO_o';
+    const firebaseConfig = { projectId: 'basra-supabase' };
+    // Offline room store: games against the teacher (AI) live in the browser, so they never depend on the السيرفر rules.
     let localMode = false;
     const LocalStore = (function () {
       const data = {};
@@ -2452,7 +2442,98 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
       });
       return { ref, read: code => clone(getAt('games/' + code)), cas: (code, d) => { setAt('games/' + code, d); notify(); return true; } };
     })();
-    const db = { ref: p => (localMode && String(p).indexOf('.info') !== 0) ? LocalStore.ref(p) : realDb.ref(p) };
+
+    const RemoteStore = (function () {
+      const cache = {};
+      const listeners = [];
+      let pollTimer = null;
+      const clone = v => (v === undefined || v === null) ? null : JSON.parse(JSON.stringify(v));
+      const segs = p => String(p).split('/').filter(Boolean);
+      async function rpc(fn, body) {
+        const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, { method: 'POST', cache: 'no-store', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (!r.ok) { const e = new Error('HTTP ' + r.status); e.httpStatus = r.status; throw e; }
+        return r.json();
+      }
+      const sub = (data, parts) => { let n = data; for (const s of parts) { if (n == null || typeof n !== 'object') return null; n = n[s]; } return n === undefined ? null : n; };
+      const withSub = (data, parts, v) => {
+        if (!parts.length) return clone(v);
+        const root = clone(data) || {}; let n = root;
+        for (let i = 0; i < parts.length - 1; i++) { if (n[parts[i]] == null || typeof n[parts[i]] !== 'object') n[parts[i]] = {}; n = n[parts[i]]; }
+        if (v === null || v === undefined) delete n[parts[parts.length - 1]]; else n[parts[parts.length - 1]] = clone(v);
+        return root;
+      };
+      async function read(code) {
+        const r = await rpc('basra_get', { p_code: code });
+        if (!r.ok) throw new Error(r.err || 'read failed');
+        cache[code] = { v: r.v, data: r.data || null };
+        return { data: clone(cache[code].data), etag: 'v' + r.v };
+      }
+      async function cas(code, data, etag) {
+        const expect = parseInt(String(etag).slice(1), 10) || 0;
+        const r = await rpc('basra_put', { p_code: code, p_data: data, p_expect: expect || null });
+        if (r.ok) { cache[code] = { v: r.v, data: clone(data) }; notify(code); return true; }
+        if (r.conflict) return false;
+        throw new Error(r.err || 'write failed');
+      }
+      const snapOf = v => { const c = clone(v); return { val: () => clone(c), exists: () => c !== null }; };
+      function notify(code) {
+        listeners.slice().forEach(l => {
+          if (l.code !== code || !cache[code]) return;
+          const val = sub(cache[code].data, l.parts); const sig = JSON.stringify(val);
+          if (sig === l.sig) return; l.sig = sig;
+          setTimeout(() => { try { l.cb(snapOf(val)); } catch (e) { console.error(e); } }, 0);
+        });
+      }
+      async function poll() {
+        const codes = [...new Set(listeners.filter(l => l.code).map(l => l.code))];
+        for (const code of codes) {
+          try {
+            const r = await rpc('basra_get', { p_code: code, p_since: cache[code] ? cache[code].v : null });
+            if (r.ok && !r.same) { cache[code] = { v: r.v, data: r.data || null }; notify(code); }
+          } catch (e) { /* retry on next tick */ }
+        }
+        pollTimer = listeners.length ? setTimeout(poll, document.hidden ? 4000 : 1200) : null;
+      }
+      const ensurePoll = () => { if (!pollTimer) pollTimer = setTimeout(poll, 1200); };
+      async function modify(code, parts, fn) {
+        for (let i = 0; i < 8; i++) {
+          const r = await read(code);
+          const cur = sub(r.data, parts);
+          const next = fn(clone(cur));
+          if (next === undefined) return { committed: false, snapshot: snapOf(cur) };
+          if (!parts.length && (next === null)) return { committed: true, snapshot: snapOf(null) };
+          if (r.data === null && parts.length) throw new Error('room missing');
+          const room = withSub(r.data, parts, next);
+          if (await cas(code, room, r.etag)) return { committed: true, snapshot: snapOf(next) };
+          await new Promise(res => setTimeout(res, 40 + i * 30));
+        }
+        throw new Error('conflict');
+      }
+      const infoRef = () => ({
+        on: (ev, cb) => { const l = { cb, info: true }; listeners.push(l); const chk = async () => { let ok = false; try { const r = await rpc('basra_get', { p_code: 'PING00' }); ok = !!r.ok; } catch (_) {} if (listeners.includes(l)) { try { cb(snapOf(ok)); } catch (e) {} l.t = setTimeout(chk, 15000); } }; chk(); return cb; },
+        off: (ev, cb) => { for (let i = listeners.length - 1; i >= 0; i--) if (listeners[i].info && (!cb || listeners[i].cb === cb)) { clearTimeout(listeners[i].t); listeners.splice(i, 1); } },
+        once: async () => { let ok = false; try { const r = await rpc('basra_get', { p_code: 'PING00' }); ok = !!r.ok; } catch (_) {} return snapOf(ok); },
+        get: async () => infoRef().once()
+      });
+      const ref = path => {
+        const parts = segs(path);
+        if (parts[0] === '.info') return infoRef();
+        const code = parts[1], p = parts.slice(2);
+        return {
+          child: c => ref(path + '/' + c),
+          on: (ev, cb) => { const l = { code, parts: p, cb, sig: undefined }; listeners.push(l); read(code).then(() => notify(code)).catch(() => {}); ensurePoll(); return cb; },
+          off: (ev, cb) => { for (let i = listeners.length - 1; i >= 0; i--) if (listeners[i].code === code && (!cb || listeners[i].cb === cb)) listeners.splice(i, 1); },
+          once: async () => { const r = await read(code); return snapOf(sub(r.data, p)); },
+          get: async () => { const r = await read(code); return snapOf(sub(r.data, p)); },
+          set: async v => { await modify(code, p, () => v); },
+          remove: async () => { if (!p.length) return; await modify(code, p, () => null); },
+          onDisconnect: () => ({ remove: () => Promise.resolve(), cancel: () => Promise.resolve() }),
+          transaction: (fn, cb) => modify(code, p, fn).then(res => { if (cb) cb(null, res.committed, res.snapshot); return res; }, err => { if (cb) cb(err, false, null); throw err; })
+        };
+      };
+      return { ref, read, cas };
+    })();
+    const db = { ref: p => (localMode && String(p).indexOf('.info') !== 0) ? LocalStore.ref(p) : RemoteStore.ref(p) };
 
     let myId = null;
     let myRoom = null;
@@ -2913,17 +2994,17 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
         }
         if (result !== 'joined') {
           const messages = {
-            'not-found': `Firebase لم يجد غرفة بالكود ${enteredCode} داخل المشروع ${firebaseConfig.projectId}. تأكد أن المضيف أنشأ الغرفة من نفس رابط اللعبة بعد تحديث v7.4، ثم اضغط «نسخ الكود» والصقه هنا. لم يتم تعديل بيانات أي غرفة.`,
+            'not-found': `السيرفر لم يجد غرفة بالكود ${enteredCode} . تأكد أن المضيف أنشأ الغرفة من نفس رابط اللعبة بعد تحديث v7.4، ثم اضغط «نسخ الكود» والصقه هنا. لم يتم تعديل بيانات أي غرفة.`,
             'full': 'القعدة كاملة بالفعل؛ لا تسمح إلا بلاعبين.',
             'old-version': 'الغرفة من إصدار قديم ولا تطابق بنية اللعبة الحالية. أنشئ غرفة جديدة من الإصدار v7.4.',
             'closed': 'انتهت هذه المباراة؛ أنشئ غرفة جديدة.',
-            'permission': 'Firebase رفض قراءة الغرفة أو تعديلها (Permission denied). هذا خلل في صلاحيات Realtime Database وليس في شكل الكود؛ يجب مراجعة Rules من Firebase Console.',
-            'network': 'تعذر الوصول إلى Firebase REST API. تأكد من اتصال الإنترنت وعدم وجود حظر للشبكة، ثم حاول مرة واحدة.',
-            'etag-missing': 'Firebase لم يرجع رقم مراجعة ETag اللازم لتحديث آمن؛ لم نكتب على الغرفة. راجع إعدادات Realtime Database/Proxy.',
+            'permission': 'السيرفر رفض قراءة الغرفة أو تعديلها (Permission denied). هذا خلل في صلاحيات Realtime Database وليس في شكل الكود؛ يجب مراجعة Rules من السيرفر Console.',
+            'network': 'تعذر الوصول إلى السيرفر. تأكد من اتصال الإنترنت وعدم وجود حظر للشبكة، ثم حاول مرة واحدة.',
+            'etag-missing': 'السيرفر لم يرجع رقم مراجعة ETag اللازم لتحديث آمن؛ لم نكتب على الغرفة. راجع إعدادات Realtime Database/Proxy.',
             'no-deck': 'الغرفة لا تحتوي على أوراق سحب كافية. أنشئ غرفة جديدة.',
             'duplicate-player': 'معرّف اللاعب مكرر بشكل غير متوقع. أعد تحميل الصفحة وحاول مرة واحدة.',
             'conflict': 'تغيرت بيانات الغرفة أثناء الانضمام عدة مرات. أعد المحاولة مرة واحدة؛ إذا تكرر الخطأ فهناك تعارض متزامن.',
-            'error': 'تعذر إكمال عملية الانضمام. افتح أدوات Firebase Console لفحص Realtime Database Rules وطلبات REST.'
+            'error': 'تعذر إكمال عملية الانضمام. افتح أدوات السيرفر Console لفحص Realtime Database Rules وطلبات REST.'
           };
           showSetupError(messages[result] || messages.error);
           setBusy(false);
@@ -2970,45 +3051,15 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
       note.classList.remove('hidden');
     }
 
-    function firebaseRoomRestUrl(code) {
-      return firebaseConfig.databaseURL.replace(/\/$/, '') + '/games/' + encodeURIComponent(code) + '.json';
-    }
-
     async function firebaseRestReadRoom(code) {
       if (localMode) return { data: LocalStore.read(code), etag: 'local' };
-      const response = await fetch(firebaseRoomRestUrl(code), {
-        method: 'GET', cache: 'no-store', headers: { 'X-Firebase-ETag': 'true' }
-      });
-      const raw = await response.text();
-      let payload = null;
-      try { payload = raw ? JSON.parse(raw) : null; } catch (_) { payload = raw; }
-      if (!response.ok) {
-        const message = payload && payload.error ? payload.error : ('HTTP ' + response.status);
-        const error = new Error(message);
-        error.httpStatus = response.status;
-        throw error;
-      }
-      return { data: payload, etag: response.headers.get('ETag') || response.headers.get('etag') };
+      return RemoteStore.read(code);
     }
 
     async function firebaseRestCompareAndSwap(code, data, etag) {
       if (localMode) return LocalStore.cas(code, data);
-      if (!etag) throw new Error('Firebase لم يرجع ETag؛ لم يتم تعديل الغرفة حفاظًا على بياناتها.');
-      const response = await fetch(firebaseRoomRestUrl(code), {
-        method: 'PUT', cache: 'no-store',
-        headers: { 'Content-Type': 'application/json', 'if-match': etag },
-        body: JSON.stringify(data)
-      });
-      if (response.status === 412) return false;
-      if (!response.ok) {
-        let payload = null;
-        try { payload = await response.json(); } catch (_) {}
-        const error = new Error((payload && payload.error) || ('تعذر حفظ البيانات (HTTP ' + response.status + ').'));
-        error.httpStatus = response.status;
-        error.payload = payload;
-        throw error;
-      }
-      return true;
+      if (!etag) throw new Error('لم يتم تعديل الغرفة حفاظًا على بياناتها (رقم مراجعة مفقود).');
+      return RemoteStore.cas(code, data, etag);
     }
 
     function validateRoomForJoin(current) {
@@ -3108,7 +3159,7 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
           try {
             snapshot = await firebaseRestReadRoom(code);
           } catch (error) {
-            console.error('Firebase REST room read failed:', error);
+            console.error('السيرفر REST room read failed:', error);
             if (error.httpStatus === 401 || error.httpStatus === 403 || /permission/i.test(error.message)) return 'permission';
             if (error.message && error.message.includes('Failed to fetch')) {
               const fallback = await runSdkJoinFallback(code);
@@ -3156,7 +3207,7 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
             if (committed) return 'joined';
             // HTTP 412 means another player changed the room after our read. Retry with fresh data.
           } catch (error) {
-            console.error('Firebase REST room update failed:', error);
+            console.error('السيرفر REST room update failed:', error);
             if (error.httpStatus === 401 || error.httpStatus === 403 || /permission/i.test(error.message)) return 'permission';
             if (error.message && error.message.includes('Failed to fetch')) {
               try {
@@ -3217,7 +3268,7 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
       });
     }
     // Server-side compare-and-swap for every move. This avoids the stale local-cache path
-    // of client transactions and exposes the real Firebase error if a rule rejects a move.
+    // of client transactions and exposes the real السيرفر error if a rule rejects a move.
     async function mutateRoomWithETag(mutator, actionType) {
       const actionId = 'a_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
       for (let attempt = 0; attempt < 8; attempt++) {
@@ -3226,10 +3277,10 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
           snapshot = await firebaseRestReadRoom(myRoom);
         } catch (error) {
           if (error.httpStatus === 401 || error.httpStatus === 403 || /permission_denied|permission denied/i.test(error.message || '')) {
-            throw new Error('Firebase رفض قراءة بيانات القعدة بسبب الصلاحيات (HTTP ' + (error.httpStatus || '?') + '). راجع Realtime Database Rules.');
+            throw new Error('السيرفر رفض قراءة بيانات القعدة بسبب الصلاحيات (HTTP ' + (error.httpStatus || '?') + '). راجع Realtime Database Rules.');
           }
           if (/Failed to fetch|NetworkError|Load failed/i.test(error.message || '')) {
-            throw new Error('فشل الاتصال بخادم Firebase أثناء قراءة القعدة. تأكد من الإنترنت ثم جرّب مرة واحدة.');
+            throw new Error('فشل الاتصال بخادم السيرفر أثناء قراءة القعدة. تأكد من الإنترنت ثم جرّب مرة واحدة.');
           }
           throw error;
         }
@@ -3238,7 +3289,7 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
         const decision = mutator(current);
         if (!decision || !decision.game) return { committed: false, reason: (decision && decision.reason) || 'conflict' };
         if (!snapshot.etag) {
-          throw new Error('Firebase لم يُرجع ETag لتحديث آمن؛ لم يتم حفظ الحركة. نحتاج مراجعة اتصال Realtime Database.');
+          throw new Error('السيرفر لم يُرجع ETag لتحديث آمن؛ لم يتم حفظ الحركة. نحتاج مراجعة اتصال Realtime Database.');
         }
         const nextGame = decision.game;
         nextGame.lastUpdatedAt = Date.now();
@@ -3259,7 +3310,7 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
             throw new Error('انقطع الاتصال أثناء تأكيد الحركة. افحص حالة اللعبة قبل إعادة المحاولة.');
           }
           if (error.httpStatus === 401 || error.httpStatus === 403 || /permission_denied|permission denied/i.test(error.message || '')) {
-            throw new Error('Firebase رفض حفظ الحركة (HTTP ' + (error.httpStatus || '?') + '). هذه مشكلة صلاحيات أو قواعد تحقق في Realtime Database وليست مشكلة في الورقة المختارة.');
+            throw new Error('السيرفر رفض حفظ الحركة (HTTP ' + (error.httpStatus || '?') + '). هذه مشكلة صلاحيات أو قواعد تحقق في Realtime Database وليست مشكلة في الورقة المختارة.');
           }
           throw error;
         }
@@ -3418,7 +3469,7 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
 
     function aiReasonMessage(reason) {
       const messages = {
-        'permission': 'راجع قواعد Firebase.',
+        'permission': 'راجع قواعد السيرفر.',
         'network': 'تحقق من الإنترنت.',
         'not-ai-turn': 'الدور انتقل إلى اللاعب.',
         'not-playing': 'الجولة ليست في حالة لعب.',
@@ -3429,7 +3480,7 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
 
     function explainMoveError(error) {
       const message = String(error && error.message || error || 'خطأ غير معروف');
-      if (/permission|PERMISSION_DENIED|HTTP 401|HTTP 403/i.test(message)) return 'Firebase رفض الحفظ بسبب الصلاحيات. ' + message;
+      if (/permission|PERMISSION_DENIED|HTTP 401|HTTP 403/i.test(message)) return 'السيرفر رفض الحفظ بسبب الصلاحيات. ' + message;
       if (/ETag/i.test(message)) return 'تعذر الحصول على مراجعة آمنة للبيانات. ' + message;
       if (/fetch|network|Load failed|Failed to fetch/i.test(message)) return 'الاتصال بقاعدة البيانات انقطع. تحقق من الإنترنت. ' + message;
       return message.slice(0, 260);
@@ -3922,7 +3973,7 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
         }
       } catch (error) {
         console.warn('[Aqahwa chat]', error);
-        showAppToast('تعذر إرسال الرسالة. قد تكون صلاحيات Firebase أو الاتصال مانعة الكتابة.', 'bad');
+        showAppToast('تعذر إرسال الرسالة. قد تكون صلاحيات السيرفر أو الاتصال مانعة الكتابة.', 'bad');
       } finally {
         if (sendButton) sendButton.disabled = false;
       }
@@ -3969,7 +4020,7 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
 
     async function playCard(index, cardElement) {
       if (!myRoom || isBusy) return;
-      // Immediate local feedback while the authoritative Firebase CAS completes.
+      // Immediate local feedback while the authoritative السيرفر CAS completes.
       const visible = window.currentRenderedGame;
       const currentHand = cardsArray(visible?.players?.[myId]?.hand);
       if (isSevenOfDiamonds(currentHand[index]) && cardsArray(visible?.table).length === 0 && currentHand.length > 1) {
@@ -3985,7 +4036,7 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
       }
       setBusy(true, 'جارٍ تنفيذ الحركة...');
       // Optimistic local move: respond on this very click while the remote CAS runs.
-      // Firebase remains authoritative; never persist this preview to the server directly.
+      // السيرفر remains authoritative; never persist this preview to the server directly.
       const savedView = window.currentRenderedGame;
       let optimistic = false;
       if (savedView && savedView.status === 'playing') {
@@ -4916,6 +4967,105 @@ html body #aqMenuBtn,html body.game-active.game-active #aqMenuBtn{font-size:.9re
   if(start&&start.parentNode){var r=document.createElement('button');r.type='button';r.id='aqRulesLink';r.textContent='📖 إزاي تلعب؟';r.addEventListener('click',openRulesModal);start.parentNode.insertBefore(r,start.nextSibling)}
 })();
 
+</script>
+<link rel="manifest" href="./basra.webmanifest">
+<meta name="theme-color" content="#20130b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="بصرة">
+<link rel="apple-touch-icon" href="./ahwa-app-icon-192.png">
+<style id="aq-app-v9">
+/* ===== v9: app-style layout. Big touch targets, score always visible, bottom dock. Game logic untouched. ===== */
+#aqScore,#aqDock{display:none}
+body.game-active #aqScore{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:stretch;direction:rtl;margin:0 auto;width:min(1320px,100%);flex:0 0 auto}
+#aqScore .sc{border:1px solid #e8c876aa;border-radius:14px;background:linear-gradient(160deg,#3b2312,#150b06);padding:5px 8px;text-align:center;min-width:0}
+#aqScore .sc small{display:block;font-size:.72rem;color:#d9bf8c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aqScore .sc b{display:block;font-size:1.9rem;line-height:1.1;color:#ffe29a;font-weight:900}
+#aqScore .sc.turn{box-shadow:0 0 0 2px #5be08a,0 0 16px #5be08a66;border-color:#5be08a}
+#aqScore .mid{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 6px;min-width:92px;color:#f3e3bd;font-size:.8rem;line-height:1.35;text-align:center}
+#aqScore .mid strong{font-size:.98rem;color:#ffe29a}
+#aqScore .mid .turnmsg{font-weight:900;font-size:.92rem}
+#aqScore .mid .turnmsg.mine{color:#6df29b}
+@media(max-width:1000px),(max-height:520px){
+ html body.game-active.game-active .game-topbar{display:none!important}
+ html body.game-active.game-active .header{padding:3px 8px!important}
+ html body.game-active.game-active .header h1{font-size:1.3rem!important}
+ html body.game-active.game-active #gameNotice{font-size:.85rem!important;padding:5px 10px!important;min-height:30px!important}
+ html body.game-active.game-active .basra-stack-box{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:4px 3px!important}
+ html body.game-active.game-active .basra-stack-box .basra-stack-cards{display:none!important}
+ html body.game-active.game-active .basra-stack-box h4{font-size:.72rem!important;margin:0!important}
+ html body.game-active.game-active .basra-stack-box .basra-stack-info{font-size:.95rem!important;font-weight:900!important;color:#ffe29a!important}
+ html body.game-active.game-active .table-area .card{--card-h:clamp(84px,17dvh,150px)!important;--card-w:calc(var(--card-h)*.668)!important}
+ html body.game-active.game-active .hand-cards .card{--card-h:min(clamp(92px,17dvh,160px),calc((100vw - 56px)/4/.668))!important;--card-w:calc(var(--card-h)*.668)!important}
+ html body.game-active.game-active .opponent-panel{padding:2px 8px!important}
+ html body.game-active.game-active .opponent-profile-details strong{font-size:.95rem!important}
+ html body.game-active.game-active .opponent-profile-details small{font-size:.75rem!important}
+ html body.game-active.game-active .opponent-profile-avatar{width:38px!important;height:38px!important;flex-basis:38px!important}
+ html body.game-active #aqDock{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:0 0 auto;direction:rtl}
+ #aqDock button{min-height:54px;border-radius:14px;border:1px solid #e8c876aa;background:linear-gradient(160deg,#4a2a14,#1c0f08);color:#ffe3a4;font:800 .78rem Cairo,Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+ #aqDock button span{font-size:1.35rem;line-height:1}
+ #aqDock button:active{transform:scale(.96)}
+ #aqDock button.hot{background:linear-gradient(160deg,#1c6b4a,#0a2f20)}
+}
+@media(max-height:520px) and (orientation:landscape){ html body.game-active #aqDock{display:none} #aqScore .sc b{font-size:1.3rem} }
+@media(min-width:1001px) and (min-height:521px){ body.game-active #aqScore{margin-bottom:8px} #aqScore .sc b{font-size:2.2rem} }
+.radio-modal-card .station-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.radio-modal-card .station-button{min-height:74px!important}
+.station-button.aq-mine{border-color:#6df29b!important;box-shadow:0 0 0 1px #6df29b55}
+
+html body.game-active.game-active .game-topbar{display:none!important}
+@media(min-width:1001px) and (min-height:521px){
+ #aqScore .sc{padding:3px 10px} #aqScore .sc b{font-size:1.7rem!important} #aqScore .sc small{font-size:.85rem}
+ html body.game-active.game-active .hand-cards .card{--card-h:clamp(96px,13dvh,140px)!important;--card-w:calc(var(--card-h)*.668)!important;margin:0 4px!important}
+ html body.game-active.game-active .hand-cards{justify-content:center!important;overflow:visible!important;min-height:calc(clamp(96px,13dvh,140px) + 12px)!important;align-items:center!important}
+}
+
+html body.game-active.game-active .hand-cards .card,html body.game-active.game-active .table-area .card{width:var(--card-w)!important;height:var(--card-h)!important;max-height:none!important;aspect-ratio:auto!important}
+html body.game-active.game-active .hand-cards .card .card-center,html body.game-active.game-active .table-area .card .card-center{font-size:calc(var(--card-h)*.34)!important}
+</style>
+<script>
+(function(){
+  // radio: the user's own channels from the hub
+  try{
+    RADIO_STATIONS.mazag={name:'🌙 مزاج رايق (محطة ع القهوة)',subtitle:'موسيقى مصرية هادية — محطة ع القهوة الخاصة',stream:'./ahwa-calm-radio.mp3',embed:'./ahwa-calm-radio.mp3',official:'./index.html',officialLabel:'الصفحة الرئيسية ↗'};
+    RADIO_STATIONS.shaabi={name:'شعبي FM 95',subtitle:'إذاعة الأغاني الشعبية المصرية',stream:'https://radio95.radioca.st/stream',embed:'https://worldradiomap.com/eg/play/sha3by',official:'https://worldradiomap.com/eg/play/sha3by',officialLabel:'فتح الاستماع لشعبي FM ↗'};
+    var g=document.getElementById('radioStationGrid');
+    if(g){
+      function mk(k,fr,n,s){var b=document.createElement('button');b.type='button';b.className='station-button aq-mine';b.dataset.station=k;b.setAttribute('onclick',"selectRadioStation('"+k+"')");b.innerHTML='<span class="station-frequency">'+fr+'</span><strong>'+n+'</strong><small>'+s+'</small>';return b}
+      g.insertBefore(mk('shaabi','95.0 FM','شعبي إف إم','التراث والأغاني الشعبية'),g.firstChild);
+      g.insertBefore(mk('mazag','ع القهوة','مزاج رايق','موسيقى مصرية هادية'),g.firstChild);
+    }
+  }catch(e){console.error(e)}
+  // score bar
+  var board=document.getElementById('board');var notice=document.getElementById('gameNotice');
+  var bar=document.createElement('div');bar.id='aqScore';bar.setAttribute('aria-live','polite');
+  bar.innerHTML='<div class="sc" id="aqMe"><small>أنت</small><b>0</b></div><div class="mid"><span class="turnmsg" id="aqTurn">—</span><span>الهدف <strong>150</strong></span><span id="aqMeta"></span></div><div class="sc" id="aqOpp"><small>الخصم</small><b>0</b></div>';
+  if(notice&&notice.parentNode)notice.parentNode.insertBefore(bar,notice);
+  function upd(g){
+    try{
+      if(!g||!g.players)return;
+      var me=g.players[myId];var oid=(g.turnOrder||Object.keys(g.players)).filter(function(i){return i!==myId&&g.players[i]})[0];var op=oid?g.players[oid]:null;
+      var a=document.getElementById('aqMe'),o=document.getElementById('aqOpp');
+      if(me){a.querySelector('b').textContent=me.score||0;a.querySelector('small').textContent=me.name||'أنت'}
+      if(op){o.querySelector('b').textContent=op.score||0;o.querySelector('small').textContent=op.name||'الخصم'}else{o.querySelector('b').textContent='—';o.querySelector('small').textContent='بانتظار لاعب'}
+      var cur=g.turnOrder?g.turnOrder[g.turnIndex]:null;var mine=cur===myId;
+      a.classList.toggle('turn',mine&&g.status==='playing');o.classList.toggle('turn',!!cur&&!mine&&g.status==='playing');
+      var t=document.getElementById('aqTurn');t.className='turnmsg'+(mine?' mine':'');
+      t.textContent=g.status!=='playing'?(g.status==='waiting'?'بانتظار لاعب':'انتهت الجولة'):(mine?'دورك ✋':'دور '+(op&&cur===oid?(op.name||'الخصم'):'الخصم'));
+      document.getElementById('aqMeta').textContent='كود '+(myRoom||'')+' · سحب '+((g.deck||[]).length);
+    }catch(e){console.error(e)}
+  }
+  var _rg=window.renderGame;
+  if(typeof _rg==='function'){window.renderGame=function(g){var r=_rg.apply(this,arguments);upd(g);return r}}
+  // bottom dock
+  var dock=document.createElement('nav');dock.id='aqDock';dock.setAttribute('aria-label','أدوات اللعبة');
+  function db(ic,lb,fn,cls){var b=document.createElement('button');b.type='button';if(cls)b.className=cls;b.innerHTML='<span>'+ic+'</span>'+lb;b.addEventListener('click',fn);dock.appendChild(b)}
+  db('📻','الراديو',function(){openRadioModal()},'hot');
+  db('💬','الشات',function(){toggleChatPanel()});
+  db('📖','القواعد',function(){openRulesModal()});
+  db('☰','القائمة',function(){var m=document.getElementById('aqMenuBtn');if(m)m.click()});
+  var c=document.querySelector('.container');if(c)c.appendChild(dock);
+})();
 </script>
 </body>
 </html>
