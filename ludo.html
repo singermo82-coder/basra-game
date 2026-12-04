@@ -411,7 +411,7 @@ body.ludo-board-neon .center-arena>.boardbox{background:linear-gradient(135deg,#
   .head-action[href="index.html"]{min-width:55px!important;min-height:36px!important}
 }
 </style>
-</head><body><div class="shell">
+<link rel="stylesheet" href="aq-app.css"><script src="aq-rooms.js"></script><script src="aq-app.js"></script></head><body><div class="shell">
 <header class="domino-header">
 <div class="brand-ahwa"><img class="brand-plaque" src="./logo-plaque.webp" alt="ع القهوة" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="brand-fallback">☕</div><div><div class="brand-name">ع القهوة</div><div class="brand-sub">من ملاهي | ألعاب مصرية أونلاين</div></div></div>
 <div class="head-center"><div class="head-stat"><small>النمط</small><b id="modeLabelAhwa">ضد المعلم</b></div><div class="head-stat"><small>اللاعبين</small><b id="playersLabelAhwa">2</b></div><div class="head-stat"><small>رقم الجولة</small><b id="roundLabelAhwa">1</b></div></div>
@@ -621,12 +621,8 @@ for(const group of ['countChoice','modeChoice']){$(group).addEventListener('clic
 function ludoErr(err){const code=String(err?.code||'').toLowerCase(),msg=String(err?.message||err);$('onlineStatus').textContent=(code.includes('permission')||msg.toLowerCase().includes('permission_denied')?'⛔ قاعدة Firebase رفضت الوصول. راجع صلاحيات Realtime Database. ':'⚠️ تعذر الاتصال: ')+msg;console.error('Ahwa Ludo online:',err)}
 async function initOnline(){
  if(onlineDb)return onlineDb;
- const loadScript=(url)=>new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src=url;sc.onload=resolve;sc.onerror=()=>reject(Error('تعذّر تحميل خدمة الغرف. تحقق من الإنترنت'));document.head.appendChild(sc)});
- if(!window.firebase?.initializeApp)await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js');
- if(!window.firebase?.database)await loadScript('https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js');
- const cfg={apiKey:'AIzaSyAc21tJsinRp3I-op4gtthSj9SiZmQOt3I',authDomain:'basra-game-2995a.firebaseapp.com',databaseURL:'https://basra-game-2995a-default-rtdb.firebaseio.com',projectId:'basra-game-2995a',storageBucket:'basra-game-2995a.firebasestorage.app',messagingSenderId:'1024179389498',appId:'1:1024179389498:web:3ba98f053d49bfa1676103'};
- if(!firebase.apps.length)firebase.initializeApp(cfg);
- onlineDb=firebase.database();
+ if(!window.firebase?.database)throw Error('تعذّر تحميل خدمة الغرف. تحقق من الإنترنت');
+ onlineDb=window.firebase.database();
  return onlineDb;
 }
 const roomKey=()=>Math.random().toString(36).slice(2,8).toUpperCase();
@@ -828,7 +824,7 @@ byId('soundSideAhwa').onclick=()=>byId('soundBtn').click();
 function radio(){openDlg('📻 راديو القهوة','<p>الراديو المباشر محتاج رابط بث مرخّص. تقدر تستخدم ملفاتك الصوتية على جهازك.</p><input type="file" id="radioFileAhwa" accept="audio/*"><audio id="radioAudioAhwa" controls style="width:100%;margin-top:12px"></audio>');byId('radioFileAhwa').onchange=e=>{const file=e.target.files[0];if(!file)return;const a=byId('radioAudioAhwa');a.src=URL.createObjectURL(file);a.play().catch(()=>{})}}
 byId('radioBtnAhwa').onclick=byId('radioSideAhwa').onclick=radio;
 const originalSound=byId('soundBtn');originalSound.addEventListener('click',()=>{byId('soundIconAhwa').textContent=originalSound.textContent.includes('صامت')?'🔇':'🔊'});
-function reflect(){const count=document.querySelector('#countChoice .selected');const mode=document.querySelector('#modeChoice .selected');byId('modeLabelAhwa').textContent=mode?.dataset.mode==='local'?'على نفس الجهاز':'ضد المعلم';byId('playersLabelAhwa').textContent=count?.dataset.n||'2';byId('roundLabelAhwa').textContent=byId('roundNum').textContent||'1';if(byId('turnText').textContent)byId('turnBannerAhwa').textContent=byId('turnText').textContent}
+function reflect(){const count=document.querySelector('#countChoice .selected');const mode=document.querySelector('#modeChoice .selected');byId('modeLabelAhwa').textContent=mode?.dataset.mode==='local'?'على نفس الجهاز':mode?.dataset.mode==='online'?'أونلاين':'ضد المعلم';byId('playersLabelAhwa').textContent=count?.dataset.n||'2';byId('roundLabelAhwa').textContent=byId('roundNum').textContent||'1';if(byId('turnText').textContent)byId('turnBannerAhwa').textContent=byId('turnText').textContent}
 new MutationObserver(reflect).observe(byId('turnText'),{childList:true,characterData:true,subtree:true});
 byId('startBtn').addEventListener('click',reflect);byId('resetBtn').addEventListener('click',reflect);reflect();
 })();

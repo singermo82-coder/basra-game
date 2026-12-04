@@ -38,7 +38,16 @@
     node.__aqHome = { parent: node.parentNode, next: node.nextSibling };
   }
   function restoreAll() {
-    moved.forEach(function (m) { if (m.el.__aqHome && m.el.__aqHome.parent) m.el.__aqHome.parent.insertBefore(m.el, m.el.__aqHome.next); });
+    moved.forEach(function (m) {
+      var home = m.el.__aqHome;
+      if (!home || !home.parent) return;
+      try {
+        if (home.next && home.next.parentNode === home.parent) home.parent.insertBefore(m.el, home.next);
+        else home.parent.appendChild(m.el);
+      } catch (e) {
+        try { home.parent.appendChild(m.el); } catch (_) {}
+      }
+    });
     moved = [];
   }
 
@@ -175,6 +184,7 @@
   function moveSetup(on) {
     var setup = document.getElementById('setup');
     if (!setup) return;
+    if (setup.classList.contains('overlay') || setup.closest('.overlay') || getComputedStyle(setup).position === 'fixed') return;
     if (on) {
       if (setup.__aqMoved) return;
       setup.__aqHome = { parent: setup.parentNode, next: setup.nextSibling };
