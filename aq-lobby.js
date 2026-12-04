@@ -22,7 +22,7 @@
   function $(id) { return document.getElementById(id); }
   function optLabel(o) {
     var out = [];
-    (A.spec.options || []).forEach(function (s) { var v = o && o[s.k]; if (v == null) return; var c = s.choices.filter(function (x) { return String(x[0]) === String(v); })[0]; if (c) out.push(s.short ? s.short.replace('%', c[1]) : c[1]); });
+    (A.spec.options || []).forEach(function (s) { var v = o && o[s.k]; if (v == null) return; var c = s.choices.filter(function (x) { return String(x[0]) === String(v); })[0]; if (c) out.push(String(c[1]).replace(/\s*\(.*\)/, '')); });
     if (o && o.auto === 0) out.push('بدء يدوي');
     return out.join(' · ');
   }
