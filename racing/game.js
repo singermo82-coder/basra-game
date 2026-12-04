@@ -373,7 +373,16 @@ function nightProps(q0, col) {
   // glow points at lamp heads (arm points toward the road centre)
   const gl = []; n = 0; for (const sd of side2) for (let k = 0; k < nl; k++) { const i = Math.floor(k / nl * NN) % NN; const lat = (BARR + 1.2 - 2.4) * sd; gl.push(px[i] + tz[i] * lat, py[i] + 11.9, pz[i] - tx[i] * lat); }
   poles.count = arms.count = heads.count = nl * 2; add(poles); add(arms); add(heads);
-  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(gl, 3)); const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: nightGlowTex(), size: 26, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe8c0, fog: false })); add(pts);
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(gl, 3)); const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: nightGlowTex(), size: 5, sizeAttenuation: true, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe8c0, fog: false })); add(pts);
+  // soft pools of lamp light on the asphalt only, plus white lane dashes and edge lines
+  { const pc = document.createElement('canvas'); pc.width = pc.height = 128; const pg2 = pc.getContext('2d'); const gr = pg2.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,225,170,.55)'); gr.addColorStop(0.5, 'rgba(255,215,150,.18)'); gr.addColorStop(1, 'rgba(255,210,140,0)'); pg2.fillStyle = gr; pg2.fillRect(0, 0, 128, 128);
+    const pool = new THREE.InstancedMesh(new THREE.PlaneGeometry(26, 26).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(pc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), nl * 2); let pn = 0;
+    for (const sd of side2) for (let k = 0; k < nl; k++) { const i = Math.floor(k / nl * NN) % NN; const lat = (ROAD * 0.35) * sd * (k % 2 ? -1 : 1); v.set(px[i] + tz[i] * lat, py[i] + 0.12, pz[i] - tx[i] * lat); q.identity(); m4.compose(v, q, s); pool.setMatrixAt(pn++, m4); }
+    pool.count = pn; add(pool);
+    const dn = Math.floor(LEN / 9); const dash = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.28, 3.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xdfe4ea, fog: true }), dn * 2 + NN * 2); let dc = 0;
+    for (let k = 0; k < dn; k++) { const i = Math.floor(k / dn * NN) % NN; for (const lat of [-ROAD / 3, ROAD / 3]) { v.set(px[i] + tz[i] * lat, py[i] + 0.1, pz[i] - tx[i] * lat); q.setFromEuler(e.set(0, Math.atan2(tx[i], tz[i]), 0)); m4.compose(v, q, s); dash.setMatrixAt(dc++, m4); } }
+    for (let i = 0; i < NN; i++) for (const lat of [-ROAD + 0.4, ROAD - 0.4]) { v.set(px[i] + tz[i] * lat, py[i] + 0.1, pz[i] - tx[i] * lat); q.setFromEuler(e.set(0, Math.atan2(tx[i], tz[i]), 0)); s.set(1, 1, SP / 3.2 * 1.05); m4.compose(v, q, s); dash.setMatrixAt(dc++, m4); } s.set(1, 1, 1);
+    dash.count = dc; add(dash); }
   // amber road studs along lane lines
   const ns = Math.floor(LEN / 7); const stud = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.07, 0.3), new THREE.MeshBasicMaterial({ color: 0xffb020 }), ns * 3); let sn = 0;
   for (let k = 0; k < ns; k++) { const i = Math.floor(k / ns * NN) % NN; for (const lat of [-ROAD + 0.55, 0, ROAD - 0.55]) { v.set(px[i] + tz[i] * lat, py[i] + 0.09, pz[i] - tx[i] * lat); q.setFromEuler(e.set(0, Math.atan2(tx[i], tz[i]), 0)); m4.compose(v, q, s); stud.setMatrixAt(sn++, m4); } }
@@ -385,10 +394,10 @@ function nightProps(q0, col) {
     for (const sd of side2) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 7.6, 0.5), beam.material); pl.position.set(px[i] + tz[i] * (w / 2) * sd, py[i] + 3.8, pz[i] - tx[i] * (w / 2) * sd); pl.rotation.y = yaw; add(pl); }
     const t = txts[k % txts.length]; const sg = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.8), new THREE.MeshBasicMaterial({ map: gantryTex(t[0], t[1]) })); sg.position.set(px[i] - tx[i] * 0.3, py[i] + 9.2, pz[i] - tz[i] * 0.3); sg.rotation.y = yaw + Math.PI; add(sg); }
   // lit apartment blocks
-  const wt = windowsTex(); const nb = 46;
-  for (let t = 0, c = 0; t < nb * 8 && c < nb; t++) { const i = (rnd() * NN) | 0, sd = rnd() < 0.5 ? -1 : 1, lat = 42 + rnd() * 90; const x = px[i] + tz[i] * lat * sd, z = pz[i] - tx[i] * lat * sd; const [ni, d] = nearest(x, z, -1); if (d < 34) continue;
+  const wt = windowsTex(); const nb = 70;
+  for (let t = 0, c = 0; t < nb * 8 && c < nb; t++) { const i = (rnd() * NN) | 0, sd = rnd() < 0.5 ? -1 : 1, lat = 34 + rnd() * 70; const x = px[i] + tz[i] * lat * sd, z = pz[i] - tx[i] * lat * sd; const [ni, d] = nearest(x, z, -1); if (d < 28) continue;
     const w = 12 + rnd() * 10, dp = 10 + rnd() * 8, h = 22 + rnd() * 34; const g = new THREE.BoxGeometry(w, h, dp); const uv = g.attributes.uv; for (let a = 0; a < uv.count; a++) uv.setXY(a, uv.getX(a) * w / 12, uv.getY(a) * h / 20);
-    const wallC = [0x6a6258, 0x58606a, 0x6a5c5a, 0x5a625a][(rnd() * 4) | 0]; const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: wallC, emissiveMap: wt, emissive: 0xffffff, map: wt })); m.position.set(x, groundH(x, z, ni, d) + h / 2 - 0.3, z); m.rotation.y = Math.atan2(tx[i], tz[i]) + (rnd() - 0.5) * 0.2; add(m); c++; }
+    const wallC = [0x6a6258, 0x58606a, 0x6a5c5a, 0x5a625a][(rnd() * 4) | 0]; const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: wallC, emissiveMap: wt, emissive: 0xffffff, emissiveIntensity: 1.6, map: wt })); m.position.set(x, groundH(x, z, ni, d) + h / 2 - 0.3, z); m.rotation.y = Math.atan2(tx[i], tz[i]) + (rnd() - 0.5) * 0.2; add(m); c++; }
 }
 function mergeGeos(list) {
   const pos = [], uv = [], idx = []; let off = 0;
@@ -555,7 +564,7 @@ const ENVS = {
   coast: { label: 'ساحل', bg: 'bg-coast.jpg', sky: 'sky-coast.hdr', ground: 'sand.jpg', shoulder: 'sand.jpg', tint: 0xf2e4c8, near: 0xe0d0a8, alt: 0xd8c090, far: 0xb8a888, exp: 1.0, sunI: 2.4, sunC: 0xffc890, hemiS: 0xd0dcff, hemiG: 0xa89070, hemiI: 0.85, fogK: 1.0, fogN: 160, fogF: 1100, dens: 0.12, amp: 0.25, sea: 1, seaC: 0x2d6f8a,
     leaf: [0x6a8a4a], leafDark: [0x4a6a38], bark: 0x5a4636, trees: [],
     rocks: [['rock_largeA', 1.5, 4], ['rock_largeC', 1.5, 4], ['stone_largeB', 1.2, 3]] },
-  night: { label: 'دائري ليلي', bg: 'bg-night.jpg', sky: 'sky-night.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0x5a6a58, near: 0x4a4a48, alt: 0x4a5a48, far: 0x30363c, exp: 0.7, sunI: 0.9, sunC: 0x8fa8ff, hemiS: 0x4a60a0, hemiG: 0x20242c, hemiI: 0.55, fogK: 1.0, fogN: 70, fogF: 900, dens: 0.15, amp: 0.25, bld: 3, night: 1,
+  night: { label: 'دائري ليلي', bg: 'bg-night.jpg', sky: 'sky-night.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0x5a6a58, near: 0x4a4a48, alt: 0x4a5a48, far: 0x30363c, exp: 1.0, sunI: 0.9, sunC: 0x8fa8ff, hemiS: 0x4a60a0, hemiG: 0x20242c, hemiI: 0.9, fogK: 1.0, fogN: 120, fogF: 1100, dens: 0.15, amp: 0.25, bld: 3, night: 1,
     leaf: [0x2a4a28], leafDark: [0x1a3a20], bark: 0x3a2a20, trees: [],
     rocks: [['stone_largeB', 1, 2]] },
   mountain: { label: 'جبل', bg: 'bg-mountain.jpg', sky: 'sky-mountain.hdr', ground: 'sand.jpg', shoulder: 'gravel.jpg', tint: 0xd8c8a0, near: 0xb8a888, alt: 0xa89870, far: 0x9a8a70, exp: 0.95, sunI: 2.8, sunC: 0xffd8b0, hemiS: 0xcfe0ff, hemiG: 0x8a7a58, hemiI: 0.8, fogK: 1.0, fogN: 150, fogF: 1000, dens: 0.8, amp: 1.7,
@@ -650,7 +659,7 @@ let cars = [], player = null;
 /* ---------- physics ---------- */
 const MAXV = 62;
 const fx = { shake: 0, flash: 0 };
-const STEER_RATE = 30, TURN_RATE = 3.0; // snappy steering tuning (was 6.5 / 2.25)
+const STEER_RATE = 9, TURN_RATE = 2.7; // snappy steering tuning (was 6.5 / 2.25)
 function stepCar(c, dt, inp, race) {
   const fxv = Math.sin(c.h), fzv = Math.cos(c.h), rxv = Math.cos(c.h), rzv = -Math.sin(c.h);
   let vf = c.vx * fxv + c.vz * fzv, vl = c.vx * rxv + c.vz * rzv;
@@ -660,18 +669,25 @@ function stepCar(c, dt, inp, race) {
   // nitro
   const wantN = inp.nitro && c.nitro > 4 && !c.finishedAuto; c.boost = wantN || c.padBoost > 0; if (c.padBoost > 0) c.padBoost -= dt;
   if (wantN) c.nitro = Math.max(0, c.nitro - 26 * dt); else if (!c.boost) c.nitro = Math.min(100, c.nitro + 2.2 * dt);
-  const cap = MAXV * (c.boost ? 1.38 : 1) * (c.speedMul || 1) * (1 - rough);
+  let cornerMul = 1; if (c.human && !Q.get('autopilot') && !c.finishedAuto) { let km = 0; for (let k = 0; k <= 22; k += 2) km = Math.max(km, cv[(i + k) % NN]); cornerMul = clamp(Math.sqrt(36 / Math.max(km, 1e-4)) * 1.0 / MAXV, 0.5, 1); }
+  const cap = MAXV * (c.boost ? 1.38 : 1) * (c.speedMul || 1) * cornerMul * (1 - rough);
   let acc = inp.throttle ? 38 * clamp(1.15 - vf / cap, -0.6, 1.15) : 0; if (c.boost) acc += 42;
   if (vf > cap) acc -= (vf - cap) * 1.4;
   vf += acc * dt;
-  if (inp.brake) { vf -= Math.sign(vf) * Math.min(Math.abs(vf), 14 * dt); }
+  if (inp.brake && !inp.drift) { vf -= Math.sign(vf) * Math.min(Math.abs(vf), 14 * dt); }
   vf -= vf * 0.05 * dt * (1 + rough * 4);
   // steering
   const TT = c.human && !Q.get('autopilot') && !c.finishedAuto; // direct, snappy thumb steering for the human player
-  c.rawSteer = inp.steer; c.steer += (inp.steer - c.steer) * Math.min(1, dt * (TT ? STEER_RATE : (inp.steer === 0 ? 9 : 6.5)));
-  const sf = TT ? clamp(Math.abs(vf) / 4, 0, 1) * (1 / (1 + Math.abs(vf) * 0.0055)) : clamp(Math.abs(vf) / 9, 0, 1) * (1 / (1 + Math.abs(vf) * 0.011)); const dr = inp.brake && Math.abs(vf) > 25;
+  let wantS = inp.steer;
+  if (TT) { // gentle lane-keeping: aim at a point ahead on the road centre; strong when finger is centred, weak while steering
+    const j = (i + clamp(Math.round((Math.abs(vf) * 0.4 + 6) / SP), 3, 40)) % NN; let d = Math.atan2(px[j] - c.x, pz[j] - c.z) - c.h; d = Math.atan2(Math.sin(d), Math.cos(d));
+    const as = -clamp(d * 3.0, -1, 1); const edge = clamp((al - 5) / 3, 0, 1); const w = clamp(0.9 * (1 - Math.abs(inp.steer)) + 0.2 + edge * 0.6, 0, 1);
+    wantS = clamp(inp.steer * 0.7 * (1 - edge * Math.sign(inp.steer) * Math.sign(lat) * 1.0) + as * w, -1, 1);
+  }
+  c.rawSteer = inp.steer; c.steer += (wantS - c.steer) * Math.min(1, dt * (TT ? STEER_RATE : (inp.steer === 0 ? 9 : 6.5)));
+  const sf = TT ? clamp(Math.abs(vf) / 4, 0, 1) * (1 / (1 + Math.abs(vf) * 0.013)) : clamp(Math.abs(vf) / 9, 0, 1) * (1 / (1 + Math.abs(vf) * 0.011)); const dr = (inp.brake || inp.drift) && Math.abs(vf) > 25;
   c.h -= c.steer * (TT ? TURN_RATE : 2.25) * sf * (dr ? 1.3 : 1) * Math.sign(vf || 1) * dt;
-  const grip = dr ? (TT ? 3.4 : 2.3) : (TT ? (Math.abs(c.steer) > 0.55 && vf > 42 ? 11 : 15) : (Math.abs(c.steer) > 0.55 && vf > 42 ? 5.2 : 9.5));
+  const grip = dr ? (TT ? 3.4 : 2.3) : (TT ? (Math.abs(c.steer) > 0.55 && vf > 42 ? 16 : 20) : (Math.abs(c.steer) > 0.55 && vf > 42 ? 5.2 : 9.5));
   vl *= Math.exp(-grip * dt);
   // recompose with updated heading
   const nfx = Math.sin(c.h), nfz = Math.cos(c.h), nrx = Math.cos(c.h), nrz = -Math.sin(c.h);
@@ -683,8 +699,8 @@ function stepCar(c, dt, inp, race) {
   const lat2 = (c.x - px[i]) * tz[i] + (c.z - pz[i]) * -tx[i];
   if (Math.abs(lat2) > WALL) {
     const s = Math.sign(lat2), push = Math.abs(lat2) - WALL; c.x -= tz[i] * s * push; c.z += tx[i] * s * push;
-    const nvx = tz[i] * s, nvz = -tx[i] * s; const vn = c.vx * nvx + c.vz * nvz;
-    if (vn > 0) { c.vx -= nvx * vn * 1.35; c.vz -= nvz * vn * 1.35; const k = clamp(vn / 25, 0, 1); c.vx *= 1 - 0.16 * k; c.vz *= 1 - 0.16 * k; if (vn > 4 && c.bump <= 0) { c.bump = 0.25; hit(c, vn, nvx, nvz); } }
+    if (c.human) c.h = lerpAngle(c.h, Math.atan2(tx[i], tz[i]), 0.3); const nvx = tz[i] * s, nvz = -tx[i] * s; const vn = c.vx * nvx + c.vz * nvz;
+    if (vn > 0) { c.vx -= nvx * vn * 1.05; c.vz -= nvz * vn * 1.05; const k = clamp(vn / 25, 0, 1); c.vx *= 1 - 0.02 * k; c.vz *= 1 - 0.02 * k; if (vn > 4 && c.bump <= 0) { c.bump = 0.25; hit(c, vn, nvx, nvz); } }
   }
   c.speed = Math.hypot(c.vx, c.vz);
   // height / pitch / roll
@@ -812,10 +828,10 @@ function bindHold(el, key) {
   const off = (e) => { touch[key] = false; el.classList.remove('down'); };
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off); el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
-const pad = $('#pad'), ring = $('#ring'), dotEl = $('#dot'), hintEl = $('#hint'); const fing = { id: null, x0: 0, y0: 0 }; const PADR = 62, STEER_PX = 36; let hintDone = false;
+const pad = $('#pad'), ring = $('#ring'), dotEl = $('#dot'), hintEl = $('#hint'); const fing = { id: null, x0: 0, y0: 0 }; const PADR = 62, STEER_PX = 60; let hintDone = false;
 function padSet(e) {
-  const dx = e.clientX - fing.x0, dy = e.clientY - fing.y0; const ax = clamp((Math.abs(dx) - 3) / (STEER_PX - 3), 0, 1), sx = Math.sign(dx) * Math.pow(ax, 0.85);
-  touch.s = sx; touch.n = dy < -40; touch.b = dy > 42;
+  const dx = e.clientX - fing.x0, dy = e.clientY - fing.y0; const ax = clamp((Math.abs(dx) - 3) / (STEER_PX - 3), 0, 1), sx = Math.sign(dx) * Math.pow(ax, 1.25);
+  touch.s = sx; touch.n = dy < -48; touch.b = dy > 95;
   dotEl.style.transform = `translate(${clamp(dx, -PADR, PADR)}px,${clamp(dy, -70, 70)}px)`; ring.classList.toggle('n', touch.n); ring.classList.toggle('dr', touch.b);
 }
 pad.addEventListener('pointerdown', (e) => {
@@ -834,7 +850,7 @@ $('#bSnd').textContent = soundOn ? '🔊' : '🔇';
 $('#bMenu').addEventListener('click', () => toMenu());
 function playerInput() {
   const L = keys.ArrowLeft || keys.KeyA, R = keys.ArrowRight || keys.KeyD; const ks = (R ? 1 : 0) - (L ? 1 : 0);
-  return { steer: ks || touch.s || 0, throttle: true, brake: !!(keys.ArrowDown || keys.KeyS || keys.ShiftLeft || keys.ShiftRight || touch.b), nitro: !!(keys.Space || keys.KeyN || keys.ArrowUp || touch.n) };
+  return { steer: ks || touch.s || 0, throttle: true, brake: !!(keys.ArrowDown || keys.KeyS || keys.ShiftLeft || keys.ShiftRight), drift: !!touch.b, nitro: !!(keys.Space || keys.KeyN || keys.ArrowUp || touch.n) };
 }
 // keyboard steering sign: right = +steer means turning toward +r (car's right). Our r vector = (cos h,-sin h)=> heading increases turn toward +x at h=0 ... handled by sign below.
 
@@ -910,9 +926,9 @@ function simulate(dt) {
     const f = trackFrame(c.idx); c.root.position.set(c.x, c.y, c.z); c.root.rotation.y = c.h; const acc = (c.speed - (c.lsp === undefined ? c.speed : c.lsp)) / Math.max(dt, 1e-3); c.lsp = c.speed; if (c.sy === undefined) { c.sy = 0; c.sv = 0; c.lbump = 0; c.lboost = false; }
     let imp = clamp(acc, -60, 60) * -0.09; if (c.bump > 0.2 && c.lbump <= 0.2) imp += 5; if (c.boost && !c.lboost) imp -= 4; if (c.slip > 5) imp += (Math.random() - 0.5) * 3; c.lbump = c.bump; c.lboost = c.boost;
     c.sv += (-190 * c.sy - 9 * c.sv) * dt + imp * 0.4; c.sy = clamp(c.sy + c.sv * dt, -0.3, 0.3); const sq = c.sy;
-    c.root.position.y += Math.max(0, sq) * 0.25; c.tilt.scale.set(1 - sq * 0.5, 1 + sq * 0.9, 1 - sq * 0.25 + (c.boost ? 0.06 : 0));
-    c.tilt.rotation.x = -c.pitch - clamp(acc * 0.004, -0.12, 0.12) + sq * 0.2; c.tilt.rotation.z = c.roll + c.steer * c.speed * 0.0018;
-    for (const k in c.wh) { const w = c.wh[k]; w.rotation.x = c.wrot; if (k.includes('front')) w.rotation.y = c.steer * 0.45; }
+     c.tilt.scale.set(1, 1, 1); /* rigid body: no squash/stretch */
+    c.tilt.rotation.x = -c.pitch - clamp(acc * 0.002, -0.05, 0.05); c.tilt.rotation.z = c.roll + c.steer * c.speed * 0.0006;
+    for (const k in c.wh) { const w = c.wh[k]; w.rotation.x = c.wrot; if (k.includes('front')) w.rotation.y = c.steer * 0.3; }
     const br = c.brake || (c.fwd < c.speed * 0.2 && c.speed > 5); c.tail.forEach((t) => { t.material.opacity = 0.65 + (c.rawSteer === 0 && c.speed > 3 ? 0 : 0.0); t.scale.setScalar(c.boost ? 1.4 : 0.9); });
     // particles
     const ex = Math.sin(c.h), ez = Math.cos(c.h);
