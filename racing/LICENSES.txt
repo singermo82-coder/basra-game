@@ -1,0 +1,4 @@
+Racing game assets and libraries
+- Cars (vehicle-truck-*.glb), decoration-tents.glb, Textures/colormap.png, engine/skid/impact .ogg, smoke.png: Kenney (kenney.nl) "Starter Kit Racing" / Racing Kit, CC0 1.0 (public domain). Source: https://github.com/KenneyNL/Starter-Kit-Racing (code MIT, see LICENSE-kenney-starter-kit-MIT.txt)
+- three.js r160 (three.module.min.js, GLTFLoader.js, BufferGeometryUtils.js): MIT, (c) three.js authors.
+- Track, terrain, trees, sky, textures, particles, HUD, physics: generated in code for this project.
