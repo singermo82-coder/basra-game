@@ -989,10 +989,10 @@ boot().catch((e) => { console.error(e); window.__err = String(e); });
 /* ---------- bottom steering dial (Traffic-Racer style): drag the knob left/right, snaps to centre on release ---------- */
 {
   const dial = $('#dial'), knob = $('#knob'), nb = $('#nitroBtn'); let id = null, x0 = 0; const MAXX = 62;
-  const set = (e) => { const dx = clamp(e.clientX - x0, -MAXX, MAXX); touch.s = clamp(dx / 50, -1, 1); knob.style.transform = `translateX(${dx}px)`; };
-  dial.addEventListener('pointerdown', (e) => { if (id !== null) return; e.preventDefault(); id = e.pointerId; const r = dial.getBoundingClientRect(); x0 = r.left + r.width / 2; try { dial.setPointerCapture(id); } catch (_) { } audioInit(); hintEl.classList.add('off'); set(e); });
+  let y0 = 0; const set = (e) => { const dx = clamp(e.clientX - x0, -MAXX, MAXX), dy = clamp(e.clientY - y0, -90, 12); touch.s = clamp(dx / 50, -1, 1); touch.n = dy < -26; knob.classList.toggle('n', touch.n); knob.style.transform = `translate(${dx}px,${dy}px)`; };
+  dial.addEventListener('pointerdown', (e) => { if (id !== null) return; e.preventDefault(); id = e.pointerId; const r = dial.getBoundingClientRect(); x0 = r.left + r.width / 2; y0 = r.top + r.height / 2; try { dial.setPointerCapture(id); } catch (_) { } audioInit(); hintEl.classList.add('off'); set(e); });
   dial.addEventListener('pointermove', (e) => { if (e.pointerId === id) { e.preventDefault(); set(e); } });
-  const end = (e) => { if (e.pointerId !== id) return; id = null; touch.s = 0; knob.style.transition = 'transform .12s'; knob.style.transform = 'translateX(0)'; setTimeout(() => { knob.style.transition = ''; }, 140); };
+  const end = (e) => { if (e.pointerId !== id) return; id = null; touch.s = 0; touch.n = false; knob.classList.remove('n'); knob.style.transition = 'transform .12s'; knob.style.transform = 'translate(0,0)'; setTimeout(() => { knob.style.transition = ''; }, 140); };
   dial.addEventListener('pointerup', end); dial.addEventListener('pointercancel', end); dial.addEventListener('lostpointercapture', end); dial.addEventListener('contextmenu', (e) => e.preventDefault());
   const non = (e) => { e.preventDefault(); touch.n = true; nb.classList.add('down'); try { nb.setPointerCapture(e.pointerId); } catch (_) { } audioInit(); };
   const noff = () => { touch.n = false; nb.classList.remove('down'); };
