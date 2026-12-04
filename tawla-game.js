@@ -4,7 +4,13 @@ var $ = function (id) { return document.getElementById(id); }, T = window.TW, FX
 var store = { get: function (k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 var s = T.init(), mode = store.get('aq-tawla-mode', 'cpu'), lv = store.get('aq-tawla-lv', 'normal'), me = 'w', flipped = false;
 var sel = null, legal = [], busy = false, ref = null, room = null, host = false, guest = null, rolling = false, shown = false, name = store.get('ahwa-name', 'أنت');
-var FACE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function dieEl(v) {
+  var e = document.createElement('div'); e.className = 'die';
+  for (var i = 0; i < 9; i++) { var p = document.createElement('i'); if (PIPS[v].indexOf(i) >= 0) p.className = 'on'; e.appendChild(p); }
+  e.setAttribute('aria-label', String(v));
+  return e;
+}
 function opp(p) { return p === 'w' ? 'b' : 'w'; }
 function myTurnNow() { return !s.over && (mode === 'local' || (s.turn === me && (mode !== 'online' || !!guest || !host))); }
 function isCpuTurn() { return mode === 'cpu' && s.turn !== me && !s.over; }
@@ -57,7 +63,7 @@ function render() {
   var dc = $('dice'); dc.innerHTML = '';
   if (s.dice) {
     var all = s.dice[0] === s.dice[1] ? [s.dice[0], s.dice[0], s.dice[0], s.dice[0]] : s.dice.slice(), left = s.left.slice();
-    all.forEach(function (d) { var k = left.indexOf(d), used = k < 0; if (!used) left.splice(k, 1); var e = document.createElement('div'); e.className = 'die' + (used ? ' used' : '') + (rolling ? ' roll' : ''); e.textContent = FACE[d]; dc.appendChild(e); });
+    all.forEach(function (d) { var k = left.indexOf(d), used = k < 0; if (!used) left.splice(k, 1); var e = dieEl(d); e.className += (used ? ' used' : '') + (rolling ? ' roll' : ''); dc.appendChild(e); });
   }
   $('sub').textContent = mode === 'online' ? 'أونلاين' + (room ? ' · ' + room : '') : mode === 'cpu' ? 'ضد المعلم' : 'لاعبين';
   var canRoll = !s.over && !s.dice && myTurnNow() && !rolling && !busy;
@@ -131,6 +137,7 @@ function doRoll() {
   var d = s.dice; s.dice = [1, 1]; render();
   setTimeout(function () {
     s.dice = d; s.left = d[0] === d[1] ? [d[0], d[0], d[0], d[0]] : d.slice(); s.v++; rolling = false;
+    var dcx = $('dice'); if (dcx) { dcx.classList.add('land'); setTimeout(function () { dcx.classList.remove('land'); }, 340); }
     var p = s.turn, lg = T.legal(s, p);
     if (!lg.length) { render(); push(); msgTemp('مفيش حركة بالزهر ده'); setTimeout(function () { s.turn = opp(p); s.dice = null; s.left = []; s.v++; legal = []; render(); push(); after(); }, 1500); return; }
     refreshLegal();
@@ -251,5 +258,17 @@ var q = new URLSearchParams(location.search).get('room');
 if (mode === 'online') mode = 'cpu';
 if (q) { mode = 'online'; $('joinIn').value = q.toUpperCase(); paint(); $('menu').classList.add('show'); join(q); }
 else { paint(); newGame(); }
-window.__tw = { get s() { return s; }, get me() { return me; }, roll: doRoll, tap: tap, get legal() { return legal; }, get sel() { return sel; } };
+/* ---------- board themes ---------- */
+var THS = ['wood', 'cafe', 'ebony', 'marble'], th = store.get('aq-tawla-theme', 'wood');
+if (THS.indexOf(th) < 0) th = 'wood';
+function applyTheme(id) {
+  if (THS.indexOf(id) < 0) id = 'wood';
+  th = id;
+  document.documentElement.setAttribute('data-th', id);
+  store.set('aq-tawla-theme', id);
+  document.querySelectorAll('.th[data-th]').forEach(function (b) { b.classList.toggle('on', b.dataset.th === id); });
+}
+applyTheme(th);
+document.querySelectorAll('.th[data-th]').forEach(function (b) { b.onclick = function () { FX.play('click'); applyTheme(b.dataset.th); }; });
+window.__tw = { get s() { return s; }, get theme() { return th; }, setTheme: applyTheme, get me() { return me; }, roll: doRoll, tap: tap, get legal() { return legal; }, get sel() { return sel; } };
 })();
