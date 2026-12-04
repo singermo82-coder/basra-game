@@ -137,7 +137,7 @@
   .head-action[href="index.html"]{min-width:55px!important;min-height:36px!important}
 }
 </style>
-</head><body><main class="app"><header class="top premium-head">
+<link rel="stylesheet" href="aq-app.css"></head><body><main class="app"><header class="top premium-head">
  <a href="index.html" class="brand brandlink"><img src="logo-plaque.webp" alt="شعار ع القهوة"><span><strong>ع القهوة</strong><small>من ملاهي | ألعاب مصرية أونلاين</small></span></a>
  <div class="head-center"><button id="profileButton" class="profile-chip" type="button"><span class="profile-avatar" id="headerAvatar">☕</span><span><b id="headerName">ضيف القهوة</b><small>عضو القهوة ★ 1</small></span><span class="plus">＋</span></button><div class="head-stat"><span>اللعبة</span><b>السلم والثعبان</b></div><div class="head-stat"><span>الهدف</span><b>🏁 100</b></div><div class="head-stat"><span>اللاعبين</span><b id="headerPlayers">2 لاعبين</b></div></div>
  <nav class="nav head-actions"><span class="online-indicator" id="onlineIndicator">🟢 محلي</span><button class="head-action" id="radioBtn" type="button"><span>📻</span><small>الراديو</small></button><button class="head-action" id="chatBtn" type="button"><span>💬</span><small>الشات</small></button><button class="head-action" id="fullBtn" type="button"><span>⛶</span><small>ملء الشاشة</small></button><a class="head-action" href="index.html"><span>⌂</span><small>الرئيسية</small></a></nav>
@@ -146,7 +146,7 @@
 <div id="avatarModal" class="lux-overlay hidden"><section class="lux-modal avatar-dialog"><div class="dialog-top"><span>🎭 اختار صورتك في القهوة</span><button type="button" class="round-close" data-close="avatarModal">×</button></div><p>اختار صورتك مرة واحدة، وهتظهر قدام منافسينك.</p><div class="avatar-cats" id="avatarCats"><button class="active" data-cat="all">الكل</button><button data-cat="men">شباب</button><button data-cat="women">بنات</button><button data-cat="cafe">بلدي</button><button data-cat="pets">حيوانات</button></div><div id="avatarGrid" class="avatar-gallery"></div></section></div>
 <div id="radioModal" class="lux-overlay hidden"><section class="lux-modal radio-dialog"><div class="dialog-top"><span>📻 راديو القهوة</span><button class="round-close" type="button" data-close="radioModal">×</button></div><p>اختار المحطة اللي على مزاجك. الموسيقى تشتغل عندك أنت بس.</p><div class="station-grid"><button class="radio-station active" data-radio="calm"><span>🌙</span><b>مزاج رايق</b><small>موسيقى مصرية هادية</small></button><button class="radio-station" data-radio="shaabi"><span>📻</span><b>شعبي FM 95</b><small>فتح المحطة الخارجية</small></button></div><div class="radio-player"><div class="radio-cover">📻</div><div class="radio-info"><strong id="stationTitle">مزاج رايق</strong><small id="radioInfo">جاهز للتشغيل — اضغط على تشغيل</small></div><div class="radio-controls"><button id="audioPlay" class="btn green">▶ تشغيل</button><button id="audioStop" class="btn">■ إيقاف</button></div><div class="volume-line"><span>🔊 مستوى الصوت</span><input type="range" min="0" max="100" value="50" id="radioVolume"><strong id="volLabel">50%</strong></div><div class="radio-progress"><div id="radioProgress"></div></div><small class="radio-note">لو التشغيل اتمنع، اضغط تشغيل بنفسك. الانتقال بين صفحات مختلفة قد يوقف الصوت.</small></div><audio id="calmAudio" preload="metadata" src="ahwa-calm-radio.mp3" loop></audio></section></div>
 <div id="chatModal" class="lux-overlay hidden"><section class="lux-modal chat-dialog"><div class="dialog-top"><span>💬 دردشة القعدة</span><button class="round-close" type="button" data-close="chatModal">×</button></div><div id="chatMessages" class="chat-messages">أهلًا بيك في قعدة السلم والثعبان ☕</div><div class="quick-chat"><button data-chat="حظ سعيد يا معلم!">حظ سعيد ☘️</button><button data-chat="يا سلام على اللعب!">يا سلام 🔥</button><button data-chat="تحية من القهوة ☕">تحية ☕</button></div><form id="chatForm" class="chat-form"><input maxlength="120" id="chatInput" placeholder="اكتب رسالة لأصحابك" autocomplete="off"><button class="btn green" type="submit">إرسال</button></form><small>الدردشة المحلية للتجربة، ورسائل الأونلاين تظهر للاعبين في نفس الغرفة.</small></section></div>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script>
+<script src="aq-rooms.js"></script><script src="aq-app.js"></script><script>
 'use strict';
 const $=id=>document.getElementById(id);
 const CFG={apiKey:'AIzaSyAc21tJsinRp3I-op4gtthSj9SiZmQOt3I',authDomain:'basra-game-2995a.firebaseapp.com',databaseURL:'https://basra-game-2995a-default-rtdb.firebaseio.com',projectId:'basra-game-2995a'};
@@ -248,6 +248,18 @@ $('count').disabled=true;$('nick').value=localStorage.getItem('ahwa_snakes_nick'
 $('startLocal').onclick=localStart;$('createRoom').onclick=createRoom;$('joinRoom').onclick=joinRoom;$('leaveRoom').onclick=leave;$('rollBtn').onclick=roll;$('restartBtn').onclick=localStart;
 $('copyCode').onclick=()=>{navigator.clipboard?.writeText(roomCode).then(()=>toast('📋 تم نسخ الكود')).catch(()=>toast('الكود: '+roomCode))};$('copyInvite').onclick=()=>{const url=new URL('snakes.html',location.href);url.searchParams.set('room',roomCode);navigator.clipboard?.writeText(url.href).then(()=>toast('🔗 تم نسخ رابط الدعوة')).catch(()=>toast(url.href))};
 const requested=new URLSearchParams(location.search).get('room');if(requested){mode='online';document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.mode==='online'));$('onlineSetup').classList.remove('hidden');$('startLocal').classList.add('hidden');$('count').disabled=false;$('joinCode').value=requested.toUpperCase()}
+function aqSync(){
+  const box=document.getElementById('aqStatus');if(!box)return;
+  document.body.classList.toggle('aq-playing',!!state);
+  const s=state;
+  if(!s){box.innerHTML='<span class="aq-chip">☕ اختار طريقة اللعب من القائمة</span>';return}
+  const mine=mode!=='online'?s.status==='playing':s.turn===seatIndex;
+  const turn=s.status==='finished'?'🏆 '+(s.players[s.winner]?.name||''):s.status==='waiting'?'⏳ مستنيين لاعبين':(mine?'🎲 دورك':'🎲 '+(s.players[s.turn]?.name||''));
+  let chips='<span class="aq-chip'+(mine&&s.status==='playing'?' aq-turn':'')+'">'+turn+'</span>';
+  (s.players||[]).forEach((p,i)=>{if(!p)return;const nm=String(p.name||'').split(' ')[0];chips+='<span class="aq-chip">'+(p.avatar||'')+' '+nm+' '+(s.positions?.[i]||0)+'</span>'});
+  box.innerHTML=chips;
+}
+const _renderBase=render;render=function(){const r=_renderBase.apply(null,arguments);aqSync();return r};
 buildBoard();render();
 </script>
 <script>

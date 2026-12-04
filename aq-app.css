@@ -1,0 +1,130 @@
+/* ع القهوة — shared app shell (phone / tablet / laptop).
+   One top bar, one bottom dock, one menu. No floating buttons over the play area. */
+html.aq-shell, body.aq-shell { --aq-dock-h: 66px; }
+
+/* floating leftovers from older widgets are replaced by the dock/menu */
+#ahwaAccountLink, #ahwaHubLink, .ahwa-app-tools, #aq-mobile-fullscreen, .mazag-standalone-open { display: none !important; }
+
+.aq-dock {
+  position: fixed; inset-inline: 0; bottom: 0; z-index: 2147482000;
+  display: flex; gap: 7px; justify-content: center; align-items: stretch;
+  padding: 7px 9px calc(7px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(#1e120af2, #140b06fa);
+  border-top: 1px solid #8a6538; box-shadow: 0 -8px 24px #0008;
+  backdrop-filter: blur(6px);
+}
+.aq-dock-btn {
+  flex: 1 1 0; max-width: 130px; min-height: 50px; min-width: 56px;
+  border: 1px solid #a97f47; border-radius: 14px;
+  background: linear-gradient(#5b3a22, #2c1a0f); color: #ffe3a6;
+  font: 800 11px Cairo, Tahoma, system-ui, sans-serif;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.aq-dock-btn b { font-size: 19px; line-height: 1; font-weight: 400; }
+.aq-dock-btn:active { transform: scale(.97); }
+.aq-dock-btn.aq-on { box-shadow: inset 0 0 0 2px #ffd98a; }
+
+.aq-sheet { position: fixed; inset: 0; z-index: 2147483000; display: none; background: #060302cc; }
+.aq-sheet.open { display: block; }
+.aq-sheet-card {
+  position: absolute; inset-inline: 0; bottom: 0; max-height: 86dvh; overflow: auto;
+  background: linear-gradient(160deg, #37200f, #170d08 85%);
+  border-top: 2px solid #d3a45c; border-radius: 20px 20px 0 0;
+  padding: 14px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  color: #ffe4ac; direction: rtl; text-align: right;
+  box-shadow: 0 -18px 50px #000c;
+  font-family: Cairo, Tahoma, system-ui, sans-serif;
+}
+.aq-sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.aq-sheet-top strong { font-size: 18px; color: #ffd88b; }
+.aq-sheet-top button { width: 42px; height: 42px; border-radius: 50%; border: 1px solid #d3a45c; background: #472717; color: #ffeecb; font-size: 20px; }
+.aq-sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 9px; }
+.aq-sheet-grid > * {
+  display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 74px; padding: 8px 6px !important; border-radius: 14px !important;
+  border: 1px solid #9a7443 !important; background: linear-gradient(#4a2d1a, #26150c) !important;
+  color: #ffe3a6 !important; text-decoration: none !important;
+  font: 800 11.5px Cairo, Tahoma, system-ui, sans-serif !important; line-height: 1.25; text-align: center;
+  box-shadow: none !important; min-width: 0 !important; width: auto !important;
+}
+.aq-sheet-grid > * > * { font-size: 21px !important; line-height: 1 !important; font-weight: 400 !important; }
+.aq-sheet-grid > * small, .aq-sheet-grid > * span:not(:first-child) { font-size: 11.5px !important; }
+
+@media (max-width: 820px) {
+  body.aq-shell { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important; }
+  body.aq-shell .head-actions, body.aq-shell .header-actions, body.aq-shell nav.topnav, body.aq-shell nav.nav, body.aq-shell .nav.head-actions { display: none !important; }
+  body.aq-shell .brand, body.aq-shell .brandlink, body.aq-shell .brand-ahwa, body.aq-shell .brand-text,
+  body.aq-shell .top-shortcuts, body.aq-shell .brand-fallback { display: none !important; }
+  body.aq-shell header, body.aq-shell .top, body.aq-shell .premium-head, body.aq-shell .domino-header, body.aq-shell .header {
+    position: sticky !important; top: 0 !important; z-index: 900 !important;
+    padding: 6px 8px !important; gap: 6px !important; min-height: 0 !important;
+    border-radius: 0 0 14px 14px !important; flex-wrap: nowrap !important;
+    background: linear-gradient(#2c1a10f7, #1b0f08f7) !important;
+    box-shadow: 0 6px 18px #0009 !important;
+  }
+  body.aq-shell header > *, body.aq-shell .premium-head > * { min-width: 0 !important; }
+  body.aq-shell .head-center, body.aq-shell .head-stats-group, body.aq-shell .header-middle { flex: 1 1 auto !important; min-width: 0 !important; }
+  body.aq-shell .head-stat, body.aq-shell .mini-stat { padding: 0 5px !important; border: 0 !important; }
+  body.aq-shell .head-stat span, body.aq-shell .head-stat small, body.aq-shell .mini-stat span { font-size: 9px !important; }
+  body.aq-shell .head-stat b, body.aq-shell .head-stat strong { font-size: 12px !important; }
+  body.aq-shell .profile-chip { min-width: 0 !important; padding: 3px 6px !important; }
+  body.aq-shell .profile-chip small { display: none !important; }
+  body.aq-shell .status-pill, body.aq-shell .online-indicator { font-size: 10px !important; padding: 3px 7px !important; }
+  body.aq-shell .aq-head-menu { display: flex !important; }
+}
+@media (min-width: 821px) {
+  .aq-dock { display: none !important; }
+  .aq-sheet-card { inset-inline: auto; right: 50%; transform: translateX(50%); width: min(560px, 96vw); border-radius: 20px; bottom: 20px; }
+  .aq-head-menu { display: none !important; }
+}
+
+/* ---------- shared fixes for the game pages ---------- */
+@media (max-width: 820px) {
+  body.aq-shell .head-center { display: flex !important; align-items: center; justify-content: space-between !important; gap: 4px !important; overflow: hidden !important; }
+  body.aq-shell .head-stat { display: block !important; border: 0 !important; padding: 0 4px !important; text-align: center !important; }
+  body.aq-shell .head-stat span, body.aq-shell .head-stat small { display: block !important; font-size: 8.5px !important; color: #c8a97c !important; }
+  body.aq-shell .head-stat b, body.aq-shell .head-stat strong { display: block !important; font-size: 11.5px !important; color: #ffe0a0 !important; white-space: nowrap; }
+  body.aq-shell .profile-chip { display: none !important; }
+  body.aq-shell .aq-status { display: flex !important; }
+  body.aq-shell .rule, body.aq-shell .radio-legal-note, body.aq-shell .footer { display: none !important; }
+}
+.aq-status { display: none; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.aq-status .aq-chip { border: 1px solid #8a6538; border-radius: 999px; padding: 3px 8px; font: 800 11px Cairo, Tahoma, sans-serif; color: #ffe1a4; background: #24150d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aq-status .aq-chip.aq-turn { border-color: #7fd6a2; color: #b6ffd2; box-shadow: 0 0 0 2px #1c6a3d55 inset; }
+.aq-rules-box { display: none; margin-top: 12px; border-top: 1px solid #7a5732; padding-top: 10px; }
+.aq-rules-box.open { display: block; }
+.aq-rules-box p { font-size: 12.5px; line-height: 1.75; color: #e8cda2; margin: 6px 0; }
+
+.aq-sheet-title { font: 800 15px Cairo, Tahoma, sans-serif; color: #ffd88b; margin: 4px 0 8px; }
+.aq-setup-wrap { margin-bottom: 12px; }
+.aq-setup-wrap .label, .aq-setup-wrap .segment, .aq-setup-wrap .field, .aq-setup-wrap .action { max-width: 100%; }
+.aq-setup-wrap .field { width: 100% !important; }
+
+@media (max-width: 820px) {
+  body.aq-game-snakes .head-center { display: none !important; }
+  body.aq-game-snakes .layout { display: flex !important; flex-direction: column !important; gap: 8px !important; margin-top: 6px !important; }
+  body.aq-game-snakes .boardFrame { order: 1 !important; padding: 5px !important; width: 100% !important; max-width: none !important; }
+  body.aq-game-snakes .boardTitle { font-size: 13px !important; margin-bottom: 4px !important; }
+  body.aq-game-snakes .legend { display: none !important; }
+  body.aq-game-snakes .layout > .panel:last-child {
+    order: 2 !important; padding: 8px !important; display: grid !important;
+    grid-template-columns: 1fr 1.2fr !important; gap: 6px 8px !important; align-items: center !important;
+  }
+  body.aq-game-snakes .layout > .panel:last-child > h2 { display: none !important; }
+  body.aq-game-snakes #turnBar { grid-column: 1 / -1 !important; margin: 0 !important; font-size: 12px !important; padding: 4px !important; }
+  body.aq-game-snakes .bigDice { width: 54px !important; height: 54px !important; font-size: 34px !important; margin: 0 auto !important; border-width: 3px !important; box-shadow: 0 5px 0 #4b2b17 !important; }
+  body.aq-game-snakes #rollBtn { margin: 0 !important; min-height: 54px !important; font-size: 16px !important; }
+  body.aq-game-snakes #message { grid-column: 1 / -1 !important; min-height: 0 !important; font-size: 12px !important; text-align: center !important; }
+  body.aq-game-snakes #restartBtn { grid-column: 1 / -1 !important; margin: 0 !important; }
+  body.aq-game-snakes .layout > .panel:first-child { order: 3 !important; padding: 8px !important; }
+  body.aq-game-snakes .layout > .panel:first-child > h2 { display: none !important; }
+  body.aq-game-snakes .layout > .panel:first-child hr { display: none !important; }
+  body.aq-game-snakes #seats .seat { display: flex !important; width: 100% !important; margin: 4px 0 !important; padding: 6px 8px !important; }
+  body.aq-game-snakes #seats .seatText b { font-size: 13px !important; }
+  body.aq-game-snakes .toast { bottom: 84px !important; }
+}
+@media (max-width: 820px) {
+  body.aq-game-snakes .boardTitle span:last-child { display: none !important; }
+  body.aq-game-snakes .boardTitle { justify-content: center !important; }
+}
