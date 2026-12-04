@@ -16,15 +16,15 @@ let seed = 1337; const rnd = () => { seed = (seed * 16807) % 2147483647; return 
 
 /* ---------- settings ---------- */
 const SKEY = 'aq-racing';
-const S = Object.assign({ env: 'forest', veh: 'kart', car: 0, diff: 1, quality: 'auto', laps: 3, best: 0 }, JSON.parse(localStorage.getItem(SKEY) || '{}'));
+const S = Object.assign({ env: 'forest', veh: 'kart', car: 0, diff: 1, quality: 'auto', fpscap: 'auto', laps: 3, best: 0 }, JSON.parse(localStorage.getItem(SKEY) || '{}'));
 const saveS = () => localStorage.setItem(SKEY, JSON.stringify(S));
 if (Q.get('q')) S.quality = Q.get('q');
 const QLEVELS = ['low', 'med', 'high'];
 let qLevel = S.quality === 'auto' ? (matchMedia('(pointer:coarse)').matches ? 1 : 2) : Math.max(0, QLEVELS.indexOf(S.quality));
 const QSET = [
   { pr: 1, shadow: 0, grid: 110, trees: 260, aa: false },
-  { pr: 1.5, shadow: 1024, grid: 160, trees: 520, aa: true },
-  { pr: 2, shadow: 2048, grid: 200, trees: 800, aa: true },
+  { pr: 1.25, shadow: 1024, grid: 160, trees: 520, aa: true },
+  { pr: 1.75, shadow: 2048, grid: 200, trees: 800, aa: true },
 ];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -916,6 +916,7 @@ function buildMenu() {
   seg('#eSel', [['forest', 'غابة'], ['desert', 'صحراء'], ['sunset', 'غروب'], ['country', 'ريف'], ['town', 'مدينة'], ['farm', 'مزارع'], ['coast', 'ساحل'], ['night', 'دائري ليلي'], ['ringsunset', 'دائري غروب'], ['storm', 'ريف عاصف'], ['alpine', 'جبال ذهبية'], ['highland', 'مرتفعات'], ['bright', 'صحراء سريعة'], ['mountain', 'جبل']], S.env, (v) => { if (v !== S.env) setEnv(v); });
   $('#eSel').querySelectorAll('button').forEach((b, i) => { const id = ['forest','desert','sunset','country','town','farm','coast','night','ringsunset','storm','alpine','highland','bright','mountain'][i]; b.style.setProperty('--th', id === 'sunset' ? 'linear-gradient(180deg,#5a3a8a,#ff8a50 70%,#ffd08a)' : 'url(racing/env/th-' + id + '.jpg)'); b.classList.add('thb'); if (b.classList.contains('on')) setTimeout(() => b.scrollIntoView({ inline: 'center', block: 'nearest' }), 0); });
   seg('#vSel', [['kart', 'كارت كرتوني'], ['ferrari', 'سيارة واقعية'], ['concept', 'سيارة كونسبت']], S.veh, (v) => { S.veh = v; saveS(); useVeh(); showMenuCar(); sfx('click'); ensureVeh(v); });
+  seg('#fSel', [['auto', 'تلقائي'], ['30', '30 (أبرد)'], ['45', '45'], ['60', '60']], S.fpscap, (v) => { S.fpscap = v; saveS(); });
   seg('#qSel', [['auto', 'تلقائي'], ['low', 'منخفضة'], ['med', 'متوسطة'], ['high', 'عالية']], S.quality, (v) => { S.quality = v; if (v !== 'auto') qLevel = QLEVELS.indexOf(v); else qLevel = matchMedia('(pointer:coarse)').matches ? 1 : 2; applyQuality(); buildTrack(); });
   $('#best').textContent = S.best ? `أفضل زمن سباق: ${fmt(S.best)}` : '';
 }
@@ -947,8 +948,14 @@ function autoRes(ts) {
   if (fps < 50 && d > 0.4) { window.__dynRes = Math.max(0.4, d - 0.15); applyQuality(); _dcool = ts + 3000; }
   else if (fps > 58 && d < 1) { window.__dynRes = Math.min(1, d + 0.1); applyQuality(); _dcool = ts + 6000; }
 }
+let _lastR = 0, _hid = false;
+document.addEventListener('visibilitychange', () => { _hid = document.hidden; if (!_hid) { clock.getDelta(); _lastR = 0; } });
+function capMs() { const c = Q.get('cap') || S.fpscap; if (c === '30') return 1000 / 30; if (c === '45') return 1000 / 45; if (c === '60') return 0; return 0; }
 function frame(ts) {
-  requestAnimationFrame(frame); autoRes(ts || performance.now());
+  requestAnimationFrame(frame);
+  if (_hid || document.hidden) return;
+  const cm = capMs(); if (cm && ts - _lastR < cm - 2) return; _lastR = ts;
+  autoRes(ts || performance.now());
   let dt = Math.min(clock.getDelta(), 0.05); const realDt = dt; if (Q.get("fixed")) dt = 1 / 30; tAll += dt;
   advance(dt);
   if (state === 'menu') { menuAng += dt * 0.35; if (menuCar) { const c = menuCar; const r = 10.5; camera.position.set(c.x + Math.sin(menuAng + c.h) * r, c.y + 2.6 + Math.sin(menuAng * 0.7) * 0.4, c.z + Math.cos(menuAng + c.h) * r); camera.lookAt(c.x, c.y - 1.6, c.z); camera.fov = 44; camera.updateProjectionMatrix(); menuCar.root.position.y = c.y; sun.position.set(c.x, 0, c.z).addScaledVector(SUNDIR, 120); sun.target.position.set(c.x, c.y, c.z); sun.target.updateMatrixWorld(); } else { const f = trackFrame(5); camera.position.set(f.x + 20, f.y + 8, f.z - 20); camera.lookAt(f.x, f.y + 1, f.z + 60); } }
@@ -1047,7 +1054,7 @@ async function boot() {
   resize(); addEventListener('resize', resize); applyQuality(); mmInit();
   vmodels.kart = buildKarts(CAR_HEX); useVeh(); buildMenu();
   $('#loading').classList.add('off'); // menu UI is usable immediately; assets stream in behind it
-  window.__race = { camStep: (dt) => { updateCamera(dt); camera.updateMatrixWorld(); const v = new THREE.Vector3(player.x, player.y + 0.5, player.z).project(camera); return [v.x, v.y, camera.position.distanceTo(new THREE.Vector3(player.x, player.y, player.z))]; }, setCamMode: (m) => { camMode = m; }, get state() { return state; }, get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, ready: false };
+  window.__renderer = renderer; window.__race = { camStep: (dt) => { updateCamera(dt); camera.updateMatrixWorld(); const v = new THREE.Vector3(player.x, player.y + 0.5, player.z).project(camera); return [v.x, v.y, camera.position.distanceTo(new THREE.Vector3(player.x, player.y, player.z))]; }, setCamMode: (m) => { camMode = m; }, get state() { return state; }, get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, ready: false };
   busy(1, 'جاري تحميل البيئة…');
   let ok = false; for (let a = 0; a < 2 && !ok; a++) { try { applyEnv(await prepEnv(S.env)); ok = true; } catch (e) { console.error('env', e); window.__err = String(e); } }
   if (!ok) { busyErr('تعذّر تحميل البيئة'); S.env = 'forest'; try { applyEnv(await prepEnv('forest')); ok = true; } catch (e) { } }
