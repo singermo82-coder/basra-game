@@ -149,6 +149,24 @@ html,body,button{font-family:Cairo,Tajawal,Tahoma,Arial,sans-serif}
 #lock i{position:absolute;inset:24px;border:3px solid #fff;border-radius:50%}
 #lock b{position:absolute;left:50%;top:-30px;transform:translateX(-50%);font-size:14px;background:#ff3b30;color:#fff;padding:2px 10px;border-radius:10px;white-space:nowrap}
 @keyframes lk{to{transform:scale(.88)}}
+/* online lobby (prototype) */
+.onl{min-height:46px;font-size:17px;font-weight:900;background:linear-gradient(180deg,#3fa3ff,#1b5fd0);border:2px solid #bfe0ff;color:#fff;border-radius:14px}.onl small{font-size:11px;background:#0006;border-radius:8px;padding:1px 7px;margin-right:6px;font-weight:700}
+#lobby{background:rgba(8,4,20,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:7;overflow:auto}
+.lbox{position:relative;width:min(94vw,520px);margin:max(14px,env(safe-area-inset-top)) auto 20px;background:linear-gradient(180deg,rgba(50,28,90,.95),rgba(20,10,44,.97));border:1px solid var(--line);border-radius:24px;padding:18px;display:grid;gap:10px}
+.lbox h2{margin:0;text-align:center;font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:34px;color:var(--gold)}
+.lx{position:absolute;top:12px;left:12px;width:40px;min-height:40px;padding:0}
+.lname{display:flex;gap:10px;align-items:center}.lname label{font-weight:900;color:#ffd98a}.lname input,#privCode{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:900;padding:0 12px;text-align:center;-webkit-user-select:text;user-select:text}
+#slots{display:grid;gap:7px}
+.sl{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:7px 10px;border-radius:14px;background:rgba(255,255,255,.08);min-height:56px}
+.sl .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;color:#fff;background:var(--c,#666);border:2px solid #fff6}
+.sl .nm{font-weight:900;font-size:17px}.sl .tg{font-size:12px;color:#ffe7bd;font-weight:700}
+.sl.me{background:rgba(244,197,111,.28);border:1px solid var(--gold)}
+.sl.emp{opacity:.55}.sl.emp .av{background:transparent;border:2px dashed #fff6;animation:pulse 1.2s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.35}}
+.sl.new{animation:bpop .35s}
+.lcount{display:flex;justify-content:space-between;align-items:baseline}.lcount b{font-size:30px;color:var(--gold)}.lcount span{font-weight:900}
+.lbar{height:12px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden}.lbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#58d56e,#ffd45a);transition:width .4s}
+.lnote{font-size:12px;opacity:.75;text-align:center}.lmock{font-size:11px;opacity:.6;text-align:center;color:#ffb0a0}
+.lrow{display:flex;gap:8px}.lrow button{flex:1;font-weight:900}#privP{display:none;gap:8px}.lbox,.lbox *{min-width:0}#privP .lrow{flex-wrap:wrap}#privP input{flex:1 1 90px}#privP.on{display:grid}#privOut{text-align:center;font-weight:900;font-size:26px;letter-spacing:6px;color:#ffd45a;direction:ltr;min-height:30px}
 </style>
 <link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
@@ -169,6 +187,7 @@ html,body,button{font-family:Cairo,Tajawal,Tahoma,Arial,sans-serif}
     <div class="row"><label>البيئة</label><div class="seg" id="eSel"></div></div>
     <div class="row"><label>المركبة</label><div class="seg" id="vSel"></div></div>
     <button class="go" id="go">ابدأ السباق ←</button>
+    <button id="onlineBtn" class="onl">🌐 العب أونلاين <small>نموذج</small></button>
     <button id="setBtn" class="setb" aria-expanded="false">⚙ إعدادات <span>▾</span></button>
     <div id="adv">
       <div class="row"><label>اللون</label><div id="carSel"></div></div>
@@ -180,6 +199,18 @@ html,body,button{font-family:Cairo,Tajawal,Tahoma,Arial,sans-serif}
     </div>
   </div>
 </div>
+<div id="lobby" class="ov"><div class="lbox">
+  <button class="lx" id="lobX" aria-label="رجوع">✕</button>
+  <h2 id="lobTitle">غرفة عامة</h2>
+  <div class="lname"><label>اسمك</label><input id="lobName" maxlength="14" placeholder="اكتب اسمك"></div>
+  <div id="slots"></div>
+  <div class="lcount"><b id="lobCnt">١/٦</b><span id="lobMsg">بندوّر على لاعبين…</span></div>
+  <div class="lbar"><i id="lobBar"></i></div>
+  <div class="lnote">الغرفة بتبدأ لوحدها لما تكتمل ٦، أو بعد المهلة لو فيه ٢ على الأقل</div>
+  <div class="lrow"><button id="lobPriv">🔒 غرفة خاصة بكود</button><button id="lobLeave">خروج</button></div>
+  <div id="privP"><div class="lrow"><button id="privNew">أنشئ غرفة</button><input id="privCode" maxlength="6" placeholder="أو اكتب كود" dir="ltr"><button id="privJoin">ادخل</button></div><div id="privOut"></div><button id="privStart" class="go" style="display:none;min-height:48px;font-size:22px">ابدأ السباق</button></div>
+  <div class="lmock">نموذج الشاشة: اللاعبين دول تجريبيين لحد ما نفعّل الاتصال الحقيقي</div>
+</div></div>
 <div id="results" class="ov"><div class="box"><h2 id="resTitle"></h2><ul id="resList"></ul><div id="resNote"></div><button class="go" id="again" style="min-height:50px;font-size:18px">سباق جديد</button><button id="toMenu">القائمة</button></div></div>
 <div id="busy"><i></i><span id="busyMsg"></span></div>
 <div id="loading"><div><b id="loadName">نيترو كارت</b><p id="loadMsg">جاري التحميل…</p></div></div>

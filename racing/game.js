@@ -1224,3 +1224,37 @@ function lockUpdate() {
   lockEl.style.display = 'block'; lockEl.style.left = ((_lv.x + 1) / 2 * innerWidth) + 'px'; lockEl.style.top = ((1 - _lv.y) / 2 * innerHeight) + 'px'; lockEl.firstChild.textContent = tg.name || '';
 }
 window.__hitBanner = hitBanner;
+
+/* ---------- online lobby PROTOTYPE (UI + flow only; simulated players, no network yet) ---------- */
+{
+  const FAKE = ['زكي', 'حودة', 'أبو سريع', 'سمسم', 'الريس', 'نونو', 'كابتن مازن', 'شيماء', 'ياسر', 'مصطفى'];
+  const COL = ['#d63a3a', '#e8b10c', '#2c9a4a', '#7a45c8', '#2f6fd8', '#cfd4dc'];
+  const L = { on: false, players: [], t0: 0, timer: null, priv: null };
+  const ar = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const myName = () => ($('#lobName').value.trim() || 'أنت').slice(0, 14);
+  function draw(newIdx) {
+    const el = $('#slots'); el.innerHTML = '';
+    for (let i = 0; i < 6; i++) { const p = L.players[i]; const d = document.createElement('div'); d.className = 'sl' + (p ? (p.me ? ' me' : '') : ' emp') + (i === newIdx ? ' new' : ''); d.style.setProperty('--c', COL[i % 6]); d.innerHTML = p ? `<div class="av">${p.name[0]}</div><div class="nm">${p.name}</div><div class="tg">${p.me ? 'أنت' : 'جاهز ✓'}</div>` : '<div class="av">+</div><div class="nm">في انتظار لاعب…</div><div class="tg"></div>'; el.appendChild(d); }
+    $('#lobCnt').textContent = `${ar(L.players.length)}/٦`;
+  }
+  function tick() {
+    const s = (performance.now() - L.t0) / 1000, left = Math.max(0, 25 - s), n = L.players.length;
+    if (L.priv) { $('#lobMsg').textContent = n < 2 ? 'ابعت الكود لصحابك وانتظرهم' : 'اضغط «ابدأ» لما صحابك يدخلوا'; $('#lobBar').style.width = n / 6 * 100 + '%'; $('#privStart').style.display = n >= 2 ? '' : 'none'; if (n >= 6) finish(); if (Math.random() < 0.05 && n < 4) { const nm = FAKE.filter((x) => !L.players.map((p) => p.name).includes(x))[0]; L.players.push({ name: nm }); draw(L.players.length - 1); } return; }
+    if (n >= 6) { $('#lobMsg').textContent = 'اكتملت! السباق هيبدأ…'; $('#lobBar').style.width = '100%'; return finish(); }
+    if (left <= 0) { if (n >= 2) { $('#lobMsg').textContent = 'المهلة خلصت، هنبدأ باللي موجودين…'; return finish(); } L.t0 = performance.now(); }
+    $('#lobMsg').textContent = n < 2 ? 'بندوّر على لاعبين…' : `تبدأ بعد ${ar(Math.ceil(left))} ث أو لما تكتمل`; $('#lobBar').style.width = Math.max(n / 6 * 100, (1 - left / 25) * 100) + '%';
+    if (Math.random() < 0.012 * 60 / 60 * 3.2 && n < 6) { const used = L.players.map((p) => p.name); const nm = FAKE.filter((x) => !used.includes(x))[0]; if (nm) { L.players.push({ name: nm }); draw(L.players.length - 1); sfx('pick'); } }
+  }
+  function finish() { clearInterval(L.timer); L.timer = null; setTimeout(() => { if (!L.on) return; AINAMES.splice(0, 5, ...L.players.filter((p) => !p.me).map((p) => p.name).concat(['زكي', 'حودة', 'سمسم', 'الريس', 'نونو']).slice(0, 5)); close(); startGame(); }, 1200); }
+  function open(priv) {
+    L.priv = false; L.on = true; $('#lobby').classList.add('on'); $('#lobName').value = localStorage.getItem('aq-name') || ''; L.players = [{ name: myName(), me: true }]; L.t0 = performance.now();
+    $('#lobTitle').textContent = priv ? 'غرفة خاصة' : 'غرفة عامة'; $('#privP').classList.toggle('on', !!priv); draw(); clearInterval(L.timer); L.timer = setInterval(tick, 500); audioInit(); sfx('click');
+  }
+  function close() { L.priv = false; L.on = false; clearInterval(L.timer); L.timer = null; $('#lobby').classList.remove('on'); }
+  $('#onlineBtn').onclick = () => open(false); $('#lobX').onclick = $('#lobLeave').onclick = close;
+  $('#lobName').oninput = () => { localStorage.setItem('aq-name', $('#lobName').value); if (L.players[0]) { L.players[0].name = myName(); draw(); } };
+  $('#lobPriv').onclick = () => $('#privP').classList.toggle('on');
+  $('#privNew').onclick = () => { const c = Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join(''); $('#privOut').textContent = c; $('#lobMsg').textContent = 'ابعت الكود لصحابك'; L.priv = true; $('#privStart').style.display = 'none'; };
+  $('#privStart').onclick = finish;
+  $('#privJoin').onclick = () => { const c = $('#privCode').value.trim().toUpperCase(); $('#privOut').textContent = c.length === 6 ? '✓ ' + c : 'الكود ٦ حروف'; };
+}
