@@ -88,10 +88,8 @@
   window.aqCloseMenu = closeMenu;
 
   function fillMenuExtras() {
-    var hasHome = [].slice.call(grid.querySelectorAll('a[href]')).some(function (a) { return /index\.html|\.\/$|basra-game\/?$/.test(a.getAttribute('href') || ''); });
     var home = el('a', '', '<b>⌂</b><span>الرئيسية</span>');
     home.href = './index.html';
-    if (hasHome) home.style.display = 'none';
     var account = el('a', '', '<b>👤</b><span>حسابي</span>');
     account.href = './profile.html';
     var hub = el('a', '', '<b>🎁</b><span>قعدتك</span>');
@@ -104,6 +102,8 @@
       else alert('من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».');
     };
     [home, account, hub, install].forEach(function (n) { grid.appendChild(n); });
+    var homes = [].slice.call(grid.children).filter(function (a) { return a.tagName === 'A' && /index\.html/i.test(a.getAttribute('href') || ''); });
+    homes.slice(1).forEach(function (a) { a.remove(); });
   }
 
   function apply() {
