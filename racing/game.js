@@ -208,7 +208,7 @@ function buildTrack() {
     const sh = 0.86 + n2 * 0.28; cols[v * 3] = tmp.r * sh; cols[v * 3 + 1] = tmp.g * sh; cols[v * 3 + 2] = tmp.b * sh;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
-  if (ENVR) { ENVR.groundTex.repeat.set(sx / 16, sz / 16); } terrain = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: ENVR ? ENVR.groundTex : grassTex })); terrain.receiveShadow = true; terrain.frustumCulled = false; trackGroup.add(terrain);
+  if (ENVR) { ENVR.groundTex.repeat.set(sx / 16, sz / 16); } terrain = new THREE.Mesh(geo, new THREE.MeshLambertMaterial(ENVR ? { vertexColors: true, map: ENVR.groundTex, emissiveMap: ENVR.groundTex, emissive: 0x2e3224 } : { vertexColors: true, map: grassTex })); terrain.receiveShadow = true; terrain.frustumCulled = false; trackGroup.add(terrain);
   if (ENVR) { scatterScenery(q0, e, q, m4, col); } else {
   const tg = []; const trunk = new THREE.CylinderGeometry(0.35, 0.5, 3, 6); trunk.translate(0, 1.5, 0);
   const cone1 = new THREE.ConeGeometry(2.8, 5.5, 7); cone1.translate(0, 5, 0); const cone2 = new THREE.ConeGeometry(2.1, 4.5, 7); cone2.translate(0, 8, 0);
@@ -299,20 +299,21 @@ function roadsideProps(q0, col) {
   const tex = (t, rx, ry) => { const c = t.clone(); c.needsUpdate = true; c.repeat.set(rx, ry); return c; };
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), e = new THREE.Euler();
   const leafy = E !== ENVS.desert;
-  // photo-leaf broadleaf trees
-  if (leafy) {
-    const NTr = Math.round(q0.trees * 0.16); const canG = []; const cg = new THREE.PlaneGeometry(5.2, 5.2); const parts = [];
-    for (let k = 0; k < 16; k++) { const g = cg.clone(); g.rotateX((Math.random() - 0.5) * 1.6); g.rotateY(Math.random() * 6.283); g.translate((Math.random() - 0.5) * 4.2, 6.2 + (Math.random() - 0.3) * 3.4, (Math.random() - 0.5) * 4.2); parts.push(g); }
-    const merged = mergeGeos(parts);
-    const tg = new THREE.CylinderGeometry(0.22, 0.42, 6.6, 7); tg.translate(0, 3.3, 0); withUV(tg, 2, 3);
+  // photo cut-out trees: crowns cut from CC0 Poly Haven 360 photo, bark-photo trunk
+  {
+    const forest = E === ENVS.forest, desert = E === ENVS.desert;
+    const NTr = Math.round(q0.trees * (desert ? 0.12 : 0.1 + 0.11 * E.dens) * (E.bld ? 0.6 : 1)); const plane = (w, h, ry, y) => { const g = new THREE.PlaneGeometry(w, h); g.rotateY(ry); g.translate(0, y, 0); return g; };
+    const mkCrown = (ar, w, y) => mergeGeos([plane(w, w * ar, 0, y), plane(w, w * ar, 1.05, y), plane(w, w * ar, 2.1, y)]);
+    const crownMats = [T.crown1, T.crown2].map((t) => new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.4, side: THREE.DoubleSide }));
+    const trunkH = forest ? 9 : 5; const tg = new THREE.CylinderGeometry(0.3, 0.55, trunkH, 7); tg.translate(0, trunkH / 2, 0); withUV(tg, 2, 3);
     const tm = new THREE.InstancedMesh(tg, new THREE.MeshLambertMaterial({ map: T.bark }), NTr);
-    const cm = new THREE.InstancedMesh(merged, new THREE.MeshLambertMaterial({ map: T.canopy, alphaTest: 0.45, side: THREE.DoubleSide, color: 0xffffff }), NTr); let n = 0;
+    const cms = [new THREE.InstancedMesh(mkCrown(0.61, 7.5, trunkH + 1.2), crownMats[0], NTr), new THREE.InstancedMesh(mkCrown(0.93, 6, trunkH + 1.8), crownMats[1], NTr)]; const cn = [0, 0]; let n = 0;
     for (let t = 0; t < NTr * 6 && n < NTr; t++) {
-      const i = (rnd() * NN) | 0, side = rnd() < 0.5 ? -1 : 1, lat = 14 + rnd() * 30; const p = place(lat, side, i); const [ni, d] = nearest(p.x, p.z, -1); if (d < 13.5) continue;
-      const sc = 0.9 + rnd() * 0.8; v.set(p.x, groundH(p.x, p.z, ni, d) - 0.1, p.z); q.setFromEuler(e.set(0, rnd() * 6.28, 0)); s.set(sc, sc * (0.9 + rnd() * 0.3), sc); m4.compose(v, q, s); tm.setMatrixAt(n, m4); cm.setMatrixAt(n, m4);
-      const sh = 0.8 + rnd() * 0.4; cm.setColorAt(n, col.setRGB(sh * (E === ENVS.sunset ? 1.25 : 0.95), sh, sh * 0.8)); n++;
+      const i = (rnd() * NN) | 0, side = rnd() < 0.5 ? -1 : 1, lat = 17 + Math.pow(rnd(), 1.5) * 90; const p = place(lat, side, i); const [ni, d] = nearest(p.x, p.z, -1); if (d < 13.5) continue;
+      const sc = (forest ? 1.1 : 0.9) + rnd() * 0.8; v.set(p.x, groundH(p.x, p.z, ni, d) - 0.1, p.z); q.setFromEuler(e.set(0, rnd() * 6.28, 0)); s.set(sc * (rnd() < 0.5 ? 1 : -1) * 1, sc * (0.9 + rnd() * 0.3), sc); m4.compose(v, q, s); tm.setMatrixAt(n++, m4);
+      const k = rnd() < 0.55 ? 0 : 1; cms[k].setMatrixAt(cn[k], m4); const sh = 0.78 + rnd() * 0.3; cms[k].setColorAt(cn[k]++, col.setRGB(sh * (desert ? 1.3 : forest ? 0.62 : 1), sh * (desert ? 1.1 : 1), sh * (desert ? 0.7 : forest ? 0.85 : 0.95))); 
     }
-    tm.count = cm.count = n; cm.frustumCulled = tm.frustumCulled = false; add(tm, true); add(cm, false);
+    tm.count = n; cms[0].count = cn[0]; cms[1].count = cn[1]; tm.frustumCulled = false; cms.forEach((c) => { c.frustumCulled = false; add(c, false); }); add(tm, true);
   }
   // buildings
   const kinds = E === ENVS.desert ? [['plaster', 'metal'], ['brick', 'concrete'], ['plaster', 'roof']] : E === ENVS.sunset ? [['brick', 'roof'], ['plaster', 'roof'], ['concrete', 'metal']] : [['wood', 'roof'], ['wood', 'metal'], ['brick', 'roof']];
@@ -320,11 +321,11 @@ function roadsideProps(q0, col) {
   for (let t = 0; t < NB * 8 && nb < NB; t++) {
     const i = (rnd() * NN) | 0, side = rnd() < 0.5 ? -1 : 1, lat = 34 + rnd() * 50; const p = place(lat, side, i); const [ni, d] = nearest(p.x, p.z, -1); if (d < 30) continue;
     const kd = kinds[(rnd() * kinds.length) | 0], w = 7 + rnd() * 7, dp = 6 + rnd() * 6, h = 3.2 + rnd() * 3.5, y = groundH(p.x, p.z, ni, d);
-    const wallG = withUV(new THREE.BoxGeometry(w, h, dp), w / 4, h / 4); const wall = new THREE.Mesh(wallG, new THREE.MeshLambertMaterial({ map: T[kd[0]], color: kd[0] === 'wood' ? 0xb8a090 : 0xffffff }));
+    const wallG = withUV(new THREE.BoxGeometry(w, h, dp), w / 4, h / 4); const wall = new THREE.Mesh(wallG, new THREE.MeshLambertMaterial({ map: T[kd[0]], emissiveMap: T[kd[0]], emissive: 0x6a6660, color: 0xffffff }));
     const ry = Math.atan2(tx[i], tz[i]) + (rnd() < 0.5 ? 0 : Math.PI / 2) * 0 + (rnd() - 0.5) * 0.3;
     wall.position.set(p.x, y + h / 2 - 0.2, p.z); wall.rotation.y = ry; add(wall, true);
     let roof; if (kd[1] === 'metal' || kd[1] === 'concrete') { roof = new THREE.Mesh(withUV(new THREE.BoxGeometry(w + 0.5, 0.35, dp + 0.5), 2, 2), new THREE.MeshLambertMaterial({ map: T[kd[1]] })); roof.position.set(p.x, y + h - 0.2 + 0.18, p.z); }
-    else { const rg = new THREE.ConeGeometry(Math.max(w, dp) * 0.78, h * 0.55, 4); withUV(rg, 3, 2); roof = new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ map: T.roof })); roof.position.set(p.x, y + h - 0.2 + h * 0.27, p.z); roof.scale.set(w / Math.max(w, dp), 1, dp / Math.max(w, dp)); roof.rotation.y = Math.PI / 4; }
+    else { const rg = new THREE.ConeGeometry(Math.max(w, dp) * 0.78, h * 0.55, 4); withUV(rg, 3, 2); roof = new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ map: T.roof, emissiveMap: T.roof, emissive: 0x555555 })); roof.position.set(p.x, y + h - 0.2 + h * 0.27, p.z); roof.scale.set(w / Math.max(w, dp), 1, dp / Math.max(w, dp)); roof.rotation.y = Math.PI / 4; }
     roof.rotation.y += ry; add(roof, true); nb++;
   }
   // fences and concrete walls in runs
@@ -465,23 +466,23 @@ function buildKarts(hexes) {
 const ENVS = {
   forest: { label: 'غابة', bg: 'bg-forest.jpg', sky: 'sky-forest.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xcfe6b0, near: 0xb8a67a, alt: 0x8aa860, far: 0x7c8470, exp: 0.9, sunI: 3.0, sunC: 0xfff2dc, hemiS: 0xcfe2ff, hemiG: 0x56603a, hemiI: 0.7, fogK: 1.0, fogN: 130, fogF: 1000, dens: 3.0, amp: 1,
     leaf: [0x3c6b2a, 0x4a7a30, 0x2f5a28], leafDark: [0x24472a, 0x2c5430], bark: 0x4a3626,
-    trees: [['tree_pineTallA_detailed', 12, 20, 3], ['tree_pineTallB_detailed', 12, 20, 3], ['tree_pineTallC_detailed', 12, 20, 3], ['tree_pineTallD_detailed', 12, 20, 3], ['tree_pineRoundA', 9, 15, 2], ['tree_pineSmallA', 6, 10, 2], ['tree_oak', 8, 13, 2], ['tree_detailed', 9, 15, 2], ['tree_default', 7, 11, 1]],
+    trees: [],
     rocks: [['rock_largeA', 1.5, 4], ['rock_largeC', 1.5, 4], ['stone_largeB', 1.2, 3], ['log', 1.5, 3]] },
   desert: { label: 'صحراء', bg: 'bg-desert.jpg', sky: 'sky-desert.hdr', ground: 'sand.jpg', shoulder: 'sand.jpg', tint: 0xf0d8b0, near: 0xd2bc90, alt: 0xe8b078, far: 0xc4906a, exp: 1.0, sunI: 3.4, sunC: 0xfff0d0, hemiS: 0xd8e6ff, hemiG: 0xb08a58, hemiI: 0.75, fogK: 1.0, fogN: 160, fogF: 1250, dens: 1.3, amp: 0.55,
     leaf: [0x6a8a4a, 0x587a3e], leafDark: [0x4a6a38], bark: 0x7a5c3a,
-    trees: [['cactus_tall', 5, 9, 4], ['cactus_short', 2.5, 4.5, 4], ['tree_palmTall', 9, 14, 1], ['tree_palmDetailedShort', 6, 9, 1]],
+    trees: [],
     rocks: [['rock_largeA', 2, 6], ['rock_largeB', 2, 6], ['rock_largeC', 2, 6], ['rock_tallA', 3, 7], ['stone_largeB', 1.5, 3.5]] },
   country: { label: 'ريف', bg: 'bg-country.jpg', sky: 'sky-country.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xd8f0b8, near: 0xb8b090, alt: 0x9ab860, far: 0x8a9a70, exp: 0.95, sunI: 3.0, sunC: 0xfff4e0, hemiS: 0xcfe2ff, hemiG: 0x6a7a40, hemiI: 0.8, fogK: 1.0, fogN: 160, fogF: 1100, dens: 0.8, amp: 0.7,
     leaf: [0x4a7a30, 0x5a8a38], leafDark: [0x2f5a28], bark: 0x4a3626,
-    trees: [['tree_oak', 8, 13, 3], ['tree_detailed', 9, 15, 2], ['tree_default', 7, 11, 2]],
+    trees: [],
     rocks: [['rock_largeA', 1.2, 3], ['stone_largeB', 1.2, 2.5]] },
   town: { label: 'مدينة', bg: 'bg-town.jpg', sky: 'sky-town.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xc8dcb0, near: 0xa8a894, alt: 0x9ab070, far: 0x8a9488, exp: 0.95, sunI: 3.0, sunC: 0xfff4e8, hemiS: 0xcfe2ff, hemiG: 0x707a58, hemiI: 0.8, fogK: 1.0, fogN: 160, fogF: 1100, dens: 0.35, amp: 0.4, bld: 3,
     leaf: [0x4a7a30, 0x5a8a38], leafDark: [0x2f5a28], bark: 0x4a3626,
-    trees: [['tree_oak', 7, 11, 2], ['tree_default', 6, 9, 2]],
+    trees: [],
     rocks: [['stone_largeB', 1, 2]] },
   sunset: { label: 'غروب', sky: 'sky-sunset.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xd8c690, near: 0xc09a68, alt: 0x9a8a48, far: 0x7a6a58, exp: 1.0, sunI: 2.9, sunC: 0xffc690, hemiS: 0xbcd2ff, hemiG: 0x8a6a40, hemiI: 0.75, fogK: 1.0, fogN: 140, fogF: 1150, dens: 2.2, amp: 1,
     leaf: [0x4a6a2a, 0x7a8a2a, 0xa86a22], leafDark: [0x2f4a28], bark: 0x4a3626,
-    trees: [['tree_pineTallA_detailed', 12, 20, 3], ['tree_pineTallC_detailed', 12, 20, 3], ['tree_pineRoundA', 9, 15, 2], ['tree_detailed_fall', 9, 15, 2], ['tree_oak_fall', 8, 13, 2], ['tree_thin_fall', 8, 12, 1]],
+    trees: [],
     rocks: [['rock_largeA', 1.5, 4], ['rock_largeC', 1.5, 4], ['stone_largeB', 1.2, 3]] },
 };
 let ENV = ENVS[S.env] || ENVS.forest, ENVR = null; const ENVCACHE = {};
@@ -527,7 +528,7 @@ async function prepEnv(name) {
   g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.35})`; g.fillRect(Math.random() * 256, Math.random() * 1024, Math.random() * 3, Math.random() * 14); }
   R.roadTex = mk(c); R.roadTex.anisotropy = MAXANI;
   R.asph = mk(asph); R.asphN = mk(aN); R.asphR = mk(aR); for (const t of [R.asph, R.asphN, R.asphR]) t.repeat.set(8, 1); R.asphN.colorSpace = THREE.NoColorSpace; R.asphR.colorSpace = THREE.NoColorSpace; R.decal = makeRoadDecal();
-  { const names = ['bark', 'brick', 'plaster', 'concrete', 'wood', 'metal', 'roof']; const imgs = await Promise.all([...names.map((n) => loadImg(`./racing/rs/${n}.jpg`)), loadImg('./racing/rs/leaf.png')]); R.rs = {}; names.forEach((n, k) => { R.rs[n] = mk(imgs[k]); }); R.rs.canopy = makeCanopyTex(imgs[names.length]); R.rs.signs = [0, 1, 2].map(makeSignTex); }
+  { const names = ['crown1', 'crown2', 'bark', 'brick', 'plaster', 'concrete', 'wood', 'metal', 'roof']; const imgs = await Promise.all([...names.map((n) => loadImg(`./racing/rs/${n}.${n.startsWith('crown') ? 'png' : 'jpg'}`)), loadImg('./racing/rs/leaf.png')]); R.rs = {}; names.forEach((n, k) => { R.rs[n] = mk(imgs[k]); }); R.rs.canopy = makeCanopyTex(imgs[names.length]); R.rs.signs = [0, 1, 2].map(makeSignTex); }
   hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.colorSpace = THREE.LinearSRGBColorSpace; const an = analyzeHDR(hdr); R.sunDir = an.dir; R.fog = an.fog; R.sky = hdr; if (E0.bg) { const bi = await loadImg(`./racing/env/${E0.bg}`); const bt = new THREE.Texture(bi); bt.mapping = THREE.EquirectangularReflectionMapping; bt.colorSpace = THREE.SRGBColorSpace; bt.needsUpdate = true; R.sky = bt; }
   const pm = new THREE.PMREMGenerator(renderer); R.envTex = pm.fromEquirectangular(hdr).texture; pm.dispose();
   const ms = [...E0.trees.map((t) => t[0]), ...E0.rocks.map((t) => t[0])]; R.models = {}; await Promise.all(ms.map(async (m) => { try { R.models[m] = await loadNat(m); } catch (e) { console.warn('model', m, e); } }));

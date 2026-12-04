@@ -8,3 +8,4 @@ Assets and libraries
 - Road: asphalt_02 diffuse/normal/roughness (Poly Haven, CC0, 1k) tiled; lane paint, cracks, tyre marks, patches and dust are drawn in code over it.
 - Roadside textures (ambientCG, CC0, resized to 512): Bark014, Bricks097, Plaster001, Concrete034, Planks037A, CorrugatedSteel005, RoofingTiles014A, Leaf001 (colour+opacity, used for photo-leaf canopy cards). Signs are drawn in code.
 - Backgrounds: Poly Haven CC0 HDRIs sunset_forest, goegap_road, sunny_country_road, german_town_street (4k tone-mapped to JPG for the visible background; 1k HDR for lighting/reflections).
+- Tree crowns: photo cut-outs made from Poly Haven sunny_country_road (CC0), bark trunk from ambientCG Bark014.
