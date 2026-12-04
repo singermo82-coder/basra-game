@@ -173,7 +173,7 @@ function buildTrack() {
   const rep = Math.round(LEN / 64);
   roadTex.repeat.set(1, 1);
   if (ENVR) {
-    const am = new THREE.MeshStandardMaterial({ map: ENVR.asph, normalMap: ENVR.asphN, roughnessMap: ENVR.asphR, roughness: 1, metalness: 0, color: 0xffffff, envMapIntensity: 0.5 }); am.normalScale.set(1.1, 1.1);
+    const am = new THREE.MeshStandardMaterial({ map: ENVR.asph, normalMap: ENVR.asphN, roughnessMap: ENVR.asphR, roughness: 1, metalness: 0, color: 0xffffff, envMapIntensity: 0.5 }); am.normalScale.set(1.1, 1.1); if (ENV.wet) { am.roughness = 0.42; am.envMapIntensity = 1.5; }
     trackGroup.add(ribbon(-ROAD, ROAD, 0.05, Math.round(LEN / 2), am, true));
     const dm = new THREE.MeshStandardMaterial({ map: ENVR.decal, transparent: true, depthWrite: false, roughness: 0.85, metalness: 0, envMapIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     trackGroup.add(ribbon(-ROAD, ROAD, 0.062, rep, dm, true));
@@ -579,15 +579,15 @@ const ENVS = {
   coast: { label: 'ساحل', bg: 'bg-coast.jpg', sky: 'sky-coast.hdr', ground: 'sand.jpg', shoulder: 'sand.jpg', tint: 0xf2e4c8, near: 0xe0d0a8, alt: 0xd8c090, far: 0xb8a888, exp: 1.0, sunI: 2.4, sunC: 0xffc890, hemiS: 0xd0dcff, hemiG: 0xa89070, hemiI: 0.85, fogK: 1.0, fogN: 160, fogF: 1100, dens: 0.12, amp: 0.25, sea: 1, seaC: 0x2d6f8a,
     leaf: [0x6a8a4a], leafDark: [0x4a6a38], bark: 0x5a4636, trees: [],
     rocks: [['rock_largeA', 1.5, 4], ['rock_largeC', 1.5, 4], ['stone_largeB', 1.2, 3]] },
-  night: { label: 'دائري ليلي', bg: 'bg-night.jpg', sky: 'sky-night.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0x5a6a58, near: 0x4a4a48, alt: 0x4a5a48, far: 0x30363c, exp: 1.0, sunI: 0.9, sunC: 0x8fa8ff, hemiS: 0x4a60a0, hemiG: 0x20242c, hemiI: 0.9, fogK: 1.0, fogN: 120, fogF: 1100, dens: 0.15, amp: 0.25, bld: 3, night: 1,
+  night: { wet: 1, label: 'دائري ليلي', bg: 'bg-night.jpg', sky: 'sky-night.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0x5a6a58, near: 0x4a4a48, alt: 0x4a5a48, far: 0x30363c, exp: 1.0, sunI: 0.9, sunC: 0x8fa8ff, hemiS: 0x4a60a0, hemiG: 0x20242c, hemiI: 0.9, fogK: 1.0, fogN: 120, fogF: 1100, dens: 0.15, amp: 0.25, bld: 3, night: 1,
     leaf: [0x2a4a28], leafDark: [0x1a3a20], bark: 0x3a2a20, trees: [],
     rocks: [['stone_largeB', 1, 2]] },
   mountain: { label: 'جبل', bg: 'bg-mountain.jpg', sky: 'sky-mountain.hdr', ground: 'sand.jpg', shoulder: 'gravel.jpg', tint: 0xd8c8a0, near: 0xb8a888, alt: 0xa89870, far: 0x9a8a70, exp: 0.95, sunI: 2.8, sunC: 0xffd8b0, hemiS: 0xcfe0ff, hemiG: 0x8a7a58, hemiI: 0.8, fogK: 1.0, fogN: 150, fogF: 1000, dens: 0.8, amp: 1.7,
     leaf: [0x6a8a4a], leafDark: [0x4a6a38], bark: 0x7a5c3a, trees: [],
     rocks: [['rock_largeA', 2, 6], ['rock_largeB', 2, 6], ['rock_largeC', 2, 6], ['rock_tallA', 3, 7], ['stone_largeB', 1.5, 3.5]] },
-  ringsunset: { label: 'دائري غروب', bg: 'bg-ringsunset.jpg', sky: 'sky-ringsunset.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xb89a80, near: 0x9a8a78, alt: 0x8a7a68, far: 0x7a6a64, exp: 1.0, sunI: 2.6, sunC: 0xffa860, hemiS: 0xffc8a0, hemiG: 0x6a5048, hemiI: 0.9, fogK: 1.0, fogN: 140, fogF: 1100, dens: 0.15, amp: 0.25, bld: 3, ring: 1,
+  ringsunset: { wet: 1, label: 'دائري غروب', bg: 'bg-ringsunset.jpg', sky: 'sky-ringsunset.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xb89a80, near: 0x9a8a78, alt: 0x8a7a68, far: 0x7a6a64, exp: 1.0, sunI: 2.6, sunC: 0xffa860, hemiS: 0xffc8a0, hemiG: 0x6a5048, hemiI: 0.9, fogK: 1.0, fogN: 140, fogF: 1100, dens: 0.15, amp: 0.25, bld: 3, ring: 1,
     leaf: [0x6a7a40], leafDark: [0x4a5a30], bark: 0x4a3626, trees: [], rocks: [['stone_largeB', 1, 2]] },
-  storm: { label: 'ريف عاصف', bg: 'bg-storm.jpg', sky: 'sky-storm.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xb8d0a0, near: 0xa8a890, alt: 0x88a860, far: 0x7a8a70, exp: 0.85, sunI: 1.6, sunC: 0xffe8c8, hemiS: 0xb8c8e8, hemiG: 0x5a6a40, hemiI: 0.8, fogK: 1.0, fogN: 140, fogF: 1000, dens: 0.8, amp: 0.9, guard: 1,
+  storm: { wet: 1, label: 'ريف عاصف', bg: 'bg-storm.jpg', sky: 'sky-storm.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xb8d0a0, near: 0xa8a890, alt: 0x88a860, far: 0x7a8a70, exp: 0.85, sunI: 1.6, sunC: 0xffe8c8, hemiS: 0xb8c8e8, hemiG: 0x5a6a40, hemiI: 0.8, fogK: 1.0, fogN: 140, fogF: 1000, dens: 0.8, amp: 0.9, guard: 1,
     leaf: [0x3f6a2c, 0x4a7a30], leafDark: [0x2a4a24], bark: 0x4a3626, trees: [], rocks: [['rock_largeA', 1.2, 3], ['stone_largeB', 1.2, 2.5]] },
   alpine: { label: 'جبال ذهبية', bg: 'bg-alpine.jpg', sky: 'sky-alpine.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xe0d0a0, near: 0xc0b090, alt: 0xa8a060, far: 0x9a8a68, exp: 0.95, sunI: 3.4, sunC: 0xffc078, hemiS: 0xc8d8ff, hemiG: 0x8a7a48, hemiI: 0.75, fogK: 1.0, fogN: 160, fogF: 1100, dens: 0.9, amp: 1.2,
     leaf: [0x3a6a30], leafDark: [0x254a26], bark: 0x4a3626, trees: [], rocks: [['rock_largeA', 2, 5], ['rock_largeB', 2, 5], ['rock_tallA', 3, 6]] },
@@ -669,7 +669,7 @@ class Car {
   constructor(model, human, name) {
     this.human = human; this.name = name; this.root = new THREE.Group(); this.tilt = new THREE.Group(); this.root.add(this.tilt);
     this.m = model.clone(true); const ud = model.userData || {}; this.m.scale.setScalar(ud.sc || CARSCALE); this.ud = ud; this.tilt.add(this.m); this.wh = {};
-    this.m.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = false; } if (c.name && c.name.startsWith('wheel')) { c.rotation.order = 'YXZ'; this.wh[c.name] = c; } });
+    this.m.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } if (c.name && c.name.startsWith('wheel')) { c.rotation.order = 'YXZ'; this.wh[c.name] = c; } });
     const bl = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.2), new THREE.MeshBasicMaterial({ map: glowTex('rgba(0,0,0,.85)', 'rgba(0,0,0,.55)'), transparent: true, depthWrite: false })); bl.rotation.x = -Math.PI / 2; bl.position.y = 0.06; this.blob = bl; this.root.add(bl);
     this.tail = []; const tl = ud.tail || [0, 0.85, -1.55]; for (const sx of [-(ud.tailX || 0.62), ud.tailX || 0.62]) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,60,40,1)', 'rgba(255,30,20,.5)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); s.position.set(sx, tl[1], tl[2]); s.scale.setScalar(0.9); this.tilt.add(s); this.tail.push(s); }
     this.blink = []; for (const sx of [-(ud.tailX || 0.62) - 0.3, (ud.tailX || 0.62) + 0.3]) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,170,30,1)', 'rgba(255,120,0,.55)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); s.position.set(sx, tl[1] + 0.02, tl[2]); s.scale.setScalar(0.7); s.material.opacity = 0; this.tilt.add(s); this.blink.push(s); }
@@ -758,7 +758,7 @@ function stepCar(c, dt, inp, race) {
 function hit(c, vn, nx, nz) {
   const k = clamp(vn / 22, 0.2, 1);
   for (let j = 0; j < 14; j++) glow.emit(c.x + nx * 1, c.y + 0.7, c.z + nz * 1, (Math.random() - 0.5) * 14 - nx * 6, Math.random() * 7, (Math.random() - 0.5) * 14 - nz * 6, 0.45 + Math.random() * 0.3, 0.55, 0.15, 1, 0.7, 0.25, 1, 0.94);
-  if (c.human) { fx.shake = Math.max(fx.shake, k); sfx('hit', k); }
+  if (c.human) { fx.shake = Math.max(fx.shake, k); sfx('hit', k); if (k > 0.55) cm('crash'); }
 }
 function carCollide(a, b) {
   const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), R = 2.5; if (d >= R || d < 1e-4) return;
@@ -797,7 +797,7 @@ function setupRace() {
 }
 function lapDone(c) {
   if (c.lap >= laps + 0) { /* lap counter counts completed laps; */ }
-  if (c.lap >= laps && !c.finished) { c.finished = true; c.fin = raceT; finishOrder.push(c); if (c.human) { c.finishedAuto = true; setTimeout(showResults, 1400); sfx('fin'); } }
+  if (c.lap >= laps && !c.finished) { c.finished = true; c.fin = raceT; finishOrder.push(c); if (c.human) { c.finishedAuto = true; setTimeout(showResults, 1400); sfx('fin'); setTimeout(() => sfx('cheer'), 300); const fr = rankOf(c); cm(fr === 1 ? 'win' : fr <= 3 ? 'podium' : 'lose', 1); } }
   else if (c.human) { const lt = raceT - lapStart; lapStart = raceT; sfx('lap'); flashMsg(`اللفة ${c.lap}/${laps} · ${fmt(lt)}`); if (!c.best || lt < c.best) c.best = lt; }
 }
 const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`; };
@@ -835,6 +835,10 @@ function sfx(k, a) {
   else if (k === 'lap') { beep(880, 0.12, 0.25, 'triangle'); setTimeout(() => beep(1320, 0.25, 0.25, 'triangle'), 110); }
   else if (k === 'fin') { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.3, 0.28, 'triangle'), i * 120)); }
   else if (k === 'click') beep(520, 0.07, 0.2, 'triangle');
+  else if (k === 'cheer') { for (let i = 0; i < 5; i++) setTimeout(() => noiseBurst(0.9, 0.16, 700 + i * 150, 2200 + i * 200), i * 160); }
+  else if (k === 'pass') { noiseBurst(0.35, 0.22, 400, 2500); }
+  else if (k === 'horn') { beep(392, 0.35, 0.18, 'sawtooth'); beep(494, 0.35, 0.14, 'sawtooth'); }
+  else if (k === 'pop') beep(900, 0.09, 0.18, 'sine', 1500);
 }
 function audioUpdate() {
   if (!AC || !soundOn) return; const p = player; const t = AC.currentTime; const run = state === 'race' || state === 'cd' || state === 'finished';
@@ -975,11 +979,11 @@ function simulate(dt) {
     if (run && c.speed > 16 && c.slip > 4.5) for (const sx of [-0.85, 0.85]) { const wx = c.x - ex * 1.2 + ez * sx, wz = c.z - ez * 1.2 - ex * sx; if (Math.random() < 0.8) smoke.emit(wx, c.y + 0.25, wz, (Math.random() - 0.5) * 2, 0.8 + Math.random(), (Math.random() - 0.5) * 2, 0.9 + Math.random() * 0.5, 1.2, 4.2, 0.85, 0.85, 0.85, 0.45, 0.96); }
     if (run && c.speed > 12 && Math.abs(c.lat) > CURB + 0.4) { if (Math.random() < 0.9) smoke.emit(c.x - ex * 1.3, c.y + 0.3, c.z - ez * 1.3, (Math.random() - 0.5) * 3, 1.2, (Math.random() - 0.5) * 3, 1.0, 1.4, 5, 0.72, 0.6, 0.42, 0.5, 0.96); }
     else if (run && c.speed > 40 && Math.random() < 0.18) smoke.emit(c.x - ex * 1.6, c.y + 0.2, c.z - ez * 1.6, 0, 0.3, 0, 0.7, 0.8, 2.6, 0.7, 0.7, 0.7, 0.14, 0.96);
-    if (c.human && c.boost && !c._bs) { sfx('nitro'); fx.flash = 0.35; } c._bs = c.boost;
+    if (c.human && c.boost && !c._bs) { sfx('nitro'); fx.flash = 0.35; cm('nitro'); } c._bs = c.boost;
   }
   if (player && state !== 'menu') {
     const sp = player.speed; hud.spd.textContent = Math.round(sp * 3.9); hud.nit.style.width = player.nitro + '%'; hud.nit.classList.toggle('hot', player.boost);
-    hud.pos.textContent = `${rankOf(player)}/${cars.length}`; hud.lap.textContent = `${clamp(player.lap + 1, 1, laps)}/${laps}`; hud.tm.textContent = fmt(raceT); mmDraw();
+    { const rk = rankOf(player); cmRank(rk, cars.length); } hud.pos.textContent = `${rankOf(player)}/${cars.length}`; hud.lap.textContent = `${clamp(player.lap + 1, 1, laps)}/${laps}`; hud.tm.textContent = fmt(raceT); mmDraw();
   }
 }
 function updateCamera(dt) {
@@ -1025,3 +1029,43 @@ boot().catch((e) => { console.error(e); window.__err = String(e); });
   const noff = () => { touch.n = false; nb.classList.remove('down'); };
   nb.addEventListener('pointerdown', non); nb.addEventListener('pointerup', noff); nb.addEventListener('pointercancel', noff); nb.addEventListener('lostpointercapture', noff); nb.addEventListener('contextmenu', (e) => e.preventDefault());
 }
+
+
+/* ---------- commentary: original Egyptian-dialect lines, text bubbles, emoji, optional speech ---------- */
+const CM = {
+  go: [['يلا بينا، ربنا يستر على الأسفلت! 🚦', '🚦'], ['ابدأ يا زعيم، والكاوتش على ضمانتك 😎', '😎'], ['شد حيلك، النهاردة يوم الفصل! 🔥', '🔥']],
+  pass: [['عدّيته زي ما يكون واقف! 😏', '😏'], ['سلّم لي على الدخان يا بطل 💨', '💨'], ['الله عليك! ده سواق بجد 👏', '👏'], ['فاتك القطر يا كابتن 🚆', '🚆'], ['ده بيسوق ولا بيتمشى؟ 😂', '😂']],
+  passed: [['حصل خير، لسه الطريق طويل 😅', '😅'], ['اللي عدّاك ده مستعجل على الغدا 🍽️', '🍽️'], ['ولا يهمك، هترجع له بالنيترو 😤', '😤'], ['معلش، العربية كانت بتسخن بس 🙃', '🙃']],
+  crash: [['يا ساتر! الحيطة ما عملتلكش حاجة 😱', '😱'], ['دي حيطة مش مرتبة يا أستاذ! 🧱', '🧱'], ['استر يا رب، الدهان ده على الأقساط 💸', '💸'], ['فرامل يا باشا، فرامل! 🛑', '🛑'], ['البوكس بتاعك اتبوس الحيطة 😬', '😬']],
+  nitro: [['ثبّت يا كابتن، إحنا طايرين! 🚀', '🚀'], ['النيترو شغّال، سيبوا لي الطريق! ⚡', '⚡'], ['شدّ الحزام، الجو هيبقى حر! 🌶️', '🌶️']],
+  last: [['إنت لسه صاحي ولا إيه؟ 😴', '😴'], ['السلحفاة بتسلّم عليك 🐢', '🐢'], ['ركّز يا بطل، لسه فيه ناس قدامك! 🤨', '🤨'], ['الأخير بيشوف المنظر أحسن ناس 🌄', '🌄']],
+  win: [['مبروك يا بطل! الأول بجد 🏆', '🏆'], ['ده اللي اسمه سواق! ارفع الكاس 🥇', '🥇'], ['الجمهور واقف ليك! 🎉', '🎉']],
+  podium: [['بطل برضه! على البوديوم 🥈', '🥈'], ['ما كانش وحش خالص، بكره الأول 👌', '👌']],
+  lose: [['المرة الجاية بإذن الله 💪', '💪'], ['مش مهم الترتيب، المهم الشياكة 😎', '😎'], ['الأخلاق أهم من الكاس يا صاحبي 😂', '😂']],
+  lap: [['لفة جديدة، نفَس جديد 🔁', '🔁']]
+};
+let cmOn = localStorage.getItem('aq-cm') !== 'off', cmVoice = localStorage.getItem('aq-voice') === 'on', cmLast = -9, cmKind = {}, cmBest = 99, cmLastTimer = 0, cmPrevRank = 0, cmEl = null;
+const nowS = () => performance.now() / 1000;
+function speak(t) {
+  try { const ss = window.speechSynthesis; if (!ss) return; ss.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\uFE0F]/gu, '')); const vs = ss.getVoices(); const v = vs.find((x) => /ar[-_]EG/i.test(x.lang)) || vs.find((x) => /^ar/i.test(x.lang)); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'ar-EG'; u.rate = 1.05; ss.speak(u); } catch (e) { }
+}
+function cm(kind, force) {
+  if (!cmOn) return; const t = nowS(); if (!force && (t - cmLast < 4 || t - (cmKind[kind] || -99) < 9)) return;
+  const pool = CM[kind]; if (!pool) return; const [txt, em] = pool[Math.floor(Math.random() * pool.length)]; cmLast = t; cmKind[kind] = t;
+  if (!cmEl) { cmEl = document.createElement('div'); cmEl.id = 'cmt'; document.body.appendChild(cmEl); }
+  cmEl.innerHTML = ''; const b = document.createElement('div'); b.className = 'bub'; b.textContent = txt; cmEl.appendChild(b); cmEl.classList.remove('on'); void cmEl.offsetWidth; cmEl.classList.add('on');
+  clearTimeout(cm._t); cm._t = setTimeout(() => cmEl.classList.remove("on"), window.__cmHold || 3200);
+  for (let i = 0; i < 4; i++) { const e = document.createElement('i'); e.className = 'emo'; e.textContent = em; e.style.left = (30 + Math.random() * 40) + '%'; e.style.animationDelay = (i * 0.12) + 's'; document.body.appendChild(e); setTimeout(() => e.remove(), 2200 + i * 120); }
+  sfx(kind === 'pass' ? 'pass' : kind === 'crash' ? 'horn' : 'pop'); if (cmVoice) speak(txt);
+}
+function cmRank(rk, n) {
+  if (state !== 'race') { cmPrevRank = rk; cmLastTimer = 0; return; }
+  if (cmPrevRank && rk < cmPrevRank) cm('pass'); else if (cmPrevRank && rk > cmPrevRank) cm('passed');
+  cmPrevRank = rk; if (rk === n) { cmLastTimer += 1 / 60; if (cmLastTimer > 8) { cm('last'); cmLastTimer = 0; } } else cmLastTimer = 0;
+}
+(function () { const ic = document.querySelector('.icons'); if (!ic) return;
+  const mk = (id, lab, get, set) => { const b = document.createElement('button'); b.id = id; b.textContent = lab(get()); b.onclick = () => { set(!get()); b.textContent = lab(get()); }; ic.appendChild(b); };
+  mk('bCm', (v) => (v ? '💬' : '🚫'), () => cmOn, (v) => { cmOn = v; localStorage.setItem('aq-cm', v ? 'on' : 'off'); if (v) cm('go', 1); });
+  mk('bVc', (v) => (v ? '🗣️' : '🤐'), () => cmVoice, (v) => { cmVoice = v; localStorage.setItem('aq-voice', v ? 'on' : 'off'); if (v) speak('يلا بينا يا بطل'); });
+})();
+window.__cm = cm;

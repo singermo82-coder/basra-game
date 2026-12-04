@@ -64,6 +64,10 @@ button:active{transform:scale(.96)}
 #eSel{overflow-x:auto;scrollbar-width:none;padding:2px}#eSel::-webkit-scrollbar{display:none}
 #eSel button.thb{flex:0 0 92px;height:64px;padding:0 4px 5px;display:flex;align-items:flex-end;justify-content:center;font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 4px #000,0 0 8px #000;background:linear-gradient(0deg,rgba(0,0,0,.55),rgba(0,0,0,0) 60%),var(--th) center/cover;border-radius:12px;border:2px solid rgba(255,255,255,.25)}
 #eSel button.thb.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(244,197,111,.6);color:#fff}
+#cmt{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 160px);display:flex;justify-content:center;pointer-events:none;opacity:0;transform:translateY(-10px) scale(.9);z-index:5}#cmt.on{opacity:1;transform:none;animation:bpop .3s}@keyframes bpop{from{transform:scale(.8)}to{transform:none}}
+#cmt .bub{max-width:86vw;background:#fff;color:#2a1706;font-weight:900;font-size:17px;padding:10px 16px;border-radius:20px;box-shadow:0 6px 18px #0008;border:3px solid var(--gold);text-align:center;position:relative}
+.emo{position:fixed;bottom:30%;font-size:34px;font-style:normal;pointer-events:none;animation:emo 2s ease-out forwards;z-index:5}
+@keyframes emo{0%{transform:translateY(0) scale(.5);opacity:0}15%{opacity:1}100%{transform:translateY(-38vh) scale(1.3) rotate(12deg);opacity:0}}
 /* menu */
 #menu{background:linear-gradient(180deg,rgba(16,8,32,.55) 0,rgba(16,8,32,0) 30%,rgba(16,8,32,0) 42%,rgba(16,8,32,.92) 70%)}
 #menu h1{margin:0;position:absolute;top:calc(env(safe-area-inset-top) + 14px);left:0;right:0;text-align:center;font-size:36px;font-weight:900;color:var(--gold);text-shadow:0 3px 14px #000c}
@@ -85,6 +89,17 @@ button:active{transform:scale(.96)}
 #loading{position:fixed;inset:0;background:#1b1230;display:grid;place-items:center;text-align:center;z-index:9;transition:opacity .4s}#loading.off{opacity:0;pointer-events:none}
 #loading b{font-size:30px;color:var(--gold)}
 @media (max-height:520px){.speed{bottom:6px}#spd{font-size:40px}.ctl{bottom:10px}}
+@font-face{font-family:Lalezar;src:url(racing/fonts/lalezar-ar.woff2) format('woff2');font-display:swap;unicode-range:U+0600-06FF,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Cairo;font-weight:900;src:url(racing/fonts/cairo900-ar.woff2) format('woff2');font-display:swap;unicode-range:U+0600-06FF,U+FB50-FDFF,U+FE70-FEFC}
+html,body,button{font-family:Cairo,Tajawal,Tahoma,Arial,sans-serif}
+#menu{background:linear-gradient(180deg,rgba(10,4,26,.75) 0,rgba(10,4,26,0) 26%,rgba(10,4,26,0) 34%,rgba(12,6,30,.55) 44%,rgba(12,6,30,.96) 100%)}
+#menu h1{font-family:Lalezar,Cairo,sans-serif;font-size:56px;font-weight:400;line-height:1.05;background:linear-gradient(180deg,#fff6c8 0,#ffc94a 48%,#ff7a1a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #7a2c00) drop-shadow(0 6px 14px #000c);letter-spacing:1px}
+#menu h1 small{font-family:Cairo,sans-serif;font-size:13px;font-weight:900;color:#ffe7bd;-webkit-text-fill-color:#ffe7bd;filter:none;text-shadow:0 2px 8px #000;margin-top:4px}
+#menu .sheet{background:linear-gradient(180deg,rgba(40,22,70,.55),rgba(14,8,30,.82));border:1px solid rgba(244,197,111,.35);border-bottom:0;border-radius:26px 26px 0 0;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 -10px 40px rgba(0,0,0,.5);gap:8px}
+.row label{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:15px;color:#ffd98a;letter-spacing:.5px}
+.seg button{border-radius:12px;font-weight:900}
+.go{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:28px;letter-spacing:1px;background:linear-gradient(180deg,#ffd45a,#ff8a1a 55%,#e8541c);border:2px solid #ffe9a8;color:#3a1200;box-shadow:0 8px 26px rgba(255,130,30,.5),inset 0 2px 0 #fff7;animation:glow 1.8s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:0 6px 20px rgba(255,130,30,.35),inset 0 2px 0 #fff7}to{box-shadow:0 8px 34px rgba(255,150,40,.85),inset 0 2px 0 #fff7}}
 </style>
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
 </head>

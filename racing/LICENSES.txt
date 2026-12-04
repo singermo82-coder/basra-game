@@ -13,3 +13,4 @@ Assets and libraries
 - Car Concept: Khronos glTF-Sample-Assets, CC BY 4.0 (Khronos Group / model authors as listed in the sample-assets README); textures reduced to 512 px and Draco-compressed.
 - cobblestone_street_night, rocky_ridge (Poly Haven, CC0): night and mountain backgrounds
 - approaching_storm, kiara_7_late-afternoon, belfast_sunset, goegap (Poly Haven, CC0): background skies. Night and ring-road sunset skylines are generated in code (no third-party assets).
+- Fonts: Lalezar (SIL OFL 1.1) and Cairo (SIL OFL 1.1), Arabic subsets from Google Fonts, in racing/fonts.
