@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7a1511">
+<title>ع القهوة | أونو</title>
+<link rel="icon" href="ahwa-icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+:root{--gold:#f4c56f;--cream:#fff0d2;--line:rgba(244,197,111,.45);--R:#d9302c;--Y:#f4c20d;--G:#2e9f4a;--B:#1c6bc2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#3a0b0a;color:var(--cream);font-family:"Tajawal","Cairo",Tahoma,Arial,sans-serif}
+body{background:radial-gradient(ellipse at 50% 40%,#b3281f 0,#7a1511 52%,#2d0807 100%)}
+button{font:inherit;color:var(--cream);cursor:pointer;border:1px solid var(--line);background:linear-gradient(180deg,rgba(80,48,28,.95),rgba(34,19,11,.98));border-radius:14px;padding:8px 12px;min-height:44px;transition:transform .12s}
+button:active{transform:scale(.96)}button:disabled{opacity:.38}
+button.primary{background:linear-gradient(180deg,#ffdf8a,#c58422);color:#2a1706;border-color:#ffdf8a;font-weight:900}
+input,select{font:inherit;color:var(--cream);background:#24140c;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:44px;width:100%}
+#app{height:100dvh;display:grid;grid-template-rows:50px minmax(0,1fr) 36px auto 54px;max-width:720px;margin:0 auto;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom);gap:5px}
+.bar{display:flex;align-items:center;gap:8px}
+.bar .t{flex:1;text-align:center;font-weight:900;color:var(--gold);font-size:17px;line-height:1.1}.bar .t small{display:block;font-size:11px;color:#ffd2c2;font-weight:600}
+.ib{width:44px;padding:0;display:grid;place-items:center;font-size:20px;text-decoration:none;color:var(--cream);border:1px solid var(--line);border-radius:14px;min-height:44px;background:linear-gradient(180deg,rgba(80,48,28,.95),rgba(34,19,11,.98))}
+.table{position:relative;min-height:0}
+.opps{position:absolute;inset:0}
+.opp{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;width:104px}
+.opp .nm{display:flex;gap:5px;align-items:center;justify-content:center;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:rgba(40,8,6,.78);font-size:12px;font-weight:700;max-width:100%;white-space:nowrap}
+.opp .nm span{overflow:hidden;text-overflow:ellipsis;max-width:62px}.opp .nm b{color:var(--gold)}
+.opp.turn .nm{box-shadow:0 0 0 2px rgba(244,197,111,.7);border-color:var(--gold);background:rgba(244,197,111,.22)}
+.fan{display:flex;justify-content:center;direction:ltr;height:38px}
+.fan .uc{--cw:26px;margin-left:-14px;box-shadow:0 2px 4px #0008}.fan .uc:first-child{margin-left:0}
+.tag1{background:#f4c20d;color:#400;border-radius:8px;padding:0 6px;font-size:11px;font-weight:900}
+.uc{width:var(--cw);aspect-ratio:2/3;display:block;position:relative;flex:0 0 auto;border-radius:calc(var(--cw) * .12);filter:drop-shadow(0 3px 5px #0008)}
+.uc svg{width:100%;height:100%;display:block}
+.hand .uc{--cw:64px;transition:transform .15s,filter .15s}
+.hand .uc.ok{transform:translateY(-12px);filter:drop-shadow(0 0 7px #ffe27a) drop-shadow(0 3px 5px #000a)}
+.hand .uc.no{filter:brightness(.52) drop-shadow(0 3px 5px #0008)}
+.mid{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:16px;z-index:2}
+.mid .uc{--cw:80px}
+.pile{text-align:center;font-size:11px;color:#ffd9c9;position:relative}
+#deck{margin:0 auto 3px;cursor:pointer}
+.ring{position:relative;margin:0 auto 3px;width:84px;height:126px;display:grid;place-items:center;border-radius:14px;box-shadow:0 0 0 4px var(--cc,#fff),0 0 22px 4px var(--cc,#fff)}
+.ring .uc{--cw:80px}
+.dir{position:absolute;top:50%;left:50%;width:150px;height:150px;transform:translate(-50%,-52%);border-radius:50%;border:3px dashed rgba(255,255,255,.18);pointer-events:none;animation:spin 14s linear infinite}
+.dir.rev{animation-direction:reverse}
+@keyframes spin{to{transform:translate(-50%,-52%) rotate(360deg)}}
+.uc.pop{animation:pop .35s ease-out}@keyframes pop{0%{transform:scale(.55) rotate(-14deg);opacity:.2}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.uc.pop,.dir{animation:none}}
+.msg{display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;font-weight:700;padding:3px 10px;border-radius:12px;background:rgba(0,0,0,.3);line-height:1.2;overflow:hidden}
+.me .nm{display:flex;justify-content:center;gap:10px;font-size:12.5px;font-weight:700;padding:1px 10px;border:1px solid transparent;border-radius:12px;width:max-content;margin:0 auto 2px}
+.me.turn .nm{box-shadow:0 0 0 2px rgba(244,197,111,.6);border-color:var(--gold);background:rgba(244,197,111,.18)}
+.hand{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;direction:ltr;height:188px;overflow-y:auto;overflow-x:hidden;padding:14px 2px 2px}
+.hand .uc{margin:0 -8px}
+.hand.many .uc{--cw:56px;margin:0 -9px -40px}
+.dock{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.dock button{font-size:14px;line-height:1.15;padding:4px;font-weight:800}
+#bUno{background:linear-gradient(180deg,#ff5a4a,#b3140d);border-color:#ffb3a8;color:#fff;font-size:17px;font-weight:900}
+#bCatch{background:linear-gradient(180deg,#f4c20d,#a47c00);color:#2a1706;border-color:#ffe27a;font-weight:900}
+.pulse{animation:pl 1s infinite}@keyframes pl{50%{box-shadow:0 0 0 4px rgba(255,226,122,.6)}}
+.ov{position:fixed;inset:0;z-index:50;background:rgba(20,3,2,.82);display:none;align-items:center;justify-content:center;padding:14px}.ov.show{display:flex}
+.sheet{width:min(460px,100%);max-height:90dvh;overflow:auto;background:linear-gradient(180deg,#2a170d,#170c07);border:1px solid var(--line);border-radius:20px;padding:16px;animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.sheet h3{margin:0 0 10px;color:var(--gold);display:flex;justify-content:space-between;align-items:center}.sheet h4{margin:14px 0 6px;color:#ffd98f;font-size:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opt.on{border-color:var(--gold);background:linear-gradient(180deg,#6d4a1c,#3b250f)}
+.code{font-size:28px;letter-spacing:6px;text-align:center;color:var(--gold);font-weight:900;direction:ltr;padding:8px;border:1px dashed var(--line);border-radius:12px;margin:8px 0}
+.info{font-size:13px;color:#d6c9a8;margin:8px 0;min-height:18px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0}
+.cols button{height:84px;font-size:18px;font-weight:900;border:0;color:#fff}
+.rules p{font-size:13.5px;line-height:1.6;margin:6px 0;color:#f0e2c2}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;z-index:70;display:none;max-width:90%}
+</style>
+</head>
+<body>
+<div id="app">
+ <header class="bar">
+  <a class="ib" href="index.html" aria-label="الرئيسية">⌂</a>
+  <div class="t">🎴 أونو<small id="sub">جاهز</small></div>
+  <button class="ib" id="menuBtn" aria-label="القائمة">☰</button>
+ </header>
+ <section class="table"><div class="dir" id="dirR"></div><div class="opps" id="opps"></div>
+ <div class="mid">
+  <div class="pile"><div id="deck" class="uc"></div><span id="deckN">0</span> كارت</div>
+  <div class="pile"><div class="ring" id="ring"><div id="disc" class="uc"></div></div><span id="colN"></span></div>
+ </div></section>
+ <div class="msg" id="msg">اختار نوع اللعب من القائمة</div>
+ <section class="me" id="me"><div class="nm" id="meNm"></div><div class="hand" id="mine"></div></section>
+ <div class="dock" id="dock">
+  <button id="bDraw">اسحب كارت</button>
+  <button id="bPass" style="display:none">عدّي</button>
+  <button id="bUno">أونو!</button>
+  <button id="bCatch" style="display:none">مسكته!</button>
+  <button id="bSkip" style="display:none">تخطّي</button>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<div class="ov" id="menu"><div class="sheet">
+ <h3>القائمة <button class="ib" data-close>✕</button></h3>
+ <h4>اسمك</h4><input id="nameIn" maxlength="16">
+ <h4>طريقة اللعب</h4>
+ <div class="g2"><button class="primary" id="mAI">🤖 ضد المعلم زكي</button><button id="mOn">🌐 أونلاين</button></div>
+ <div id="aiBox"><h4>عدد اللاعبين ضد المعلم</h4><div class="g3"><button class="opt" data-bots="1">1</button><button class="opt" data-bots="2">2</button><button class="opt" data-bots="3">3</button><button class="opt" data-bots="4">4</button><button class="opt" data-bots="5">5</button></div></div>
+ <div id="onBox" style="display:none">
+  <h4>قعدة أونلاين</h4>
+  <div class="g2"><select id="maxIn"><option value="2">2 لاعبين</option><option value="3">3 لاعبين</option><option value="4" selected>4 لاعبين</option><option value="5">5 لاعبين</option><option value="6">6 لاعبين</option></select><button class="primary" id="mkRoom">إنشاء قعدة</button></div>
+  <div class="g2" style="margin-top:8px;grid-template-columns:1fr auto"><input id="joinIn" placeholder="كود القعدة" maxlength="10" dir="ltr" autocapitalize="characters"><button id="joinBtn" class="primary">دخول</button></div>
+  <div class="info" id="onInfo"></div>
+ </div>
+ <h4>أخرى</h4>
+ <div class="g3"><button id="mSnd">🔊 الصوت</button><button id="mRules">📜 القواعد</button><button id="mNew">↻ لعبة جديدة</button></div>
+</div></div>
+<div class="ov" id="lobby"><div class="sheet"><h3>قعدة أونو</h3><div class="code" id="lobCode">------</div><div id="lobPl" class="info"></div><div class="g2"><button id="lobShare">🔗 مشاركة</button><button class="primary" id="lobStart">▶ ابدأ</button></div><button id="lobHide" style="width:100%;margin-top:8px">إخفاء</button></div></div>
+<div class="ov" id="colOv"><div class="sheet"><h3>اختار اللون</h3><div class="cols"><button data-col="R" style="background:var(--R)">أحمر</button><button data-col="Y" style="background:var(--Y);color:#2a1706">أصفر</button><button data-col="G" style="background:var(--G)">أخضر</button><button data-col="B" style="background:var(--B)">أزرق</button></div></div></div>
+<div class="ov" id="endOv"><div class="sheet" style="text-align:center"><h3 style="justify-content:center" id="endT"></h3><div class="info" id="endS"></div><div class="g2"><button class="primary" id="endNext">لعبة جديدة</button><button id="endHide">إخفاء</button></div></div></div>
+<div class="ov" id="rules"><div class="sheet rules"><h3>📜 قواعد أونو <button class="ib" data-close>✕</button></h3>
+<p>2 إلى 6 لاعبين. كل واحد معاه 7 كروت. اللي يخلّص كروته الأول يكسب.</p>
+<p>في دورك العب كارت بيركب على الكارت المرمي: نفس اللون أو نفس الرقم أو نفس الرمز. لو ما معكش، اسحب كارت. لو الكارت المسحوب بيركب تقدر تلعبه، وإلا تعدّي.</p>
+<p>⊘ تخطّي: اللاعب اللي بعدك يضيع دوره. ⇄ عكس: يتغير اتجاه اللعب (مع لاعبين اتنين بيبقى زي التخطّي). +2: اللي بعدك يسحب كارتين ويضيع دوره.</p>
+<p>الجوكر: بيركب على أي كارت وانت تختار اللون. جوكر +4: اللي بعدك يسحب 4 ويضيع دوره، واللون تختاره، ومسموح بس لو ما معكش كارت بلون الكارت الحالي.</p>
+<p>أونو: لما يفضل في إيدك كارت واحد لازم تضغط «أونو!» (تقدر تضغطها وانت معاك كارتين قبل ما تلعب). لو نسيت وحد ضغط «مسكته!» قبل ما اللاعب اللي بعدك يلعب، تسحب كارتين.</p>
+<p>النقاط: كروت الرقم بقيمتها، التخطّي والعكس و+2 = 20، الجوكر = 50.</p></div></div>
+
+<script src="aq-rooms.js"></script>
+<script src="aq-fx.js"></script>
+<script src="uno-engine.js?v=1"></script>
+<script src="uno-ui.js?v=2"></script>
+</body>
+</html>
