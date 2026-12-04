@@ -29,6 +29,37 @@ function stack(host, p, n, extra) {
     host.appendChild(c);
   }
 }
+var animV = -1;
+function slideLast() {
+  if (!s.last || s.v === animV) return;
+  animV = s.v;
+  try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+  var to = s.last.to;
+  if (to === 'off' || to === null || to === undefined) return;
+  var destEl = document.querySelector('.pt[data-idx="' + to + '"]');
+  if (!destEl) return;
+  var fromEl = null;
+  if (s.last.from === 'bar') {
+    var bars = document.querySelectorAll('.pt[data-idx="bar"]');
+    for (var i = 0; i < bars.length; i++) { if (bars[i].querySelector('.ck')) { fromEl = bars[i]; break; } }
+    if (!fromEl) fromEl = bars[0];
+  } else fromEl = document.querySelector('.pt[data-idx="' + s.last.from + '"]');
+  if (!fromEl) return;
+  var cks = destEl.querySelectorAll('.ck'), el = cks[cks.length - 1];
+  if (!el) return;
+  el.classList.remove('pop');
+  var a = fromEl.getBoundingClientRect(), b = el.getBoundingClientRect();
+  var dx = (a.left + a.width / 2) - (b.left + b.width / 2), dy = (a.top + a.height / 2) - (b.top + b.height / 2);
+  if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+  el.style.transition = 'none';
+  el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.1)';
+  el.style.zIndex = 6;
+  void el.offsetWidth;
+  el.getBoundingClientRect();
+  el.style.transition = 'transform .22s cubic-bezier(.25,.9,.3,1)';
+  el.style.transform = '';
+  setTimeout(function () { el.style.transition = ''; el.style.zIndex = ''; }, 300);
+}
 function render() {
   ['top', 'bot'].forEach(function (row) {
     var el = $(row); el.innerHTML = '';
@@ -59,6 +90,7 @@ function render() {
   $('dTop').className = 'dot ' + topP; $('dBot').className = 'dot ' + botP;
   $('oTop').textContent = 'خارج ' + s.off[topP] + '/15 · pip ' + T.pip(s, topP); $('oBot').textContent = 'خارج ' + s.off[botP] + '/15 · pip ' + T.pip(s, botP);
   $('plTop').classList.toggle('turn', s.turn === topP && !s.over); $('plBot').classList.toggle('turn', s.turn === botP && !s.over);
+  setTimeout(slideLast, 0);
   // dice
   var dc = $('dice'); dc.innerHTML = '';
   if (s.dice) {
