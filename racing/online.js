@@ -48,7 +48,8 @@ export function createOnline(cb) {
   function wire(peer, isHostSide) {
     const onMsg = (e) => {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.t === 's') {
+      if (m.t === 'e') { if (isHostSide) { m.from = peer.id; for (const q of O.peers.values()) if (q !== peer) sendCh(q.r, m); } cb.onEvent(m); }
+      else if (m.t === 's') {
         if (isHostSide) { m.id = peer.id; for (const q of O.peers.values()) if (q !== peer) sendCh(q.u, m); }
         if (m.id !== O.me) cb.onState(m.id, m);
       } else if (m.t === 'lobby' && !isHostSide) { O.players = m.players; O.left = m.left; O.mode = m.mode; O.code = m.code; cb.onLobby(lobbyInfo()); }
@@ -167,6 +168,10 @@ export function createOnline(cb) {
     m.t = 's';
     if (O.role === 'host') { m.id = O.me; for (const p of O.peers.values()) sendCh(p.u, m); } else if (O.hostPeer) sendCh(O.hostPeer.u, m);
   }
+  function sendEvent(m) {
+    m.t = 'e'; m.from = O.me;
+    if (O.role === 'host') { for (const p of O.peers.values()) sendCh(p.r, m); } else if (O.hostPeer) sendCh(O.hostPeer.r, m);
+  }
   function leave() {
     O.closed = true; stopTimers();
     if (O.role === 'host' && O.code && !O.started) rpc('lobby_del', { p_game: 'racing', p_code: O.code }).catch(() => {});
@@ -174,5 +179,5 @@ export function createOnline(cb) {
     if (O.hostPeer) try { O.hostPeer.pc.close(); } catch (e) { /* ignore */ }
     O.peers.clear();
   }
-  return { host, join, publicSearch, start, leave, sendState, info: () => O, lobbyInfo };
+  return { host, join, publicSearch, start, leave, sendState, sendEvent, info: () => O, lobbyInfo };
 }

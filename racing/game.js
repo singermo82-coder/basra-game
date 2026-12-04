@@ -796,12 +796,20 @@ let ONLINE = null;
 function tagTex(name) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const x = cv.getContext('2d'); x.font = '700 34px Cairo, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; const w = Math.min(244, x.measureText(name).width + 34); x.fillStyle = 'rgba(10,6,24,.72)'; x.beginPath(); x.roundRect ? x.roundRect(128 - w / 2, 8, w, 48, 24) : x.rect(128 - w / 2, 8, w, 48); x.fill(); x.fillStyle = '#fff'; x.fillText(name, 128, 33, 230); return new THREE.CanvasTexture(cv); }
 function addTag(c) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex(c.name), transparent: true, depthTest: false, fog: false })); s.scale.set(5.2, 1.3, 1); s.position.set(0, 3.4, 0); s.renderOrder = 20; c.root.add(s); c.tag = s; }
 function remoteState(id, m) { const c = cars.find((k) => k.pid === id); if (!c) return; if (!c.net) { c.x = m.x; c.z = m.z; c.y = m.y; c.h = m.h; } c.net = m; c.netT = performance.now(); }
+function netEvent(m) {
+  const from = cars.find((k) => k.pid === m.from); if (!from || !player) return;
+  if (m.e === 'box') { const b = itemBoxes[m.i]; if (b) { b.t = 6; b.m.visible = false; } }
+  else if (m.e === 'mine') useItem(from, { it: 'mine', x: m.x, z: m.z, id: m.id });
+  else if (m.e === 'rkt') useItem(from, { it: 'rocket', h: m.h, sp: m.sp, tg: m.tg });
+  else if (m.e === 'hit') { if (m.to === player.pid) stunCar(player, from); }
+  else if (m.e === 'mineX') { for (let k = mines.length - 1; k >= 0; k--) if (mines[k].id === m.id) { scene.remove(mines[k].m); mines.splice(k, 1); } if (m.by === player.pid) { const t = cars.find((k) => k.pid === m.to); if (t) hitBanner(`🎯 أصبت ${nm(t)}`, 'ok'); } }
+}
 function peerLeft(id) { const c = cars.find((k) => k.pid === id); if (c) { c.root.visible = false; c.left = true; c.finished = true; c.fin = 1e6; c.prog = -1; c.remote = true; c.net = null; flashMsg(c.name + ' خرج من السباق'); } }
 function remoteStep(c, h) {
   const m = c.net; if (!m) return; const age = Math.min(0.3, (performance.now() - c.netT) / 1000);
   const tx = m.x + m.vx * age, tz = m.z + m.vz * age, k = Math.min(1, h * 10);
   c.x += (tx - c.x) * k; c.z += (tz - c.z) * k; c.y += (m.y - c.y) * k; c.h = lerpAngle(c.h, m.h, k);
-  c.vx = m.vx; c.vz = m.vz; c.speed = m.sp; c.idx = m.idx; c.prog = m.pr; c.lap = m.lap; c.lat = m.lat; c.boost = !!m.b; c.steer = m.st; c.rawSteer = m.st; c.wrot = (c.wrot || 0) + c.speed * h * 0.9;
+  c.vx = m.vx; c.vz = m.vz; c.speed = m.sp; c.idx = m.idx; c.prog = m.pr; c.lap = m.lap; c.lat = m.lat; c.boost = !!m.b; c.steer = m.st; c.rawSteer = m.st; c.shield = m.sh ? 1 : 0; c.spin = m.sn ? 0.4 : 0; c.stun = 0; c.wrot = (c.wrot || 0) + c.speed * h * 0.9;
   if (m.fin > 0 && !c.finished) { c.finished = true; c.fin = m.fin; }
 }
 function setupRaceOnline(info) {
@@ -948,7 +956,7 @@ let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.r
 function toMenu() { if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false; }
 function startGame() { hintEl.classList.remove('off'); setTimeout(() => hintEl.classList.add('off'), 9000);
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
-  if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); if (itemBtn) itemBtn.style.display = ONLINE ? 'none' : ''; if (ONLINE) itemBoxes.forEach((b) => { b.m.visible = false; }); $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = 3.99; lastCd = 4; lapStart = 0;
+  if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = 3.99; lastCd = 4; lapStart = 0;
 }
 let lastCd = 4;
 $('#go').addEventListener('click', startGame); $('#again').addEventListener('click', startGame); $('#toMenu').addEventListener('click', toMenu);
@@ -1016,7 +1024,7 @@ function simulate(dt) {
     }
     for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) carCollide(cars[a], cars[b]);
   }
-  if (run && !ONLINE) itemsUpdate(dt);
+  if (run) itemsUpdate(dt);
   // visuals per car
   for (const c of cars) {
     const f = trackFrame(c.idx); c.root.position.set(c.x, c.y, c.z); c.root.rotation.y = c.h; const acc = (c.speed - (c.lsp === undefined ? c.speed : c.lsp)) / Math.max(dt, 1e-3); c.lsp = c.speed; if (c.sy === undefined) { c.sy = 0; c.sv = 0; c.lbump = 0; c.lboost = false; }
@@ -1205,25 +1213,26 @@ function stunCar(c, by, src) {
   c.stun = 1.3; c.spin = 1.3; for (let j = 0; j < 22; j++) glow.emit(c.x, c.y + 0.8, c.z, (Math.random() - 0.5) * 18, Math.random() * 9, (Math.random() - 0.5) * 18, 0.6 + Math.random() * 0.4, 0.8, 0.15, 1, 0.55, 0.15, 1, 0.94);
   if (Math.hypot(c.x - player.x, c.z - player.z) < 60) sfx('boom'); if (c.human) { fx.shake = Math.max(fx.shake, 1); cm('hurt', 1); } else if (by && by.human) cm('hit', 1);
 }
-function useItem(c) {
-  if (!c.item || state !== 'race') return; const it = c.item; c.item = null; if (c.human) updItemBtn();
+let _mid = 0; const netEv = (m) => { const o = window.__online && window.__online(); if (ONLINE && o) o.sendEvent(m); };
+function useItem(c, ev) {
+  if (!ev && (!c.item || state !== 'race')) return; const it = ev ? ev.it : c.item; if (!ev) { c.item = null; if (c.human) updItemBtn(); }
   if (it === 'shield') { c.shield = 7; }
   else if (it === 'turbo') { c.padBoost = 2.2; if (c.human) { fx.flash = 0.5; sfx('nitro'); } }
   else if (it === 'mine') {
     const m = new THREE.Group(); const b = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), new THREE.MeshStandardMaterial({ color: 0x1a1a1e, roughness: 0.5, metalness: 0.6 })); m.add(b);
     for (let k = 0; k < 8; k++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 6), b.material); const a = k / 8 * Math.PI * 2; sp.position.set(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55); sp.rotation.z = -Math.cos(a) * 1.57; sp.rotation.x = Math.sin(a) * 1.57; m.add(sp); }
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,50,30,1)', 'rgba(255,30,20,.5)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); gl.scale.set(1.6, 1.6, 1); gl.position.y = 0.75; m.add(gl);
-    const x = c.x - Math.sin(c.h) * 3.4, z = c.z - Math.cos(c.h) * 3.4; m.position.set(x, c.y + 0.6, z); scene.add(m); mines.push({ m, gl, x, z, owner: c, t: 0, arm: 0.8 });
+    const x = ev ? ev.x : c.x - Math.sin(c.h) * 3.4, z = ev ? ev.z : c.z - Math.cos(c.h) * 3.4; const id = ev ? ev.id : (c.pid || 'l') + '-' + (++_mid); m.position.set(x, c.y + 0.6, z); scene.add(m); mines.push({ m, gl, x, z, owner: c, t: 0, arm: 0.8, id }); if (ONLINE && !ev) netEv({ e: 'mine', x: +x.toFixed(2), z: +z.toFixed(2), id });
   } else if (it === 'rocket') {
-    let tg = null, bd = 1e9; for (const o of cars) { if (o === c) continue; const d = (o.prog - c.prog) * SP; if (d > 0 && d < bd) { bd = d; tg = o; } }
+    let tg = null, bd = 1e9; if (ev) tg = cars.find((o) => o.pid === ev.tg) || null; else for (const o of cars) { if (o === c) continue; const d = (o.prog - c.prog) * SP; if (d > 0 && d < bd) { bd = d; tg = o; } }
     const g = new THREE.Group(); const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.2, 10), new THREE.MeshStandardMaterial({ color: 0xe8e8ee, metalness: 0.5, roughness: 0.3 })); body.rotation.x = Math.PI / 2; g.add(body);
     const nose = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 10), new THREE.MeshStandardMaterial({ color: 0xe02020 })); nose.rotation.x = Math.PI / 2; nose.position.z = 0.8; g.add(nose);
     const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,200,80,1)', 'rgba(255,100,20,.6)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); fl.scale.set(2.2, 2.2, 1); fl.position.z = -0.9; g.add(fl);
-    g.position.set(c.x + Math.sin(c.h) * 2.5, c.y + 0.7, c.z + Math.cos(c.h) * 2.5); g.rotation.y = c.h; scene.add(g); projectiles.push({ m: g, tg, owner: c, t: 0, h: c.h, sp: Math.max(c.speed, 40) + 40 }); sfx('rocket');
+    g.position.set(c.x + Math.sin(c.h) * 2.5, c.y + 0.7, c.z + Math.cos(c.h) * 2.5); const hh = ev ? ev.h : c.h, spd = ev ? ev.sp : Math.max(c.speed, 40) + 40; g.rotation.y = hh; scene.add(g); projectiles.push({ m: g, tg, owner: c, t: 0, h: hh, sp: spd }); sfx('rocket'); if (ONLINE && !ev) netEv({ e: 'rkt', h: +hh.toFixed(3), sp: +spd.toFixed(1), tg: tg ? tg.pid : null });
   }
 }
 function itemsUpdate(dt) {
-  for (const b of itemBoxes) { b.m.rotation.y += dt * 2.2; b.m.rotation.x += dt * 1.1; b.m.position.y = b.y + Math.sin(tAll * 3 + b.x) * 0.15; if (b.t > 0) { b.t -= dt; if (b.t <= 0) b.m.visible = true; } else for (const c of cars) if (!c.finished && Math.hypot(c.x - b.x, c.z - b.z) < 2.3) { b.t = 6; b.m.visible = false; giveItem(c); break; } }
+  for (const b of itemBoxes) { b.m.rotation.y += dt * 2.2; b.m.rotation.x += dt * 1.1; b.m.position.y = b.y + Math.sin(tAll * 3 + b.x) * 0.15; if (b.t > 0) { b.t -= dt; if (b.t <= 0) b.m.visible = true; } else for (const c of cars) if (!c.finished && (!ONLINE || c.human) && Math.hypot(c.x - b.x, c.z - b.z) < 2.3) { b.t = 6; b.m.visible = false; giveItem(c); if (ONLINE) netEv({ e: 'box', i: itemBoxes.indexOf(b) }); break; } }
   for (const c of cars) {
     if (!c.human && c.item && !c.finished) { c.itemT -= dt; if (c.itemT <= 0) useItem(c); }
     if (c.shield > 0) c.shield -= dt; if (c.spin > 0) { c.spin -= dt; c.tilt.rotation.y = c.spin * 9; } else c.tilt.rotation.y = 0;
@@ -1232,14 +1241,14 @@ function itemsUpdate(dt) {
   }
   for (let k = projectiles.length - 1; k >= 0; k--) {
     const p = projectiles[k]; p.t += dt; const g = p.m; let done = p.t > 4;
-    if (p.tg) { const dx = p.tg.x - g.position.x, dz = p.tg.z - g.position.z, d = Math.hypot(dx, dz) || 1; const th = Math.atan2(dx, dz); p.h += clamp(((th - p.h + Math.PI * 3) % (Math.PI * 2)) - Math.PI, -6 * dt, 6 * dt); if (d < 3) { stunCar(p.tg, p.owner); done = true; } }
+    if (p.tg) { const dx = p.tg.x - g.position.x, dz = p.tg.z - g.position.z, d = Math.hypot(dx, dz) || 1; const th = Math.atan2(dx, dz); p.h += clamp(((th - p.h + Math.PI * 3) % (Math.PI * 2)) - Math.PI, -6 * dt, 6 * dt); if (d < 3) { if (!ONLINE || p.owner.human) { stunCar(p.tg, p.owner); if (ONLINE && p.tg.pid) netEv({ e: 'hit', to: p.tg.pid }); } done = true; } }
     g.position.x += Math.sin(p.h) * p.sp * dt; g.position.z += Math.cos(p.h) * p.sp * dt; g.rotation.y = p.h; glow.emit(g.position.x, g.position.y, g.position.z, 0, 0.5, 0, 0.3, 0.5, 0.5, 0.5, 0.5, 0.4, 1, 0.94);
     if (done) { scene.remove(g); projectiles.splice(k, 1); }
   }
   for (let k = mines.length - 1; k >= 0; k--) {
     const m = mines[k]; m.t += dt; m.gl.material.opacity = 0.5 + 0.5 * Math.sin(tAll * 8); let hitc = null;
-    for (const c of cars) if (!c.finished && (c !== m.owner || m.t > m.arm) && Math.hypot(c.x - m.x, c.z - m.z) < 2.4) { hitc = c; break; }
-    if (hitc) { stunCar(hitc, m.owner); scene.remove(m.m); mines.splice(k, 1); }
+    for (const c of cars) if (!c.finished && (!ONLINE || c.human) && (c !== m.owner || m.t > m.arm) && Math.hypot(c.x - m.x, c.z - m.z) < 2.4) { hitc = c; break; }
+    if (hitc) { stunCar(hitc, m.owner); if (ONLINE) netEv({ e: 'mineX', id: m.id, by: m.owner.pid, to: hitc.pid }); scene.remove(m.m); mines.splice(k, 1); }
   }
 }
 (function () {
@@ -1277,7 +1286,7 @@ window.__hitBanner = hitBanner;
   const cb = () => ({
     onLobby: draw, onStatus: (m) => { $('#lobMsg').textContent = m; },
     onStart: (info) => { if (!L.on) return; ONLINE = info; $('#lobby').classList.remove('on'); L.on = false; startGame(); },
-    onState: (id, m) => remoteState(id, m), onPeerLeft: (id) => peerLeft(id), onHostLeft: () => { if (ONLINE) { flashMsg('صاحب الغرفة خرج'); setTimeout(() => toMenu(), 1500); } else { $('#lobMsg').textContent = 'صاحب الغرفة خرج'; } },
+    onState: (id, m) => remoteState(id, m), onEvent: (m) => netEvent(m), onPeerLeft: (id) => peerLeft(id), onHostLeft: () => { if (ONLINE) { flashMsg('صاحب الغرفة خرج'); setTimeout(() => toMenu(), 1500); } else { $('#lobMsg').textContent = 'صاحب الغرفة خرج'; } },
     laps: () => S.laps,
   });
   function draw(info) {
@@ -1316,7 +1325,7 @@ window.__hitBanner = hitBanner;
   // state sender (independent of render rate)
   setInterval(() => {
     if (!ONLINE || !O || !player || !(state === 'race' || state === 'cd' || state === 'finished')) return; const c = player;
-    O.sendState({ x: +c.x.toFixed(2), y: +c.y.toFixed(2), z: +c.z.toFixed(2), h: +c.h.toFixed(3), vx: +c.vx.toFixed(2), vz: +c.vz.toFixed(2), sp: +c.speed.toFixed(1), idx: c.idx, pr: c.prog, lap: c.lap, lat: +(c.lat || 0).toFixed(1), b: c.boost ? 1 : 0, st: +(c.steer || 0).toFixed(2), fin: c.finished ? +c.fin.toFixed(2) : 0 });
+    O.sendState({ x: +c.x.toFixed(2), y: +c.y.toFixed(2), z: +c.z.toFixed(2), h: +c.h.toFixed(3), vx: +c.vx.toFixed(2), vz: +c.vz.toFixed(2), sp: +c.speed.toFixed(1), idx: c.idx, pr: c.prog, lap: c.lap, lat: +(c.lat || 0).toFixed(1), b: c.boost ? 1 : 0, st: +(c.steer || 0).toFixed(2), fin: c.finished ? +c.fin.toFixed(2) : 0, sh: c.shield > 0 ? 1 : 0, sn: c.stun > 0 ? 1 : 0 });
   }, 66);
   window.__endOnline = () => { cleanup(); };
   window.__online = () => O;
@@ -1335,7 +1344,7 @@ function glareUpdate() {
 }
 
 /* ---------- version + fps meter (long-press the time box, or ?debug) ---------- */
-const BUILD = 'v' + CACHE_V + ' · ' + 'b20261204d-online';
+const BUILD = 'v' + CACHE_V + ' · ' + 'b20261204e-items';
 (function () {
   const fb = document.createElement('div'); fb.id = 'fpsb'; fb.style.cssText = 'position:fixed;left:6px;top:calc(env(safe-area-inset-top,0px) + 96px);z-index:60;background:rgba(0,0,0,.6);color:#9f9;font:11px/1.3 monospace;padding:3px 6px;border-radius:6px;pointer-events:none;display:none;direction:ltr;white-space:pre';
   document.body.appendChild(fb); let on = !!DEBUG, fr = 0, t0 = performance.now(), worst = 0, last = t0;
