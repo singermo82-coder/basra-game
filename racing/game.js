@@ -5,7 +5,7 @@ import { RGBELoader } from './RGBELoader.js';
 import { mergeGeometries } from './BufferGeometryUtils.js';
 
 /* Standalone kart racer (name in racing/brand.json). Assets: Kenney engine sounds (CC0), Ferrari 458 model (CC-BY 4.0), karts generated in code. */
-const BRAND = await fetch('./racing/brand.json').then((r) => r.json()).catch(() => ({ name: 'Racing' }));
+const BRAND = await Promise.race([fetch('./racing/brand.json').then((r) => r.json()), new Promise((r) => setTimeout(() => r(null), 3000))]).then((b) => b || { name: 'Racing' }).catch(() => ({ name: 'Racing' }));
 const $ = (s) => document.querySelector(s);
 const Q = new URLSearchParams(location.search);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -251,6 +251,7 @@ function buildTrack() {
     const i = Math.floor(fr * NN); const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 10), new THREE.MeshBasicMaterial({ map: padT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true }));
     const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat; m.position.set(x, py[i] + 0.11, z); m.quaternion.setFromEuler(e.set(-Math.PI / 2, 0, 0)); m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(tx[i], tz[i]))); trackGroup.add(m); pads.push({ x, z, i, m, cd: 0 });
   }
+  buildItemBoxes();
   // tents decoration near the start (Kenney CC0)
   if (tentsModel) for (const [i, side] of [[NN - 40, 1], [34, -1], [Math.floor(NN * 0.5), 1]]) { const t = tentsModel.clone(true); const lat = 52; t.position.set(px[i] + tz[i] * lat * side, py[i] - 1.2, pz[i] - tx[i] * lat * side); t.scale.setScalar(4); t.rotation.y = Math.atan2(tx[i], tz[i]); t.traverse((c) => { if (c.isMesh) c.castShadow = c.receiveShadow = true; }); trackGroup.add(t); }
 }
@@ -453,7 +454,7 @@ const glow = new Particles(420, glowTex('rgba(255,255,255,1)', 'rgba(255,255,255
 /* ---------- cars ---------- */
 const CAR_FILES = ['red', 'yellow', 'green', 'purple', 'blue', 'white']; const CAR_NAMES = ['الأحمر', 'الأصفر', 'الأخضر', 'البنفسجي', 'الأزرق', 'الأبيض']; const CAR_HEX = ['#c8101a', '#f2b705', '#1f8f4a', '#6a2fb0', '#1565d8', '#eceff3'];
 const CARSCALE = 0.86; const gltfLoader = new GLTFLoader(); { const dl = new DRACOLoader(); dl.setDecoderPath('./racing/draco/'); gltfLoader.setDRACOLoader(dl); } const models = []; const vmodels = { kart: [], ferrari: [], concept: [] }; let tentsModel = null;
-const loadGLB = (u) => new Promise((res, rej) => gltfLoader.load(u, (g) => res(g.scene), undefined, rej));
+const loadGLB = (u, raw) => (raw ? Promise.resolve(u) : cu(u)).then((b) => new Promise((res, rej) => { gltfLoader.load(b, (g) => res(g.scene), undefined, rej); setTimeout(() => rej(new Error('timeout ' + u)), 60000); }));
 
 /* Ferrari 458 (CC-BY 4.0, vicent091036 via three.js examples): baked + merged per material so each car is ~25 draw calls, wheels are separate pivots */
 function prepareCars(scene0, hexes) {
@@ -602,10 +603,17 @@ const ENVS = {
     rocks: [['rock_largeA', 1.5, 4], ['rock_largeC', 1.5, 4], ['stone_largeB', 1.2, 3]] },
 };
 let ENV = ENVS[S.env] || ENVS.forest, ENVR = null; const ENVCACHE = {};
-const loadImg = (u) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; });
+const CACHE_V = 'nk-v3';
+async function cu(u) { // cache-first (Cache Storage) -> blob URL, so repeat visits need no network; any failure falls back to the plain URL
+  try { if (!('caches' in window)) return u; const c = await caches.open(CACHE_V); let r = await c.match(u); if (!r) { const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 30000); r = await fetch(u, { signal: ctl.signal }); clearTimeout(to); if (!r.ok) throw new Error(u + ' ' + r.status); c.put(u, r.clone()).catch(() => { }); } return URL.createObjectURL(await r.blob()); } catch (e) { return u; }
+}
+const loadImgRaw = (u) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('img ' + u)); cu(u).then((b) => { i.src = b; }); setTimeout(() => rej(new Error('timeout ' + u)), 40000); });
+const blankImg = (c) => { const k = document.createElement('canvas'); k.width = k.height = 8; const g = k.getContext('2d'); g.fillStyle = c || '#777'; g.fillRect(0, 0, 8, 8); return k; };
+const loadImg = (u, fb) => loadImgRaw(u).catch((e) => { console.warn(e); return blankImg(fb); }); // a failed texture never blocks the game
 const rgbe = new RGBELoader().setDataType(THREE.FloatType);
-const loadHDR = (u) => new Promise((res, rej) => rgbe.load(u, res, undefined, rej));
-const natCache = {}; const loadNat = async (n) => (natCache[n] ||= await new Promise((res, rej) => gltfLoader.load(`./racing/nature/${n}.glb`, (g) => { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene); g.scene.userData.h = Math.max(0.01, b.max.y - b.min.y); g.scene.userData.minY = b.min.y; res(g.scene); }, undefined, rej)));
+const loadHDR = (u) => cu(u).then((b) => new Promise((res, rej) => { rgbe.load(b, res, undefined, rej); setTimeout(() => rej(new Error('timeout ' + u)), 40000); })).catch((e) => { console.warn(e); return fallbackHDR(); });
+function fallbackHDR() { const w = 64, h = 32, d = new Float32Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4, t = y / h; const hz = Math.exp(-Math.pow((t - 0.5) * 6, 2)); d[k] = 0.35 + 0.9 * hz; d[k + 1] = 0.5 + 0.7 * hz; d[k + 2] = 0.9 + 0.2 * hz - 0.4 * (t > 0.5 ? 1 : 0); d[k + 3] = 1; } const sk = ((0.3 * h) | 0) * w + ((0.25 * w) | 0); d[sk * 4] = d[sk * 4 + 1] = d[sk * 4 + 2] = 12; const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }
+const natCache = {}; const loadNat = async (n) => (natCache[n] ||= await new Promise(async (res, rej) => gltfLoader.load(`./racing/nature/${n}.glb`, (g) => { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene); g.scene.userData.h = Math.max(0.01, b.max.y - b.min.y); g.scene.userData.minY = b.min.y; res(g.scene); }, undefined, rej)));
 function analyzeHDR(tex) { // sun direction + horizon colour from the HDRI itself
   const { data, width: w, height: h } = tex.image; let best = 0, bx = 0, by = 0; const stride = data.length / (w * h);
   for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const k = (y * w + x) * stride; const l = data[k] + data[k + 1] + data[k + 2]; if (l > best) { best = l; bx = x; by = y; } }
@@ -645,7 +653,7 @@ async function prepEnv(name) {
   R.roadTex = mk(c); R.roadTex.anisotropy = MAXANI;
   R.asph = mk(asph); R.asphN = mk(aN); R.asphR = mk(aR); for (const t of [R.asph, R.asphN, R.asphR]) t.repeat.set(8, 1); R.asphN.colorSpace = THREE.NoColorSpace; R.asphR.colorSpace = THREE.NoColorSpace; R.decal = makeRoadDecal();
   { const names = ['crown1', 'crown2', 'bark', 'brick', 'plaster', 'concrete', 'wood', 'metal', 'roof']; const imgs = await Promise.all([...names.map((n) => loadImg(`./racing/rs/${n}.${n.startsWith('crown') ? 'png' : 'jpg'}`)), loadImg('./racing/rs/leaf.png')]); R.rs = {}; names.forEach((n, k) => { R.rs[n] = mk(imgs[k]); }); R.rs.canopy = makeCanopyTex(imgs[names.length]); R.rs.signs = [0, 1, 2].map(makeSignTex); }
-  hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.colorSpace = THREE.LinearSRGBColorSpace; const an = analyzeHDR(hdr); R.sunDir = an.dir; R.fog = an.fog; R.sky = hdr; if (E0.bg) { const bi = await loadImg(`./racing/env/${E0.bg}`); const bt = new THREE.Texture(bi); bt.mapping = THREE.EquirectangularReflectionMapping; bt.colorSpace = THREE.SRGBColorSpace; bt.needsUpdate = true; R.sky = bt; }
+  hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.colorSpace = THREE.LinearSRGBColorSpace; const an = analyzeHDR(hdr); R.sunDir = an.dir; R.fog = an.fog; R.sky = hdr; if (E0.bg) { const bi = await loadImgRaw(`./racing/env/${E0.bg}`).catch(() => null); if (bi) { const bt = new THREE.Texture(bi); bt.mapping = THREE.EquirectangularReflectionMapping; bt.colorSpace = THREE.SRGBColorSpace; bt.needsUpdate = true; R.sky = bt; } }
   const pm = new THREE.PMREMGenerator(renderer); R.envTex = pm.fromEquirectangular(hdr).texture; pm.dispose();
   const ms = [...E0.trees.map((t) => t[0]), ...E0.rocks.map((t) => t[0])]; R.models = {}; await Promise.all(ms.map(async (m) => { try { R.models[m] = await loadNat(m); } catch (e) { console.warn('model', m, e); } }));
   return (ENVCACHE[name] = R);
@@ -657,9 +665,9 @@ function applyEnv(R) {
   scene.fog.color.copy(R.fog); scene.fog.near = ENV.fogN; scene.fog.far = ENV.fogF; renderer.toneMappingExposure = ENV.exp;
 }
 async function setEnv(name) {
-  const l = $('#loading'); l.classList.remove('off'); $('#loadMsg').textContent = 'جاري تحميل البيئة…';
-  try { const R = await prepEnv(name); applyEnv(R); S.env = name; saveS(); buildTrack(); if (typeof showMenuCar === 'function' && models.length) showMenuCar(); } catch (e) { console.error(e); window.__err = String(e); }
-  l.classList.add('off');
+  busy(1, 'جاري تحميل البيئة…');
+  try { const R = await prepEnv(name); applyEnv(R); S.env = name; saveS(); buildTrack(); if (typeof showMenuCar === 'function' && models.length) showMenuCar(); } catch (e) { console.error(e); window.__err = String(e); busyErr('تعذّر تحميل البيئة، جرّب تاني'); }
+  busy(-1);
 }
 const MATCOL = (nm, E, rnd2) => { const pick = (a) => a[(rnd2 * a.length) | 0]; if (/woodBark/.test(nm)) return E.bark; if (/woodBirch/.test(nm)) return 0xd8d0be; if (/woodInner/.test(nm)) return 0xc8a878; if (/leafsDark/.test(nm)) return pick(E.leafDark); if (/leafsFall/.test(nm)) return pick([0xd88a2a, 0xc86a20, 0xe0a030]); if (/leafs/.test(nm)) return pick(E.leaf); if (/dirt|stone|default/i.test(nm)) return E.rockC || 0x8a8478; if (/grass/.test(nm)) return E.leaf[0]; return 0x888888; };
 const matCache = {};
@@ -806,6 +814,7 @@ function rankOf(c) { let r = 1; for (const o of cars) { if (o === c) continue; c
 /* ---------- audio ---------- */
 let AC = null, engineSrc = null, engineGain, skidSrc, skidGain, master, bufs = {}, synth = null, soundOn = localStorage.getItem('aq-sound') !== 'off';
 function audioInit() {
+  musicInit();
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return; AC = new C(); master = AC.createGain(); master.gain.value = soundOn ? 0.8 : 0; master.connect(AC.destination);
   const load = async (n) => { try { const r = await fetch(`./racing/audio/${n}.ogg`); const b = await AC.decodeAudioData(await r.arrayBuffer()); bufs[n] = b; return true; } catch (e) { return false; } };
@@ -839,6 +848,9 @@ function sfx(k, a) {
   else if (k === 'pass') { noiseBurst(0.35, 0.22, 400, 2500); }
   else if (k === 'horn') { beep(392, 0.35, 0.18, 'sawtooth'); beep(494, 0.35, 0.14, 'sawtooth'); }
   else if (k === 'pop') beep(900, 0.09, 0.18, 'sine', 1500);
+  else if (k === 'boom') { noiseBurst(0.6, 0.7, 1400, 90); beep(90, 0.4, 0.4, 'sawtooth', 40); }
+  else if (k === 'rocket') { noiseBurst(0.5, 0.3, 2400, 600); }
+  else if (k === 'pick') { beep(700, 0.08, 0.22, 'triangle', 1000); setTimeout(() => beep(1200, 0.12, 0.22, 'triangle'), 80); }
 }
 function audioUpdate() {
   if (!AC || !soundOn) return; const p = player; const t = AC.currentTime; const run = state === 'race' || state === 'cd' || state === 'finished';
@@ -903,7 +915,7 @@ function buildMenu() {
   seg('#lapSel', [[2, '٢'], [3, '٣'], [5, '٥']], S.laps, (v) => { S.laps = v; });
   seg('#eSel', [['forest', 'غابة'], ['desert', 'صحراء'], ['sunset', 'غروب'], ['country', 'ريف'], ['town', 'مدينة'], ['farm', 'مزارع'], ['coast', 'ساحل'], ['night', 'دائري ليلي'], ['ringsunset', 'دائري غروب'], ['storm', 'ريف عاصف'], ['alpine', 'جبال ذهبية'], ['highland', 'مرتفعات'], ['bright', 'صحراء سريعة'], ['mountain', 'جبل']], S.env, (v) => { if (v !== S.env) setEnv(v); });
   $('#eSel').querySelectorAll('button').forEach((b, i) => { const id = ['forest','desert','sunset','country','town','farm','coast','night','ringsunset','storm','alpine','highland','bright','mountain'][i]; b.style.setProperty('--th', id === 'sunset' ? 'linear-gradient(180deg,#5a3a8a,#ff8a50 70%,#ffd08a)' : 'url(racing/env/th-' + id + '.jpg)'); b.classList.add('thb'); if (b.classList.contains('on')) setTimeout(() => b.scrollIntoView({ inline: 'center', block: 'nearest' }), 0); });
-  seg('#vSel', [['kart', 'كارت كرتوني'], ['ferrari', 'سيارة واقعية'], ['concept', 'سيارة كونسبت']], S.veh, (v) => { S.veh = v; saveS(); useVeh(); showMenuCar(); sfx('click'); });
+  seg('#vSel', [['kart', 'كارت كرتوني'], ['ferrari', 'سيارة واقعية'], ['concept', 'سيارة كونسبت']], S.veh, (v) => { S.veh = v; saveS(); useVeh(); showMenuCar(); sfx('click'); ensureVeh(v); });
   seg('#qSel', [['auto', 'تلقائي'], ['low', 'منخفضة'], ['med', 'متوسطة'], ['high', 'عالية']], S.quality, (v) => { S.quality = v; if (v !== 'auto') qLevel = QLEVELS.indexOf(v); else qLevel = matchMedia('(pointer:coarse)').matches ? 1 : 2; applyQuality(); buildTrack(); });
   $('#best').textContent = S.best ? `أفضل زمن سباق: ${fmt(S.best)}` : '';
 }
@@ -912,7 +924,7 @@ let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.r
 function toMenu() { state = 'menu'; $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false; }
 function startGame() { hintEl.classList.remove('off'); setTimeout(() => hintEl.classList.add('off'), 9000);
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
-  setupRace(); state = 'cd'; cdT = 3.99; lastCd = 4; lapStart = 0;
+  setupRace(); resetItems(); state = 'cd'; cdT = 3.99; lastCd = 4; lapStart = 0;
 }
 let lastCd = 4;
 $('#go').addEventListener('click', startGame); $('#again').addEventListener('click', startGame); $('#toMenu').addEventListener('click', toMenu);
@@ -959,10 +971,12 @@ function simulate(dt) {
       else if (c.human) { const a = aiInput(c, h, 1); inp = a; if (Q.get('autopilot')) { inp.nitro = c.nitro > 60; } c.speedMul = Math.min(1.1, c.speedMul * 1.0); if (c.finishedAuto) c.speedMul = 0.5; }
       else { inp = aiInput(c, h, player ? player.diffBase : 0.92); if (state !== 'cd' && player) { const gap = (c.prog - player.prog) * SP; if (gap > 160) c.speedMul *= 0.9; else if (gap < -110) c.speedMul *= S.diff === 2 ? 1.04 : 1.09; if (c.nitro > 70 && Math.random() < 0.01) inp.nitro = true; } if (c.finished) c.speedMul = 0.5; }
       if (state === 'cd') { c.vx *= 0.9; c.vz *= 0.9; }
+      if (c.stun > 0) { c.stun -= h; c.vx *= 1 - 3.5 * h; c.vz *= 1 - 3.5 * h; inp.throttle = false; inp.nitro = false; }
       stepCar(c, h, inp, state === 'race' || state === 'finished');
     }
     for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) carCollide(cars[a], cars[b]);
   }
+  if (run) itemsUpdate(dt);
   // visuals per car
   for (const c of cars) {
     const f = trackFrame(c.idx); c.root.position.set(c.x, c.y, c.z); c.root.rotation.y = c.h; const acc = (c.speed - (c.lsp === undefined ? c.speed : c.lsp)) / Math.max(dt, 1e-3); c.lsp = c.speed; if (c.sy === undefined) { c.sy = 0; c.sv = 0; c.lbump = 0; c.lboost = false; }
@@ -1003,16 +1017,32 @@ function updateCamera(dt) {
 }
 
 /* ---------- boot ---------- */
+let busyN = 0, busyT = 0;
+function busy(d, msg) { busyN = Math.max(0, busyN + d); const el = $('#busy'); if (msg) $('#busyMsg').textContent = msg; el.classList.toggle('on', busyN > 0); el.classList.remove('err'); const go = $('#go'); if (go) { go.disabled = busyN > 0 && !window.__noBlock; go.dataset.t = go.dataset.t || go.textContent; go.textContent = busyN > 0 ? 'جاري التحميل…' : go.dataset.t; } clearTimeout(busyT); if (busyN > 0) busyT = setTimeout(() => { $('#busyMsg').textContent = 'النت بطيء… لسه بيحمّل'; }, 12000); }
+function busyErr(m) { const el = $('#busy'); $('#busyMsg').textContent = m; el.classList.add('on', 'err'); setTimeout(() => { if (busyN === 0) el.classList.remove('on'); }, 6000); }
+addEventListener('error', (e) => { window.__err = window.__err || String(e.message); busyErr('خطأ: ' + String(e.message).slice(0, 80)); });
+addEventListener('unhandledrejection', (e) => { window.__err = window.__err || String(e.reason); });
+async function ensureVeh(v) {
+  if (v === 'kart' || vmodels[v].length) return; busy(1, 'جاري تحميل السيارة…');
+  try {
+    if (v === 'ferrari') { const fer = await loadGLB('./racing/models/ferrari.glb'); vmodels.ferrari = prepareCars(fer, CAR_HEX); vmodels.ferrari.forEach((x) => { x.userData = { sc: CARSCALE, tail: [0, 0.78, -2.1], tailX: 0.7, flame: 2.1 }; }); }
+    else { const c = await loadGLB('./racing/models/concept.glb'); vmodels.concept = prepareConcept(c, CAR_HEX); vmodels.concept.forEach((x) => { x.userData = { sc: CARSCALE, tail: [0, 0.7, -2.0], tailX: 0.65, flame: 2.1 }; }); }
+    if (S.veh === v) { useVeh(); showMenuCar(); }
+  } catch (e) { console.warn(v, e); busyErr('تعذّر تحميل السيارة، هنستخدم الكارت'); S.veh = 'kart'; useVeh(); showMenuCar(); buildMenu(); }
+  busy(-1);
+}
 async function boot() {
   resize(); addEventListener('resize', resize); applyQuality(); mmInit();
-  try {
-    const [fer, t] = await Promise.all([loadGLB('./racing/models/ferrari.glb'), loadGLB('./racing/models/decoration-tents.glb').catch(() => null)]);
-    vmodels.ferrari = prepareCars(fer, CAR_HEX); vmodels.ferrari.forEach((x) => { x.userData = { sc: CARSCALE, tail: [0, 0.78, -2.1], tailX: 0.7, flame: 2.2 }; }); vmodels.kart = buildKarts(CAR_HEX); tentsModel = t; useVeh();
-    loadGLB('./racing/models/concept.glb').then((c) => { vmodels.concept = prepareConcept(c, CAR_HEX); vmodels.concept.forEach((x) => { x.userData = { sc: CARSCALE, tail: [0, 0.7, -2.0], tailX: 0.65, flame: 2.1 }; }); if (S.veh === 'concept') { useVeh(); showMenuCar(); } }).catch((e) => { console.warn('concept', e); window.__err2 = String(e); });
-  } catch (e) { $('#loadMsg').textContent = 'تعذّر تحميل السيارات'; throw e; }
-  try { applyEnv(await prepEnv(S.env)); } catch (e) { console.error('env', e); }
-  buildTrack(); buildMenu(); showMenuCar(); $('#loading').classList.add('off'); window.__race = { get state() { return state; }, get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S };
-  frame();
+  vmodels.kart = buildKarts(CAR_HEX); useVeh(); buildMenu();
+  $('#loading').classList.add('off'); // menu UI is usable immediately; assets stream in behind it
+  window.__race = { get state() { return state; }, get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, ready: false };
+  busy(1, 'جاري تحميل البيئة…');
+  let ok = false; for (let a = 0; a < 2 && !ok; a++) { try { applyEnv(await prepEnv(S.env)); ok = true; } catch (e) { console.error('env', e); window.__err = String(e); } }
+  if (!ok) { busyErr('تعذّر تحميل البيئة'); S.env = 'forest'; try { applyEnv(await prepEnv('forest')); ok = true; } catch (e) { } }
+  if (ok) { buildTrack(); showMenuCar(); window.__race.ready = true; window.__err = ''; }
+  busy(-1); frame();
+  if (S.veh !== 'kart') ensureVeh(S.veh);
+  loadGLB('./racing/models/decoration-tents.glb', 1).then((t) => { tentsModel = t; }).catch(() => { });
   if (Q.get('demo')) { startGame(); }
 }
 boot().catch((e) => { console.error(e); window.__err = String(e); });
@@ -1042,6 +1072,9 @@ const CM = {
   win: [['مبروك يا بطل! الأول بجد 🏆', '🏆'], ['ده اللي اسمه سواق! ارفع الكاس 🥇', '🥇'], ['الجمهور واقف ليك! 🎉', '🎉']],
   podium: [['بطل برضه! على البوديوم 🥈', '🥈'], ['ما كانش وحش خالص، بكره الأول 👌', '👌']],
   lose: [['المرة الجاية بإذن الله 💪', '💪'], ['مش مهم الترتيب، المهم الشياكة 😎', '😎'], ['الأخلاق أهم من الكاس يا صاحبي 😂', '😂']],
+  hit: [['ضربة معلم! صاروخ في الهدف 🎯', '🎯'], ['اللي قدامك اتشوي! 🔥', '🔥'], ['بوم! كده تمام 💥', '💥']],
+  hurt: [['اتضربت! حد عايز يتخانق؟ 😤', '😤'], ['ده صاروخ ولا حسد؟! 🤕', '🤕'], ['لغم يا عم الحاج؟! 💣', '💣']],
+  shield: [['الدرع شغّال، حد يجرّب! 🛡️', '🛡️']],
   lap: [['لفة جديدة، نفَس جديد 🔁', '🔁']]
 };
 let cmOn = localStorage.getItem('aq-cm') !== 'off', cmVoice = localStorage.getItem('aq-voice') === 'on', cmLast = -9, cmKind = {}, cmBest = 99, cmLastTimer = 0, cmPrevRank = 0, cmEl = null;
@@ -1069,3 +1102,86 @@ function cmRank(rk, n) {
   mk('bVc', (v) => (v ? '🗣️' : '🤐'), () => cmVoice, (v) => { cmVoice = v; localStorage.setItem('aq-voice', v ? 'on' : 'off'); if (v) speak('يلا بينا يا بطل'); });
 })();
 window.__cm = cm;
+
+/* ---------- music (CC0, MintoDog / OpenGameArt) ---------- */
+let MU = null;
+function musicInit() {
+  if (MU) return; MU = {};
+  for (const [k, f] of [['menu', 'music-menu'], ['race', 'music-race']]) { const a = new Audio(`./racing/audio/${f}.mp3`); a.loop = true; a.preload = 'auto'; a.volume = 0; MU[k] = a; const p = a.play(); if (p && p.then) p.then(() => { if (k !== 'menu') a.pause(); }).catch(() => { MU.blocked = true; }); }
+  setInterval(() => {
+    const run = state === 'race' || state === 'cd' || state === 'finished'; const want = !soundOn ? null : run ? 'race' : 'menu';
+    for (const k of ['menu', 'race']) { const a = MU[k]; const tv = k === want ? (k === 'race' ? 0.3 : 0.45) : 0; a.volume = Math.max(0, Math.min(1, a.volume + Math.sign(tv - a.volume) * Math.min(0.06, Math.abs(tv - a.volume)))); if (k === want && a.paused) a.play().catch(() => { }); else if (k !== want && a.volume < 0.01 && !a.paused) a.pause(); }
+  }, 120);
+}
+
+
+/* ---------- items: boxes, rocket, mine, shield, turbo (CTR style) ---------- */
+const itemBoxes = [], projectiles = [], mines = [];
+let itemBtn = null;
+function buildItemBoxes() {
+  itemBoxes.length = 0;
+  const qt = canvasTex(64, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#ffe27a'); gr.addColorStop(1, '#ff7a1a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeRect(3, 3, w - 6, h - 6); g.fillStyle = '#5a1d00'; g.font = '900 46px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', w / 2, h / 2 + 3); });
+  const geo = new THREE.BoxGeometry(1.5, 1.5, 1.5), mat = new THREE.MeshBasicMaterial({ map: qt, fog: true });
+  for (const fr of [0.07, 0.27, 0.5, 0.71, 0.92]) for (const lat of [-4, 0, 4]) {
+    const i = Math.floor(fr * NN); const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat;
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, py[i] + 1.4, z); trackGroup.add(m);
+    const gs = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,210,90,.9)', 'rgba(255,140,30,.35)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); gs.scale.set(4, 4, 1); m.add(gs);
+    itemBoxes.push({ m, x, z, y: py[i] + 1.4, t: 0 });
+  }
+}
+const ITEM_ICON = { rocket: '🚀', mine: '💣', shield: '🛡️', turbo: '🔥' };
+function resetItems() { for (const p of projectiles) scene.remove(p.m); for (const m of mines) scene.remove(m.m); projectiles.length = 0; mines.length = 0; for (const b of itemBoxes) { b.t = 0; b.m.visible = true; } for (const c of cars) { c.item = null; c.itemT = 0; c.stun = 0; c.shield = 0; c.spin = 0; } updItemBtn(); }
+function updItemBtn() { if (!itemBtn) return; const it = player && player.item; itemBtn.textContent = it ? ITEM_ICON[it] : '❔'; itemBtn.classList.toggle('has', !!it); }
+function giveItem(c) {
+  if (c.item) return; const first = rankOf(c) === 1; const pool = first ? ['mine', 'shield', 'turbo'] : ['rocket', 'rocket', 'mine', 'shield', 'turbo'];
+  c.item = pool[Math.floor(Math.random() * pool.length)]; c.itemT = 2.5 + Math.random() * 5; if (c.human) { sfx('pick'); updItemBtn(); }
+}
+function stunCar(c, by, src) {
+  if (c.shield > 0) { c.shield = 0; if (c.human) cm('shield'); return; }
+  c.stun = 1.3; c.spin = 1.3; for (let j = 0; j < 22; j++) glow.emit(c.x, c.y + 0.8, c.z, (Math.random() - 0.5) * 18, Math.random() * 9, (Math.random() - 0.5) * 18, 0.6 + Math.random() * 0.4, 0.8, 0.15, 1, 0.55, 0.15, 1, 0.94);
+  if (Math.hypot(c.x - player.x, c.z - player.z) < 60) sfx('boom'); if (c.human) { fx.shake = Math.max(fx.shake, 1); cm('hurt', 1); } else if (by && by.human) cm('hit', 1);
+}
+function useItem(c) {
+  if (!c.item || state !== 'race') return; const it = c.item; c.item = null; if (c.human) updItemBtn();
+  if (it === 'shield') { c.shield = 7; }
+  else if (it === 'turbo') { c.padBoost = 2.2; if (c.human) { fx.flash = 0.5; sfx('nitro'); } }
+  else if (it === 'mine') {
+    const m = new THREE.Group(); const b = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), new THREE.MeshStandardMaterial({ color: 0x1a1a1e, roughness: 0.5, metalness: 0.6 })); m.add(b);
+    for (let k = 0; k < 8; k++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 6), b.material); const a = k / 8 * Math.PI * 2; sp.position.set(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55); sp.rotation.z = -Math.cos(a) * 1.57; sp.rotation.x = Math.sin(a) * 1.57; m.add(sp); }
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,50,30,1)', 'rgba(255,30,20,.5)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); gl.scale.set(1.6, 1.6, 1); gl.position.y = 0.75; m.add(gl);
+    const x = c.x - Math.sin(c.h) * 3.4, z = c.z - Math.cos(c.h) * 3.4; m.position.set(x, c.y + 0.6, z); scene.add(m); mines.push({ m, gl, x, z, owner: c, t: 0, arm: 0.8 });
+  } else if (it === 'rocket') {
+    let tg = null, bd = 1e9; for (const o of cars) { if (o === c) continue; const d = (o.prog - c.prog) * SP; if (d > 0 && d < bd) { bd = d; tg = o; } }
+    const g = new THREE.Group(); const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.2, 10), new THREE.MeshStandardMaterial({ color: 0xe8e8ee, metalness: 0.5, roughness: 0.3 })); body.rotation.x = Math.PI / 2; g.add(body);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 10), new THREE.MeshStandardMaterial({ color: 0xe02020 })); nose.rotation.x = Math.PI / 2; nose.position.z = 0.8; g.add(nose);
+    const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,200,80,1)', 'rgba(255,100,20,.6)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); fl.scale.set(2.2, 2.2, 1); fl.position.z = -0.9; g.add(fl);
+    g.position.set(c.x + Math.sin(c.h) * 2.5, c.y + 0.7, c.z + Math.cos(c.h) * 2.5); g.rotation.y = c.h; scene.add(g); projectiles.push({ m: g, tg, owner: c, t: 0, h: c.h, sp: Math.max(c.speed, 40) + 40 }); sfx('rocket');
+  }
+}
+function itemsUpdate(dt) {
+  for (const b of itemBoxes) { b.m.rotation.y += dt * 2.2; b.m.rotation.x += dt * 1.1; b.m.position.y = b.y + Math.sin(tAll * 3 + b.x) * 0.15; if (b.t > 0) { b.t -= dt; if (b.t <= 0) b.m.visible = true; } else for (const c of cars) if (!c.finished && Math.hypot(c.x - b.x, c.z - b.z) < 2.3) { b.t = 6; b.m.visible = false; giveItem(c); break; } }
+  for (const c of cars) {
+    if (!c.human && c.item && !c.finished) { c.itemT -= dt; if (c.itemT <= 0) useItem(c); }
+    if (c.shield > 0) c.shield -= dt; if (c.spin > 0) { c.spin -= dt; c.tilt.rotation.y = c.spin * 9; } else c.tilt.rotation.y = 0;
+    if (!c.shieldSp) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(120,200,255,.8)', 'rgba(60,140,255,.35)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); s.scale.set(5.2, 5.2, 1); s.position.y = 0.9; c.root.add(s); c.shieldSp = s; }
+    c.shieldSp.visible = c.shield > 0;
+  }
+  for (let k = projectiles.length - 1; k >= 0; k--) {
+    const p = projectiles[k]; p.t += dt; const g = p.m; let done = p.t > 4;
+    if (p.tg) { const dx = p.tg.x - g.position.x, dz = p.tg.z - g.position.z, d = Math.hypot(dx, dz) || 1; const th = Math.atan2(dx, dz); p.h += clamp(((th - p.h + Math.PI * 3) % (Math.PI * 2)) - Math.PI, -6 * dt, 6 * dt); if (d < 3) { stunCar(p.tg, p.owner); done = true; } }
+    g.position.x += Math.sin(p.h) * p.sp * dt; g.position.z += Math.cos(p.h) * p.sp * dt; g.rotation.y = p.h; glow.emit(g.position.x, g.position.y, g.position.z, 0, 0.5, 0, 0.3, 0.5, 0.5, 0.5, 0.5, 0.4, 1, 0.94);
+    if (done) { scene.remove(g); projectiles.splice(k, 1); }
+  }
+  for (let k = mines.length - 1; k >= 0; k--) {
+    const m = mines[k]; m.t += dt; m.gl.material.opacity = 0.5 + 0.5 * Math.sin(tAll * 8); let hitc = null;
+    for (const c of cars) if (!c.finished && (c !== m.owner || m.t > m.arm) && Math.hypot(c.x - m.x, c.z - m.z) < 2.4) { hitc = c; break; }
+    if (hitc) { stunCar(hitc, m.owner); scene.remove(m.m); mines.splice(k, 1); }
+  }
+}
+(function () {
+  const b = document.createElement('button'); b.id = 'itemBtn'; b.textContent = '❔'; document.getElementById('hud').appendChild(b); itemBtn = b;
+  const fire = (e) => { e.preventDefault(); e.stopPropagation(); if (player) useItem(player); };
+  b.addEventListener('pointerdown', fire); b.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+  if (window.__race) window.__race.giveItem = (it) => { player.item = it; updItemBtn(); };
+  window.__items = { give: (it) => { player.item = it; updItemBtn(); }, use: () => useItem(player), boxes: itemBoxes, mines, projectiles };
+})();

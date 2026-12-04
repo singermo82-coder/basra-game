@@ -100,7 +100,14 @@ html,body,button{font-family:Cairo,Tajawal,Tahoma,Arial,sans-serif}
 .seg button{border-radius:12px;font-weight:900}
 .go{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:28px;letter-spacing:1px;background:linear-gradient(180deg,#ffd45a,#ff8a1a 55%,#e8541c);border:2px solid #ffe9a8;color:#3a1200;box-shadow:0 8px 26px rgba(255,130,30,.5),inset 0 2px 0 #fff7;animation:glow 1.8s ease-in-out infinite alternate}
 @keyframes glow{from{box-shadow:0 6px 20px rgba(255,130,30,.35),inset 0 2px 0 #fff7}to{box-shadow:0 8px 34px rgba(255,150,40,.85),inset 0 2px 0 #fff7}}
+#itemBtn{position:absolute;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;padding:0;font-size:36px;display:grid;place-items:center;pointer-events:auto;background:rgba(20,10,40,.6);border:3px solid rgba(255,255,255,.35);opacity:.7}
+#itemBtn.has{opacity:1;border-color:#ffd45a;background:radial-gradient(circle at 40% 30%,#ffe9a0,#ff8a1a);box-shadow:0 0 22px rgba(255,170,40,.8);animation:ipulse .8s ease-in-out infinite alternate}
+@keyframes ipulse{to{transform:scale(1.08)}}
+#busy{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 92px);transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:7px 14px;border-radius:20px;background:rgba(20,10,40,.85);border:1px solid var(--line);font-size:13px;font-weight:900;z-index:8;white-space:nowrap}#busy.on{display:flex}#busy.err{background:rgba(120,20,20,.9)}
+#busy i{width:14px;height:14px;border-radius:50%;border:3px solid #ffd45a;border-top-color:transparent;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.go:disabled{opacity:.6;animation:none;filter:grayscale(.3)}
 </style>
+<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
 </head>
 <body>
@@ -123,11 +130,12 @@ html,body,button{font-family:Cairo,Tajawal,Tahoma,Arial,sans-serif}
     <div class="row"><label>عدد اللفّات</label><div class="seg" id="lapSel"></div></div>
     <div class="row"><label>جودة الرسوم</label><div class="seg" id="qSel"></div></div>
     <div id="best"></div>
-    <div style="font-size:11px;opacity:.55;text-align:center">موديل السيارة الواقعية: Ferrari 458 بواسطة vicent091036 (CC BY 4.0) · Car Concept (Khronos، CC BY 4.0) · خلفيات Poly Haven (CC0) · أصوات Kenney (CC0) · three.js (MIT)</div>
+    <div style="font-size:11px;opacity:.55;text-align:center">موديل السيارة الواقعية: Ferrari 458 بواسطة vicent091036 (CC BY 4.0) · Car Concept (Khronos، CC BY 4.0) · خلفيات Poly Haven (CC0) · أصوات Kenney (CC0) · موسيقى MintoDog (CC0) · three.js (MIT)</div>
     <button class="go" id="go">ابدأ السباق ←</button>
   </div>
 </div>
 <div id="results" class="ov"><div class="box"><h2 id="resTitle"></h2><ul id="resList"></ul><div id="resNote"></div><button class="go" id="again" style="min-height:50px;font-size:18px">سباق جديد</button><button id="toMenu">القائمة</button></div></div>
+<div id="busy"><i></i><span id="busyMsg"></span></div>
 <div id="loading"><div><b id="loadName">نيترو كارت</b><p id="loadMsg">جاري التحميل…</p></div></div>
 <script type="module" src="./racing/game.js"></script>
 </body>
