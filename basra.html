@@ -3060,9 +3060,10 @@ body.game-active .table-area .card{box-shadow:0 5px 12px #0008!important}
         requestAnimationFrame(() => window.scrollTo(0, 0));
         document.getElementById('roomDisplay').textContent = myRoom;
         if (gameListener) gameRef().off('value', gameListener);
-        gameListener = snap => { const game = snap.val(); if (game) renderGame(game); };
+        gameListener = snap => { const game = snap.val(); if (game) { window.__basraLast = game; renderGame(game); } };
         gameRef().on('value', gameListener);
         playSfx('join');
+        if (!enteredCode && !playWithAI && window.AQLobby) AQLobby.track('basra', myRoom, function () { return window.__basraLast; });
       } catch (error) {
         console.error(error);
         showSetupError(error.message || 'حدث خطأ أثناء الاتصال بقاعدة البيانات.');
@@ -5241,6 +5242,8 @@ html body.game-active.game-active .hand-cards .card .card-center,html body.game-
   var c=document.querySelector('.container');if(c)c.appendChild(dock);
 })();
 </script>
+<script src="aq-lobby.js?v=3"></script>
+<script src="aq-lobby-mount.js?v=1"></script>
 </body>
 </html>
 

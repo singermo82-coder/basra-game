@@ -138,7 +138,7 @@
       if (next === undefined) return { committed: false, snapshot: snapOf(now) };
       if (cur.data === null && parts.length) throw new Error('room missing');
       var room = withSub(cur.data, parts, next);
-      if (await cas(key, game, code, room, cur.v)) { notifyKey(key); return { committed: true, snapshot: snapOf(next) }; }
+      if (await cas(key, game, code, room, cur.v)) { if (cur.data === null && !parts.length && window.AQLobby && AQLobby.track) { try { AQLobby.track(game, code, function () { var c = cache[key]; return c && c.data; }); } catch (e) {} } notifyKey(key); return { committed: true, snapshot: snapOf(next) }; }
       await sleep(40 + i * 45);
     }
     throw new Error('conflict');

@@ -85,5 +85,52 @@
     var c = A.cur; A.cur = null;
     if (c) rpc('lobby_del', { p_game: A.game, p_code: c.code }).catch(function () {});
   };
+
+  /* ---------- simple mode: games that keep their own create/join flow ---------- */
+  function cnt(o) { return o ? Object.keys(o).map(function (k) { return o[k]; }).filter(Boolean).length : 0; }
+  function firstName(o) { var v = o ? Object.keys(o).map(function (k) { return o[k]; }).filter(Boolean)[0] : null; return v && v.name; }
+  var EX = {
+    snakes: function (d) { return { waiting: d.status === 'waiting', seats: +d.max || 2, filled: cnt(d.players), host: firstName(d.players) }; },
+    ludo: function (d) { return { waiting: d.status === 'waiting', seats: +d.max || 2, filled: cnt(d.players), host: firstName(d.players) }; },
+    domino: function (d) { var h = d.players && d.hostId && d.players[d.hostId]; return { waiting: d.status === 'waiting', seats: 2, filled: cnt(d.players), host: (h && h.name) || firstName(d.players) }; },
+    chess: function (d) { return { waiting: !d.guest, seats: 2, filled: d.guest ? 2 : 1, host: d.host }; },
+    tawla: function (d) { return { waiting: !d.guest, seats: 2, filled: d.guest ? 2 : 1, host: d.host }; },
+    basra: function (d) { var f = cnt(d.players); return { waiting: f < 2 && d.status !== 'over', seats: 2, filled: f, host: firstName(d.players) }; }
+  };
+  var SELF = { skrew: 1, uno: 1 }, tracked = {};
+  function pubOn() { try { return localStorage.getItem('aq-lobby-pub') !== '0'; } catch (e) { return true; } }
+  /* a game page calls this when this browser created room `code`; peek() returns the room's latest data */
+  A.track = function (game, code, peek) {
+    if (SELF[game] || !EX[game]) return;
+    var id = game + '_' + code; if (tracked[id]) return;
+    var t = tracked[id] = { sig: '', at: 0, live: false };
+    var stop = function () { clearInterval(t.iv); delete tracked[id]; if (t.live) rpc('lobby_del', { p_game: game, p_code: code }).catch(function () {}); };
+    t.stop = stop;
+    t.iv = setInterval(function () {
+      var d = peek(); if (!d) return;
+      var x = EX[game](d);
+      if (!x.waiting || x.filled >= x.seats) { stop(); return; }
+      if (!pubOn()) { if (t.live) { t.live = false; t.sig = ''; rpc('lobby_del', { p_game: game, p_code: code }).catch(function () {}); } return; }
+      var sig = x.filled + '/' + x.seats + '/' + x.host;
+      if (sig === t.sig && Date.now() - t.at < 25000) return;
+      t.sig = sig; t.at = Date.now(); t.live = true;
+      rpc('lobby_pub', { p_game: game, p_code: code, p_host: x.host || 'لاعب', p_seats: x.seats, p_filled: Math.max(1, x.filled), p_opts: {} }).catch(function () {});
+    }, 3000);
+  };
+  window.addEventListener('pagehide', function () {
+    Object.keys(tracked).forEach(function (id) { var t = tracked[id]; if (t && t.live) { var g = id.split('_')[0], c = id.slice(g.length + 1); try { fetch(URL_ + 'lobby_del', { method: 'POST', keepalive: true, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_game: g, p_code: c }) }); } catch (e) {} } });
+  });
+  /* cfg: {game, before (element to insert in front of), onJoin(code)} */
+  A.mountSimple = function (cfg) {
+    A.game = cfg.game; A.spec = { options: [] }; A.onJoin = cfg.onJoin; A.box = cfg.before.parentNode;
+    var wrap = document.createElement('div'); wrap.className = 'lbx';
+    wrap.innerHTML = '<div class="hd"><h4>🟢 الغرف المفتوحة</h4><button type="button" id="lbRef">تحديث</button></div><div class="rooms" id="lbList"></div><label class="chk"><input type="checkbox" id="lbPub"> الغرفة اللي أعملها تظهر للكل في القائمة (عامة)</label>';
+    cfg.before.parentNode.insertBefore(wrap, cfg.before);
+    var cb = $('lbPub'); cb.checked = pubOn(); cb.onchange = function () { try { localStorage.setItem('aq-lobby-pub', cb.checked ? '1' : '0'); } catch (e) {} };
+    A.listEl = $('lbList'); $('lbRef').onclick = refresh; paint([]);
+    clearInterval(A.timer); A.timer = setInterval(refresh, 3000);
+    document.addEventListener('click', function () { setTimeout(refresh, 60); }, true);
+    setTimeout(refresh, 300);
+  };
   window.AQLobby = A;
 })();
