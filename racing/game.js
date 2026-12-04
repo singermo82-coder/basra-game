@@ -133,7 +133,9 @@ function groundH(x, z, i, dist) {
   const far = fbm(x / 230 + 7, z / 230 + 3);
   const amp = (7 + 46 * sstep(90, 620, dist)) * (ENV.amp || 1);
   const hills = (far - 0.45) * amp * 1.8;
-  return lerp(py[i] - 1.1, Math.max(hills, py[i] - 1.1 - 4 * 0) + 0, sstep(14, 90, dist));
+  let h = lerp(py[i] - 1.1, Math.max(hills, py[i] - 1.1 - 4 * 0) + 0, sstep(14, 90, dist));
+  if (ENV.sea) h -= sstep(0.46, 0.6, fbm(x / 150 + 20, z / 150 - 11)) * sstep(45, 100, dist) * 26;
+  return h;
 }
 function trackFrame(i) { return { x: px[i], z: pz[i], tx: tx[i], tz: tz[i], rx: tz[i], rz: -tx[i], y: py[i] }; }
 
@@ -209,6 +211,7 @@ function buildTrack() {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
   if (ENVR) { ENVR.groundTex.repeat.set(sx / 16, sz / 16); } terrain = new THREE.Mesh(geo, new THREE.MeshLambertMaterial(ENVR ? { vertexColors: true, map: ENVR.groundTex, emissiveMap: ENVR.groundTex, emissive: 0x2e3224 } : { vertexColors: true, map: grassTex })); terrain.receiveShadow = true; terrain.frustumCulled = false; trackGroup.add(terrain);
+  if (ENV.sea) { const wm = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz), new THREE.MeshStandardMaterial({ color: ENV.seaC, roughness: 0.06, metalness: 0.1, envMapIntensity: 1.3, transparent: true, opacity: 0.93 })); wm.rotation.x = -Math.PI / 2; wm.position.set(cx, -3.2, cz); trackGroup.add(wm); }
   if (ENVR) { scatterScenery(q0, e, q, m4, col); } else {
   const tg = []; const trunk = new THREE.CylinderGeometry(0.35, 0.5, 3, 6); trunk.translate(0, 1.5, 0);
   const cone1 = new THREE.ConeGeometry(2.8, 5.5, 7); cone1.translate(0, 5, 0); const cone2 = new THREE.ConeGeometry(2.1, 4.5, 7); cone2.translate(0, 8, 0);
@@ -310,7 +313,7 @@ function roadsideProps(q0, col) {
     const cms = [new THREE.InstancedMesh(mkCrown(0.61, 7.5, trunkH + 1.2), crownMats[0], NTr), new THREE.InstancedMesh(mkCrown(0.93, 6, trunkH + 1.8), crownMats[1], NTr)]; const cn = [0, 0]; let n = 0;
     for (let t = 0; t < NTr * 6 && n < NTr; t++) {
       const i = (rnd() * NN) | 0, side = rnd() < 0.5 ? -1 : 1, lat = 17 + Math.pow(rnd(), 1.5) * 90; const p = place(lat, side, i); const [ni, d] = nearest(p.x, p.z, -1); if (d < 13.5) continue;
-      const sc = (forest ? 1.1 : 0.9) + rnd() * 0.8; v.set(p.x, groundH(p.x, p.z, ni, d) - 0.1, p.z); q.setFromEuler(e.set(0, rnd() * 6.28, 0)); s.set(sc * (rnd() < 0.5 ? 1 : -1) * 1, sc * (0.9 + rnd() * 0.3), sc); m4.compose(v, q, s); tm.setMatrixAt(n++, m4);
+      const gy = groundH(p.x, p.z, ni, d); if (E.sea && gy < -1.5) continue; const sc = (forest ? 1.1 : 0.9) + rnd() * 0.8; v.set(p.x, gy - 0.1, p.z); q.setFromEuler(e.set(0, rnd() * 6.28, 0)); s.set(sc * (rnd() < 0.5 ? 1 : -1) * 1, sc * (0.9 + rnd() * 0.3), sc); m4.compose(v, q, s); tm.setMatrixAt(n++, m4);
       const k = rnd() < 0.55 ? 0 : 1; cms[k].setMatrixAt(cn[k], m4); const sh = 0.78 + rnd() * 0.3; cms[k].setColorAt(cn[k]++, col.setRGB(sh * (desert ? 1.3 : forest ? 0.62 : 1), sh * (desert ? 1.1 : 1), sh * (desert ? 0.7 : forest ? 0.85 : 0.95))); 
     }
     tm.count = n; cms[0].count = cn[0]; cms[1].count = cn[1]; tm.frustumCulled = false; cms.forEach((c) => { c.frustumCulled = false; add(c, false); }); add(tm, true);
@@ -480,6 +483,12 @@ const ENVS = {
     leaf: [0x4a7a30, 0x5a8a38], leafDark: [0x2f5a28], bark: 0x4a3626,
     trees: [],
     rocks: [['stone_largeB', 1, 2]] },
+  farm: { label: 'مزارع', bg: 'bg-farm.jpg', sky: 'sky-farm.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xe0d890, near: 0xb8a878, alt: 0xb0a860, far: 0x9a9a60, exp: 0.95, sunI: 2.6, sunC: 0xffd8a8, hemiS: 0xcfe2ff, hemiG: 0x7a7040, hemiI: 0.8, fogK: 1.0, fogN: 160, fogF: 1100, dens: 0.3, amp: 0.12, bld: 2,
+    leaf: [0x4a7a30], leafDark: [0x2f5a28], bark: 0x4a3626, trees: [],
+    rocks: [['stone_largeB', 1.2, 2.5], ['rock_largeA', 1.2, 2.5]] },
+  coast: { label: 'ساحل', bg: 'bg-coast.jpg', sky: 'sky-coast.hdr', ground: 'sand.jpg', shoulder: 'sand.jpg', tint: 0xf2e4c8, near: 0xe0d0a8, alt: 0xd8c090, far: 0xb8a888, exp: 1.0, sunI: 2.4, sunC: 0xffc890, hemiS: 0xd0dcff, hemiG: 0xa89070, hemiI: 0.85, fogK: 1.0, fogN: 160, fogF: 1100, dens: 0.12, amp: 0.25, sea: 1, seaC: 0x2d6f8a,
+    leaf: [0x6a8a4a], leafDark: [0x4a6a38], bark: 0x5a4636, trees: [],
+    rocks: [['rock_largeA', 1.5, 4], ['rock_largeC', 1.5, 4], ['stone_largeB', 1.2, 3]] },
   sunset: { label: 'غروب', sky: 'sky-sunset.hdr', ground: 'grass.jpg', shoulder: 'gravel.jpg', tint: 0xd8c690, near: 0xc09a68, alt: 0x9a8a48, far: 0x7a6a58, exp: 1.0, sunI: 2.9, sunC: 0xffc690, hemiS: 0xbcd2ff, hemiG: 0x8a6a40, hemiI: 0.75, fogK: 1.0, fogN: 140, fogF: 1150, dens: 2.2, amp: 1,
     leaf: [0x4a6a2a, 0x7a8a2a, 0xa86a22], leafDark: [0x2f4a28], bark: 0x4a3626,
     trees: [],
@@ -763,7 +772,7 @@ function buildMenu() {
   const seg = (id, items, cur, cb) => { const el = $(id); el.innerHTML = ''; items.forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; if (v === cur) b.className = 'on'; b.onclick = () => { cb(v); saveS(); buildMenu(); sfx('click'); audioInit(); }; el.appendChild(b); }); };
   seg('#diffSel', [[0, 'سهل'], [1, 'عادي'], [2, 'صعب']], S.diff, (v) => { S.diff = v; });
   seg('#lapSel', [[2, '٢'], [3, '٣'], [5, '٥']], S.laps, (v) => { S.laps = v; });
-  seg('#eSel', [['forest', 'غابة'], ['desert', 'صحراء'], ['sunset', 'غروب'], ['country', 'ريف'], ['town', 'مدينة']], S.env, (v) => { if (v !== S.env) setEnv(v); });
+  seg('#eSel', [['forest', 'غابة'], ['desert', 'صحراء'], ['sunset', 'غروب'], ['country', 'ريف'], ['town', 'مدينة'], ['farm', 'مزارع'], ['coast', 'ساحل']], S.env, (v) => { if (v !== S.env) setEnv(v); });
   seg('#vSel', [['kart', 'كارت كرتوني'], ['ferrari', 'سيارة واقعية']], S.veh, (v) => { S.veh = v; saveS(); useVeh(); showMenuCar(); sfx('click'); });
   seg('#qSel', [['auto', 'تلقائي'], ['low', 'منخفضة'], ['med', 'متوسطة'], ['high', 'عالية']], S.quality, (v) => { S.quality = v; if (v !== 'auto') qLevel = QLEVELS.indexOf(v); else qLevel = matchMedia('(pointer:coarse)').matches ? 1 : 2; applyQuality(); buildTrack(); });
   $('#best').textContent = S.best ? `أفضل زمن سباق: ${fmt(S.best)}` : '';
