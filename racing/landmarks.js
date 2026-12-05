@@ -27,23 +27,15 @@ function egypt() {
     add(g, pyr(b, h), sand, x, 0, z);
     add(g, pyr(b * 0.14, h * 0.14), cap, x, h * 0.86, z).scale.set(1.01, 1.01, 1.01);
   }
-  const S = new THREE.Group(); S.position.set(-60, 0, 95); S.userData.sph = 1; g.add(S);
-  const tsx = (rep) => { const m = stone('./racing/lm/sph-body.jpg', rep, rep, 0xffffff); m.emissive.setHex(0xb08848); m.emissiveIntensity = 0.9; return m; }; const body = tsx(0.05), plain = M(0xd2a964, 0.32), lite = M(0xe0bc78, 0.35), sdk = M(0x7a5a2c, 0.1), eye = M(0x3a2810, 0.05), face = M(0xcfa460, 0.3);
-  add(S, ext([[-40, 0], [40, 0], [44, 3], [-42, 3]], 34, 1), M(0xc09a5c, 0.2), 0, 0, 2);
-  // seated body: haunches, sagging back, chest and neck rise (side profile, rounded by a bevel)
-  add(S, ext([[-38, 3], [-38, 10], [-32, 17], [-22, 20], [-10, 19], [0, 21], [6, 28], [9, 38], [15, 38], [17, 28], [18, 14], [16, 3]], 22, 2.5), body, 0, 0, 0);
-  // forelegs: taper from the shoulder down to the paws
-  for (const sx of [-1, 1]) add(S, ext([[8, 3], [8, 12], [14, 12], [38, 7], [46, 5], [46, 3]], 7, 1.5), tsx(0.07), sx * 8.5, 0, 0);
-  // head: nemes headdress as a flared trapezoid (front view), back piece, and a small face block
-  const flare = new THREE.Shape([new THREE.Vector2(-7, 7), new THREE.Vector2(7, 7), new THREE.Vector2(14, -12), new THREE.Vector2(-14, -12)]);
-  const fg = new THREE.ExtrudeGeometry(flare, { depth: 11, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelSegments: 1 }); fg.translate(0, 0, -5.5);
-  add(S, fg, lite, 0, 41, 9);                                                  // headdress back and flared flaps (wide at the bottom)
-  const hd = add(S, new THREE.CylinderGeometry(4.6, 5.6, 14, 8), face, 0, 44, 14); hd.scale.set(1, 1, 0.9);
-  add(S, new THREE.SphereGeometry(5.2, 8, 6), face, 0, 51.5, 13.5).scale.set(1, 0.7, 0.9);
-  add(S, box(1.6, 1.4, 1), eye, -2, 47, 18.4); add(S, box(1.6, 1.4, 1), eye, 2, 47, 18.4);
-  add(S, box(1.6, 3.4, 1.6), sdk, 0, 43.5, 18.8); add(S, box(4, 0.8, 1), sdk, 0, 39.8, 18.3);
-  S.rotation.y = -0.45;
-  cairoTower(g);
+  // Sphinx: cutout of the user's photo on a plane (sky removed, bottom faded into the sand)
+  const st = TL.load('./racing/lm/sphinx-cut.webp'); st.colorSpace = THREE.SRGBColorSpace; st.anisotropy = 4;
+  const S = new THREE.Mesh(new THREE.PlaneGeometry(50 * 352 / 391, 50), new THREE.MeshBasicMaterial({ map: st, transparent: true, alphaTest: 0.45, side: THREE.DoubleSide, color: 0xe6e0d8 }));
+  S.position.set(-55, 22, 100); S.userData.sph = 1; g.add(S);
+  S.rotation.y = 0.22;
+  // Cairo Tower: cutout of the user's photo (sky removed, base faded into the sand)
+  const ct = TL.load('./racing/lm/cairo-cut.webp'); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 4;
+  const C = new THREE.Mesh(new THREE.PlaneGeometry(150 * 90 / 645, 150), new THREE.MeshBasicMaterial({ map: ct, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, color: 0xe6e0d8 }));
+  C.position.set(285, 73, 30); C.rotation.y = 0.2; C.userData.cairo = 1; g.add(C);
   return g;
 }
 function uae() { // Burj Khalifa
@@ -115,17 +107,5 @@ function morocco() { // Hassan II Mosque
   return g;
 }
 
-function cairoTower(g) { // Cairo Tower (Gezira): lattice shaft, observation crown, mast; flat Nile strip and a few city blocks
-  const T = new THREE.Group(); T.position.set(300, 0, 20); T.scale.setScalar(1.25); T.userData.cairo = 1; g.add(T);
-  const lat = stone('./racing/lm/cairo-lattice.jpg', 3, 1, 0xffffff), cream = M(0xe6d6b0, 0.4), gold = M(0xc8a860, 0.5), steel = M(0xd8dde2, 0.6);
-  const shaft = new THREE.LatheGeometry([[11, 0], [8.5, 30], [6.5, 70], [6, 100], [7, 118], [9, 124]].map(([r, y]) => new THREE.Vector2(r, y)), 16);
-  add(T, shaft, lat, 0, 0, 0);
-  add(T, cyl(14, 10, 8, 16), cream, 0, 124, 0); add(T, cyl(14.5, 14.5, 12, 16), gold, 0, 132, 0); add(T, cyl(13, 14.5, 4, 16), cream, 0, 144, 0); add(T, cyl(9, 13, 6, 16), cream, 0, 148, 0);
-  add(T, cyl(4, 8, 8, 12), cream, 0, 154, 0); add(T, cyl(0.7, 1.6, 52, 8), steel, 0, 162, 0);
-  add(T, cyl(24, 28, 6, 18), M(0xcfc2a0, 0.25), 0, 0, 0);
-  const water = M(0x2a6a96, 0.18); add(T, box(190, 0.6, 36), water, 0, 0.4, 72);
-  for (const [x, z, w, h] of [[-50, -30, 24, 46], [-24, -42, 20, 66], [-80, -26, 22, 34], [30, -40, 26, 40], [60, -28, 20, 28]]) add(T, box(w, h, 18), M(0x8fa4c0, 0.3), x, h / 2, z);
-  return T;
-}
 export const BUILD = { egypt, uae, saudi, kuwait, qatar, jordan, morocco };
 export function build(name) { const f = BUILD[name]; return f ? f() : null; }
