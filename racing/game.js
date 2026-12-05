@@ -253,7 +253,7 @@ function buildTrack() {
     const i = Math.floor(fr * NN); const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 10), new THREE.MeshBasicMaterial({ map: padT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true }));
     const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat; m.position.set(x, py[i] + 0.11, z); m.quaternion.setFromEuler(e.set(-Math.PI / 2, 0, 0)); m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(tx[i], tz[i]))); trackGroup.add(m); pads.push({ x, z, i, m, cd: 0 });
   }
-  buildItemBoxes();
+  buildItemBoxes(); placeLandmark();
   // tents decoration near the start (Kenney CC0)
   if (tentsModel) for (const [i, side] of [[NN - 40, 1], [34, -1], [Math.floor(NN * 0.5), 1]]) { const t = tentsModel.clone(true); const lat = 52; t.position.set(px[i] + tz[i] * lat * side, py[i] - 1.2, pz[i] - tx[i] * lat * side); t.scale.setScalar(4); t.rotation.y = Math.atan2(tx[i], tz[i]); t.traverse((c) => { if (c.isMesh) c.castShadow = c.receiveShadow = true; }); trackGroup.add(t); }
 }
@@ -604,6 +604,18 @@ const ENVS = {
     trees: [],
     rocks: [['rock_largeA', 1.5, 4], ['rock_largeC', 1.5, 4], ['stone_largeB', 1.2, 3]] },
 };
+const COUNTRIES = { egypt: ['bright', '🇪🇬 مصر'], uae: ['sunset', '🇦🇪 الإمارات'], saudi: ['bright', '🇸🇦 السعودية'], kuwait: ['coast', '🇰🇼 الكويت'], qatar: ['desert', '🇶🇦 قطر'], jordan: ['mountain', '🇯🇴 الأردن'], morocco: ['highland', '🇲🇦 المغرب'] };
+const CTRY_READY = ['egypt']; // countries whose landmark is built
+for (const id of CTRY_READY) { const [base, label] = COUNTRIES[id]; ENVS[id] = { ...ENVS[base], label, landmark: id, th: base }; }
+let LMP = null, LMSEQ = 0;
+function placeLandmark() { // lazy: fetched after the track is up, never blocks Start
+  const name = ENV.landmark; const seq = ++LMSEQ; if (!name) return;
+  (LMP ||= import('./landmarks.js?v=tab8')).then((L) => {
+    if (seq !== LMSEQ || ENV.landmark !== name) return; const g = L.build(name); if (!g) return;
+    const i = (NN + 30) % NN, lat = 175; const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat; const [j, d] = nearest(x, z, -1);
+    g.position.set(x, groundH(x, z, j, d) - 1.5, z); g.rotation.y = Math.atan2(-tz[i], tx[i]); trackGroup.add(g); window.__lm = g;
+  }).catch((e) => console.warn('landmark', e));
+}
 let ENV = ENVS[S.env] || ENVS.forest, ENVR = null; const ENVCACHE = {};
 const CACHE_V = 'nk-v4';
 try { caches.keys().then((ks) => ks.filter((k) => k !== CACHE_V && k.startsWith('nk-')).forEach((k) => caches.delete(k))).catch(() => { }); } catch (e) { }
@@ -951,8 +963,8 @@ function buildMenu() {
   const seg = (id, items, cur, cb) => { const el = $(id); el.innerHTML = ''; items.forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; if (v === cur) b.className = 'on'; b.onclick = () => { cb(v); saveS(); buildMenu(); sfx('click'); audioInit(); }; el.appendChild(b); }); };
   seg('#diffSel', [[0, 'سهل'], [1, 'عادي'], [2, 'صعب']], S.diff, (v) => { S.diff = v; });
   seg('#lapSel', [[2, '٢'], [3, '٣'], [5, '٥']], S.laps, (v) => { S.laps = v; });
-  seg('#eSel', [['forest', 'غابة'], ['desert', 'صحراء'], ['sunset', 'غروب'], ['country', 'ريف'], ['town', 'مدينة'], ['farm', 'مزارع'], ['coast', 'ساحل'], ['night', 'دائري ليلي'], ['ringsunset', 'دائري غروب'], ['storm', 'ريف عاصف'], ['alpine', 'جبال ذهبية'], ['highland', 'مرتفعات'], ['bright', 'صحراء سريعة'], ['mountain', 'جبل']], S.env, (v) => { if (v !== S.env) setEnv(v); });
-  $('#eSel').querySelectorAll('button').forEach((b, i) => { const id = ['forest','desert','sunset','country','town','farm','coast','night','ringsunset','storm','alpine','highland','bright','mountain'][i]; b.style.setProperty('--th', id === 'sunset' ? 'linear-gradient(180deg,#5a3a8a,#ff8a50 70%,#ffd08a)' : 'url(racing/env/th-' + id + '.jpg)'); b.classList.add('thb'); if (b.classList.contains('on')) setTimeout(() => b.scrollIntoView({ inline: 'center', block: 'nearest' }), 0); });
+  seg('#eSel', [['forest', 'غابة'], ['desert', 'صحراء'], ['sunset', 'غروب'], ['country', 'ريف'], ['town', 'مدينة'], ['farm', 'مزارع'], ['coast', 'ساحل'], ['night', 'دائري ليلي'], ['ringsunset', 'دائري غروب'], ['storm', 'ريف عاصف'], ['alpine', 'جبال ذهبية'], ['highland', 'مرتفعات'], ['bright', 'صحراء سريعة'], ['mountain', 'جبل'], ...CTRY_READY.map((k) => [k, ENVS[k].label])], S.env, (v) => { if (v !== S.env) setEnv(v); });
+  $('#eSel').querySelectorAll('button').forEach((b, i) => { let id = ['forest','desert','sunset','country','town','farm','coast','night','ringsunset','storm','alpine','highland','bright','mountain',...CTRY_READY][i]; id = ENVS[id] && ENVS[id].th || id; b.style.setProperty('--th', id === 'sunset' ? 'linear-gradient(180deg,#5a3a8a,#ff8a50 70%,#ffd08a)' : 'url(racing/env/th-' + id + '.jpg)'); b.classList.add('thb'); if (b.classList.contains('on')) setTimeout(() => b.scrollIntoView({ inline: 'center', block: 'nearest' }), 0); });
   seg('#vSel', [['kart', 'كارت كرتوني'], ['ferrari', 'سيارة واقعية'], ['concept', 'سيارة كونسبت']], S.veh, (v) => { S.veh = v; saveS(); useVeh(); showMenuCar(); sfx('click'); ensureVeh(v); });
   seg('#fSel', [['auto', 'تلقائي'], ['30', '30 (أبرد)'], ['45', '45'], ['60', '60']], S.fpscap, (v) => { S.fpscap = v; saveS(); });
   seg('#qSel', [['auto', 'تلقائي'], ['low', 'منخفضة'], ['med', 'متوسطة'], ['high', 'عالية']], S.quality, (v) => { S.quality = v; if (v !== 'auto') qLevel = QLEVELS.indexOf(v); else qLevel = matchMedia('(pointer:coarse)').matches ? 1 : 2; applyQuality(); buildTrack(); });
@@ -1069,6 +1081,7 @@ function updateCamera(dt0) {
   const sh = (REDUCED ? 0 : 1) * (fx.shake * 0.5 + (c.boost ? 0.1 : 0) + (sp > 0.7 ? 0.03 : 0) + (OLD && c.speed > 50 ? 0.015 : 0)); fx.shake *= Math.pow(0.02, dt0);
   camera.position.copy(camPos); camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh;
   const la = camMode === 2 ? 30 : 7; camera.lookAt(c.x + Math.sin(camYaw) * la, c.y + (camMode === 2 ? 1.0 : 1.2), c.z + Math.cos(camYaw) * la);
+  if (window.__lmView) { camera.position.copy(window.__lmView.p); camera.lookAt(window.__lmView.t); } // debug: landmark screenshots
   const base = camera.aspect < 0.8 ? 74 : 64; const ft = base + sp * 22 + (c.boost ? 18 : 0); fov += (ft - fov) * Math.min(1, dt * 4); camera.fov = fov; camera.updateProjectionMatrix();
   { const far = camMode === 1; if (far !== _farMode) { _farMode = far; applyQuality(); if (sun && QSET[qLevel].shadow) sun.castShadow = !far; } if (ENV) { scene.fog.far = far ? Math.min(ENV.fogF, 520) : ENV.fogF; scene.fog.near = far ? Math.min(ENV.fogN, 90) : ENV.fogN; camera.far = far ? 700 : 2600; } }
   sun.position.set(c.x, c.y, c.z).addScaledVector(SUNDIR, 150); sun.target.position.set(c.x, c.y, c.z); sun.target.updateMatrixWorld();
