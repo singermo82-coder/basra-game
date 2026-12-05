@@ -608,13 +608,13 @@ let ENV = ENVS[S.env] || ENVS.forest, ENVR = null; const ENVCACHE = {};
 const CACHE_V = 'nk-v4';
 try { caches.keys().then((ks) => ks.filter((k) => k !== CACHE_V && k.startsWith('nk-')).forEach((k) => caches.delete(k))).catch(() => { }); } catch (e) { }
 async function cu(u) { // cache-first (Cache Storage) -> blob URL, so repeat visits need no network; any failure falls back to the plain URL
-  try { if (!('caches' in window)) return u; const c = await caches.open(CACHE_V); let r = await c.match(u); if (!r) { const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 30000); r = await fetch(u, { signal: ctl.signal }); clearTimeout(to); if (!r.ok) throw new Error(u + ' ' + r.status); c.put(u, r.clone()).catch(() => { }); } return URL.createObjectURL(await r.blob()); } catch (e) { return u; }
+  try { if (!('caches' in window)) return u; const c = await caches.open(CACHE_V); let r = await c.match(u); if (!r) { const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 12000); r = await fetch(u, { signal: ctl.signal }); clearTimeout(to); if (!r.ok) throw new Error(u + ' ' + r.status); c.put(u, r.clone()).catch(() => { }); } return URL.createObjectURL(await r.blob()); } catch (e) { return u; }
 }
-const loadImgRaw = (u) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('img ' + u)); cu(u).then((b) => { i.src = b; }); setTimeout(() => rej(new Error('timeout ' + u)), 40000); });
+const loadImgRaw = (u) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('img ' + u)); cu(u).then((b) => { i.src = b; }); setTimeout(() => rej(new Error('timeout ' + u)), 15000); });
 const blankImg = (c) => { const k = document.createElement('canvas'); k.width = k.height = 8; const g = k.getContext('2d'); g.fillStyle = c || '#777'; g.fillRect(0, 0, 8, 8); return k; };
 const loadImg = (u, fb) => loadImgRaw(u).catch((e) => { console.warn(e); return blankImg(fb); }); // a failed texture never blocks the game
 const rgbe = new RGBELoader().setDataType(THREE.FloatType);
-const loadHDR = (u) => cu(u).then((b) => new Promise((res, rej) => { rgbe.load(b, res, undefined, rej); setTimeout(() => rej(new Error('timeout ' + u)), 40000); })).catch((e) => { console.warn(e); return fallbackHDR(); });
+const loadHDR = (u) => cu(u).then((b) => new Promise((res, rej) => { rgbe.load(b, res, undefined, rej); setTimeout(() => rej(new Error('timeout ' + u)), 15000); })).catch((e) => { console.warn(e); return fallbackHDR(); });
 function fallbackHDR() { const w = 64, h = 32, d = new Float32Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4, t = y / h; const hz = Math.exp(-Math.pow((t - 0.5) * 6, 2)); d[k] = 0.35 + 0.9 * hz; d[k + 1] = 0.5 + 0.7 * hz; d[k + 2] = 0.9 + 0.2 * hz - 0.4 * (t > 0.5 ? 1 : 0); d[k + 3] = 1; } const sk = ((0.3 * h) | 0) * w + ((0.25 * w) | 0); d[sk * 4] = d[sk * 4 + 1] = d[sk * 4 + 2] = 12; const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }
 const natCache = {}; const loadNat = async (n) => (natCache[n] ||= await new Promise(async (res, rej) => gltfLoader.load(`./racing/nature/${n}.glb`, (g) => { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene); g.scene.userData.h = Math.max(0.01, b.max.y - b.min.y); g.scene.userData.minY = b.min.y; res(g.scene); }, undefined, rej)));
 function analyzeHDR(tex) { // sun direction + horizon colour from the HDRI itself
@@ -966,7 +966,8 @@ function startGame() { hintEl.classList.remove('off'); setTimeout(() => hintEl.c
   if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
 }
 let lastCd = 4;
-$('#go').addEventListener('click', startGame); $('#again').addEventListener('click', startGame); $('#toMenu').addEventListener('click', toMenu);
+let pendingStart = !!window.__earlyGo; window.__gameLoaded = true;
+$('#go').addEventListener('click', () => { if (busyN > 0 || !(window.__race && window.__race.ready)) { pendingStart = true; const go = $('#go'); go.dataset.t = go.dataset.t || go.textContent; go.textContent = 'جاري التجهيز… هيبدأ لوحده'; $('#busyMsg').textContent = 'بنجهّز السباق… هيبدأ أول ما يخلص'; $('#busy').classList.add('on'); return; } startGame(); }); $('#again').addEventListener('click', startGame); $('#toMenu').addEventListener('click', toMenu);
 function showResults() {
   state = 'finished'; const rk = cars.slice().sort((a, b) => (b.finished - a.finished) || (a.finished ? a.fin - b.fin : b.prog - a.prog));
   const me = rk.indexOf(player) + 1; $('#resTitle').textContent = me === 1 ? '🏆 فزت بالسباق!' : me <= 3 ? `🥈 المركز ${me}` : `المركز ${me}`;
@@ -1076,7 +1077,7 @@ function updateCamera(dt0) {
 
 /* ---------- boot ---------- */
 let busyN = 0, busyT = 0;
-function busy(d, msg) { busyN = Math.max(0, busyN + d); const el = $('#busy'); if (msg) $('#busyMsg').textContent = msg; el.classList.toggle('on', busyN > 0); el.classList.remove('err'); const go = $('#go'); if (go) { go.disabled = busyN > 0 && !window.__noBlock; go.dataset.t = go.dataset.t || go.textContent; go.textContent = busyN > 0 ? 'جاري التحميل…' : go.dataset.t; } clearTimeout(busyT); if (busyN > 0) busyT = setTimeout(() => { $('#busyMsg').textContent = 'النت بطيء… لسه بيحمّل'; }, 25000); }
+function busy(d, msg) { busyN = Math.max(0, busyN + d); const el = $('#busy'); if (msg) $('#busyMsg').textContent = msg; el.classList.toggle('on', busyN > 0); el.classList.remove('err'); const go = $('#go'); if (go) { go.disabled = false; go.dataset.t = go.dataset.t || go.textContent; if (pendingStart) go.textContent = 'جاري التجهيز… هيبدأ لوحده'; else go.textContent = go.dataset.t; if (busyN === 0 && pendingStart && window.__race && window.__race.ready) { pendingStart = false; go.textContent = go.dataset.t; startGame(); } } clearTimeout(busyT); if (busyN > 0) busyT = setTimeout(() => { $('#busyMsg').textContent = 'النت بطيء… لسه بيحمّل'; }, 25000); }
 function busyErr(m) { const el = $('#busy'); $('#busyMsg').textContent = m; el.classList.add('on', 'err'); setTimeout(() => { if (busyN === 0) el.classList.remove('on'); }, 6000); }
 addEventListener('error', (e) => { window.__err = window.__err || String(e.message); busyErr('خطأ: ' + String(e.message).slice(0, 80)); });
 addEventListener('unhandledrejection', (e) => { window.__err = window.__err || String(e.reason); });
@@ -1085,7 +1086,7 @@ async function ensureVeh(v) {
   try {
     if (v === 'ferrari') { const fer = await loadGLB('./racing/models/ferrari.glb'); vmodels.ferrari = prepareCars(fer, CAR_HEX); vmodels.ferrari.forEach((x) => { x.userData = { sc: CARSCALE, tail: [0, 0.78, -2.1], tailX: 0.7, flame: 2.1 }; }); }
     else { const c = await loadGLB('./racing/models/concept.glb'); vmodels.concept = prepareConcept(c, CAR_HEX); vmodels.concept.forEach((x) => { x.userData = { sc: CARSCALE, tail: [0, 0.7, -2.0], tailX: 0.65, flame: 2.1 }; }); }
-    if (S.veh === v) { useVeh(); showMenuCar(); }
+    if (S.veh === v) { useVeh(); if (window.__race && window.__race.ready) showMenuCar(); }
   } catch (e) { console.warn(v, e); busyErr('تعذّر تحميل السيارة، هنستخدم الكارت'); S.veh = 'kart'; useVeh(); showMenuCar(); buildMenu(); }
   busy(-1);
 }
@@ -1094,12 +1095,12 @@ async function boot() {
   vmodels.kart = buildKarts(CAR_HEX); useVeh(); buildMenu();
   $('#loading').classList.add('off'); // menu UI is usable immediately; assets stream in behind it
   window.__renderer = renderer; window.__race = { camStep: (dt) => { updateCamera(dt); camera.updateMatrixWorld(); const v = new THREE.Vector3(player.x, player.y + 0.5, player.z).project(camera); return [v.x, v.y, camera.position.distanceTo(new THREE.Vector3(player.x, player.y, player.z))]; }, setCamMode: (m) => { camMode = m; }, get state() { return state; }, get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, ready: false };
+  if (S.veh !== 'kart') ensureVeh(S.veh); /* car downloads in parallel with the environment */
   busy(1, 'جاري تحميل البيئة…');
   let ok = false; for (let a = 0; a < 2 && !ok; a++) { try { applyEnv(await prepEnv(S.env)); ok = true; } catch (e) { console.error('env', e); window.__err = String(e); } }
   if (!ok) { busyErr('تعذّر تحميل البيئة'); S.env = 'forest'; try { applyEnv(await prepEnv('forest')); ok = true; } catch (e) { } }
-  if (ok) { buildTrack(); showMenuCar(); window.__race.ready = true; window.__err = ''; }
+  if (ok) { buildTrack(); useVeh(); showMenuCar(); window.__race.ready = true; window.__err = ''; }
   busy(-1); frame();
-  if (S.veh !== 'kart') ensureVeh(S.veh);
   loadGLB('./racing/models/decoration-tents.glb', 1).then((t) => { tentsModel = t; }).catch(() => { });
   if (Q.get('demo')) { startGame(); }
 }
