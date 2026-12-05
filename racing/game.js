@@ -605,7 +605,7 @@ const ENVS = {
     rocks: [['rock_largeA', 1.5, 4], ['rock_largeC', 1.5, 4], ['stone_largeB', 1.2, 3]] },
 };
 const COUNTRIES = { egypt: ['bright', '🇪🇬 مصر'], uae: ['sunset', '🇦🇪 الإمارات'], saudi: ['bright', '🇸🇦 السعودية'], kuwait: ['coast', '🇰🇼 الكويت'], qatar: ['desert', '🇶🇦 قطر'], jordan: ['mountain', '🇯🇴 الأردن'], morocco: ['highland', '🇲🇦 المغرب'] };
-const CTRY_READY = ['egypt']; // countries whose landmark is built
+const CTRY_READY = ['egypt', 'uae', 'saudi', 'kuwait', 'qatar', 'jordan', 'morocco']; // countries whose landmark is built
 for (const id of CTRY_READY) { const [base, label] = COUNTRIES[id]; ENVS[id] = { ...ENVS[base], label, landmark: id, th: base }; }
 let LMP = null, LMSEQ = 0;
 function placeLandmark() { // lazy: fetched after the track is up, never blocks Start
