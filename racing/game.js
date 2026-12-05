@@ -45,7 +45,7 @@ const MAXANI = renderer.capabilities.getMaxAnisotropy();
 
 function applyQuality() {
   const q = QSET[qLevel];
-  const prCap = (S.quality === 'auto' && matchMedia('(pointer:coarse)').matches) ? Math.max(q.pr, 2) : q.pr;
+  const prCap = (S.quality === 'auto' && matchMedia('(pointer:coarse)').matches) ? Math.min(1.5, Math.max(q.pr, 1.5)) : q.pr;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, prCap) * (window.__dynRes || 1));
   renderer.shadowMap.enabled = q.shadow > 0;
   if (sun) {
@@ -912,17 +912,25 @@ function audioUpdate() {
 const hud = { spd: $('#spd'), nit: $('#nitFill'), pos: $('#posN'), lap: $('#lapN'), tm: $('#timeN'), msg: $('#msg'), cd: $('#cd'), mm: $('#mm') };
 let msgT = 0; function flashMsg(t) { hud.msg.textContent = t; hud.msg.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => hud.msg.classList.remove('on'), 1800); }
 const fxc = $('#fx'), fxg = fxc.getContext('2d'); function sizeFx() { fxc.width = innerWidth / 2; fxc.height = innerHeight / 2; }
+let _dl = 0;
 function drawLines(sp, boost) {
+  if (_dl++ & 1) return;
   fxg.clearRect(0, 0, fxc.width, fxc.height); if (REDUCED) return; const k = clamp((sp - 0.3) / 0.45, 0, 1) + (boost ? 0.5 : 0); if (k < 0.05) return;
   const w = fxc.width, h = fxc.height, cx = w / 2, cy = h * 0.46; fxg.lineCap = 'round';
   for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, r0 = (0.34 + Math.random() * 0.5) * Math.max(w, h) * 0.55, r1 = r0 + (30 + 120 * k) * (0.5 + Math.random()); fxg.strokeStyle = `rgba(255,255,255,${(0.1 + Math.random() * 0.22) * Math.min(1, k)})`; fxg.lineWidth = 1 + Math.random() * 1.6; fxg.beginPath(); fxg.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 1.2); fxg.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 1.2); fxg.stroke(); }
 }
-const mmc = hud.mm, mmg = mmc.getContext('2d'); let mmBounds;
+const mmc = hud.mm; let mmg = mmc.getContext('2d'); let mmBounds;
 function mmInit() { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < NN; i++) { a = Math.min(a, px[i]); b = Math.max(b, px[i]); c = Math.min(c, pz[i]); d = Math.max(d, pz[i]); } const s = 84 / Math.max(b - a, d - c); mmBounds = { a, c, s, ox: (96 - (b - a) * s) / 2, oz: (96 - (d - c) * s) / 2 }; }
+let _mmN = 0, _mmTrk = null;
 function mmDraw() {
-  const B = mmBounds; mmg.clearRect(0, 0, 96, 96); mmg.lineWidth = 5; mmg.strokeStyle = 'rgba(0,0,0,.55)'; mmg.lineJoin = 'round'; mmg.beginPath();
-  for (let i = 0; i <= NN; i += 4) { const k = i % NN; const X = (px[k] - B.a) * B.s + B.ox, Y = 96 - ((pz[k] - B.c) * B.s + B.oz); i ? mmg.lineTo(X, Y) : mmg.moveTo(X, Y); } mmg.closePath(); mmg.stroke(); mmg.lineWidth = 2.4; mmg.strokeStyle = '#f4c56f'; mmg.stroke();
+  if ((_mmN++ & 3) && _mmTrk) return;
+  const B = mmBounds; if (!_mmTrk) { _mmTrk = document.createElement('canvas'); _mmTrk.width = _mmTrk.height = 96; const o = mmg; mmg = _mmTrk.getContext('2d'); mmTrack(B); mmg = o; }
+  mmg.clearRect(0, 0, 96, 96); mmg.drawImage(_mmTrk, 0, 0);
   for (const c of cars) { const X = (c.x - B.a) * B.s + B.ox, Y = 96 - ((c.z - B.c) * B.s + B.oz); mmg.fillStyle = c.human ? '#fff' : '#ff5a4a'; mmg.beginPath(); mmg.arc(X, Y, c.human ? 4.2 : 3, 0, 7); mmg.fill(); if (c.human) { mmg.strokeStyle = '#d9302c'; mmg.lineWidth = 1.5; mmg.stroke(); } }
+}
+function mmTrack(B) {
+  mmg.lineWidth = 5; mmg.strokeStyle = 'rgba(0,0,0,.55)'; mmg.lineJoin = 'round'; mmg.beginPath();
+  for (let i = 0; i <= NN; i += 4) { const k = i % NN; const X = (px[k] - B.a) * B.s + B.ox, Y = 96 - ((pz[k] - B.c) * B.s + B.oz); i ? mmg.lineTo(X, Y) : mmg.moveTo(X, Y); } mmg.closePath(); mmg.stroke(); mmg.lineWidth = 2.4; mmg.strokeStyle = '#f4c56f'; mmg.stroke();
 }
 function bindHold(el, key) {
   const on = (e) => { e.preventDefault(); touch[key] = true; el.classList.add('down'); try { el.setPointerCapture(e.pointerId); } catch (_) { } audioInit(); };
@@ -997,8 +1005,8 @@ function autoRes(ts) {
   const fps = _fn * 1000 / (ts - _ft); _fn = 0; _ft = ts; if (ts < _dcool) return;
   const d = window.__dynRes || 1;
   if (fps < 38 && d > 0.7) { window.__dynRes = Math.max(0.7, d - 0.1); applyQuality(); _dcool = ts + 3000; }
-  else if (fps > 54 && d < 1) { window.__dynRes = Math.min(1, d + 0.1); applyQuality(); _dcool = ts + 6000; }
 }
+const _dts = [0, 0, 0, 0, 0, 0]; let _dti = 0;
 let _lastR = 0, _hid = false;
 document.addEventListener('visibilitychange', () => { _hid = document.hidden; if (!_hid) { clock.getDelta(); _lastR = 0; } });
 function capMs() { const c = Q.get('cap') || S.fpscap; if (c === '30') return 1000 / 30; if (c === '45') return 1000 / 45; if (c === '60') return 0; return 0; }
@@ -1007,7 +1015,7 @@ function frame(ts) {
   if (_hid || document.hidden) return;
   const cm = capMs(); if (cm && ts - _lastR < cm - 2) return; _lastR = ts;
   autoRes(ts || performance.now());
-  let dt = Math.min(clock.getDelta(), 0.05); const realDt = dt; if (Q.get("fixed")) dt = 1 / 30; tAll += dt;
+  let dt = Math.min(clock.getDelta(), 0.05); const realDt = dt; { _dts[_dti++ % 6] = dt; if (_dti > 6) { let a = 0; for (let i = 0; i < 6; i++) a += _dts[i]; const m = a / 6; if (Math.abs(dt - m) < m * 0.6 + 0.004) dt = m * 0.5 + dt * 0.5; } } if (Q.get("fixed")) dt = 1 / 30; tAll += dt;
   advance(dt);
   if (state === 'menu') { menuAng += dt * 0.35; if (menuCar) { const c = menuCar; const r = 10.5; camera.position.set(c.x + Math.sin(menuAng + c.h) * r, c.y + 2.6 + Math.sin(menuAng * 0.7) * 0.4, c.z + Math.cos(menuAng + c.h) * r); camera.lookAt(c.x, c.y - 1.6, c.z); camera.fov = 44; camera.updateProjectionMatrix(); menuCar.root.position.y = c.y; sun.position.set(c.x, 0, c.z).addScaledVector(SUNDIR, 120); sun.target.position.set(c.x, c.y, c.z); sun.target.updateMatrixWorld(); } else { const f = trackFrame(5); camera.position.set(f.x + 20, f.y + 8, f.z - 20); camera.lookAt(f.x, f.y + 1, f.z + 60); } }
   else updateCamera(dt);
@@ -1025,7 +1033,7 @@ function advance(dt) {
   }
   if (state === 'race' || state === 'finished' || state === 'cd') simulate(dt);
 }
-const simAcc = { t: 0 };
+const simAcc = { t: 0 }; const _hv = { s: -1, n: '', p: '', l: '', t: '' };
 function simulate(dt) {
   const run = state === 'race' || state === 'finished';
   if (run) raceT += dt;
@@ -1064,18 +1072,18 @@ function simulate(dt) {
     if (c.human && c.boost && !c._bs) { sfx('nitro'); fx.flash = 0.35; cm('nitro'); } c._bs = c.boost;
   }
   if (player && state !== 'menu') {
-    const sp = player.speed; hud.spd.textContent = Math.round(sp * 3.9); hud.nit.style.width = player.nitro + '%'; hud.nit.classList.toggle('hot', player.boost);
-    { const rk = rankOf(player); cmRank(rk, cars.length); } hud.pos.textContent = `${rankOf(player)}/${cars.length}`; hud.lap.textContent = `${clamp(player.lap + 1, 1, laps)}/${laps}`; hud.tm.textContent = fmt(raceT); mmDraw();
+    const sp = player.speed; { const v = Math.round(sp * 3.9); if (v !== _hv.s) { _hv.s = v; hud.spd.textContent = v; } const w = Math.round(player.nitro) + '%'; if (w !== _hv.n) { _hv.n = w; hud.nit.style.width = w; } } hud.nit.classList.toggle('hot', player.boost);
+    { const rk = rankOf(player); cmRank(rk, cars.length); } { const a = `${rankOf(player)}/${cars.length}`, b = `${clamp(player.lap + 1, 1, laps)}/${laps}`, t = fmt(raceT); if (a !== _hv.p) { _hv.p = a; hud.pos.textContent = a; } if (b !== _hv.l) { _hv.l = b; hud.lap.textContent = b; } if (t !== _hv.t) { _hv.t = t; hud.tm.textContent = t; } } mmDraw();
   }
 }
-let _farMode = false, _cdt = 1 / 60, _camY = null;
+const _flashEl = $('#flash'); let _fo = ''; let _farMode = false, _cdt = 1 / 60, _camY = null;
 function updateCamera(dt0) {
   const OLD = Q.get('oldcam'); _cdt += (Math.min(dt0, 0.05) - _cdt) * 0.15; const dt = dt0; const KP = +(Q.get('kp') || 0) || 0; const ex = (k) => OLD ? Math.min(1, dt * k) : 1 - Math.exp(-k * dt);
   const c = player; if (!c) return; const sp = clamp(c.speed / (MAXV * 1.2), 0, 1.15);
   const velAng = c.speed > 6 ? Math.atan2(c.vx, c.vz) : c.h; const tgtYaw = lerpAngle(c.h, velAng, 0.35);
   if (!camInit) { camYaw = c.h; camInit = true; }
   camYaw = lerpAngle(camYaw, tgtYaw, ex(5));
-  const CK = S.veh === 'kart' ? 0.74 : 1; const dist = ([9.6, 14.5, 0][camMode] + (camMode < 2 ? sp * 1.2 : 0)) * CK, height = [4.0, 6.0, 1.15][camMode] * (S.veh === 'kart' ? 0.85 : 1);
+  const CK = S.veh === 'kart' ? 0.56 : 0.82; const dist = ([9.6, 14.5, 0][camMode] + (camMode < 2 ? sp * 1.2 : 0)) * CK, height = [4.0, 6.0, 1.15][camMode] * (S.veh === 'kart' ? 0.78 : 0.85);
   const bx = c.x - Math.sin(camYaw) * dist, bz = c.z - Math.cos(camYaw) * dist; let by = c.y + height; if (camMode === 2) { camPos.set(c.x + Math.sin(c.h) * 1.1, by, c.z + Math.cos(c.h) * 1.1); } else { camPos.lerp(new THREE.Vector3(bx, by, bz), camMode === 0 ? ex(KP || 9) : ex(KP || 7)); if (camPos.distanceTo(new THREE.Vector3(c.x, c.y, c.z)) > 25) camPos.set(bx, by, bz); }
   const [ni, nd] = nearest(camPos.x, camPos.z, c.hint); const gh = groundH(camPos.x, camPos.z, ni, nd); const rh = Math.abs(((camPos.x - px[ni]) * tz[ni] + (camPos.z - pz[ni]) * -tx[ni])) < GRAV ? py[ni] : gh; { const ty = Math.max(camPos.y, rh + 0.9); if (OLD || _camY === null || Math.abs(ty - _camY) > 8) _camY = ty; else _camY += (ty - _camY) * ex(12); camPos.y = _camY; }
   const sh = (REDUCED ? 0 : 1) * (fx.shake * 0.5 + (c.boost ? 0.1 : 0) + (sp > 0.7 ? 0.03 : 0) + (OLD && c.speed > 50 ? 0.015 : 0)); fx.shake *= Math.pow(0.02, dt0);
@@ -1085,7 +1093,7 @@ function updateCamera(dt0) {
   const base = camera.aspect < 0.8 ? 74 : 64; const ft = base + sp * 22 + (c.boost ? 18 : 0); fov += (ft - fov) * Math.min(1, dt * 4); camera.fov = fov; camera.updateProjectionMatrix();
   { const far = camMode === 1; if (far !== _farMode) { _farMode = far; applyQuality(); if (sun && QSET[qLevel].shadow) sun.castShadow = !far; } if (ENV) { scene.fog.far = far ? Math.min(ENV.fogF, 520) : ENV.fogF; scene.fog.near = far ? Math.min(ENV.fogN, 90) : ENV.fogN; camera.far = far ? 700 : 2600; } }
   sun.position.set(c.x, c.y, c.z).addScaledVector(SUNDIR, 150); sun.target.position.set(c.x, c.y, c.z); sun.target.updateMatrixWorld();
-  drawLines(sp, c.boost); fx.flash = Math.max(0, fx.flash - dt * 2.2); $('#flash').style.opacity = fx.flash * 0.35 + (c.boost ? 0.12 : 0);
+  drawLines(sp, c.boost); fx.flash = Math.max(0, fx.flash - dt * 2.2); { const fo = (fx.flash * 0.35 + (c.boost ? 0.12 : 0)).toFixed(2); if (fo !== _fo) { _fo = fo; _flashEl.style.opacity = fo; } }
 }
 
 /* ---------- boot ---------- */
@@ -1340,6 +1348,7 @@ window.__hitBanner = hitBanner;
 
 /* ---------- sun glare: soft CSS flare where the sun is on screen ---------- */
 let glareEl = null; const _gv = new THREE.Vector3();
+let _gcE = null;
 function glareUpdate() {
   if (!glareEl) { glareEl = document.createElement('div'); glareEl.id = 'glare'; document.body.insertBefore(glareEl, document.getElementById('vig')); }
   if (!ENV || ENV.ring || ENV.sunI < 1.2 || (state !== 'race' && state !== 'cd' && state !== 'finished')) { glareEl.style.opacity = 0; return; }
@@ -1347,7 +1356,7 @@ function glareUpdate() {
   if (_gv.z > 1) { glareEl.style.opacity = 0; return; }
   const edge = Math.max(Math.abs(_gv.x), Math.abs(_gv.y)); const o = clamp(1.25 - edge, 0, 1) * Math.min(1, ENV.sunI / 3);
   glareEl.style.opacity = o.toFixed(2); glareEl.style.left = ((_gv.x + 1) / 2 * innerWidth) + 'px'; glareEl.style.top = ((1 - _gv.y) / 2 * innerHeight) + 'px';
-  glareEl.style.setProperty('--gc', '#' + new THREE.Color(ENV.sunC).getHexString());
+  if (_gcE !== ENV) { _gcE = ENV; glareEl.style.setProperty('--gc', '#' + new THREE.Color(ENV.sunC).getHexString()); }
 }
 
 /* ---------- version + fps meter (long-press the time box, or ?debug) ---------- */
