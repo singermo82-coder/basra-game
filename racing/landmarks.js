@@ -10,17 +10,25 @@ const cyl = (rt, rb, h, s = 16) => { const g = new THREE.CylinderGeometry(rt, rb
 const TL = new THREE.TextureLoader();
 const stone = (f, rx, ry, col) => { const t = TL.load(f); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return new THREE.MeshLambertMaterial({ map: t, color: col, emissive: 0x3a3020, emissiveMap: t, emissiveIntensity: 0.45 }); };
 function egypt() {
-  const g = new THREE.Group(); const sand = stone('./racing/lm/egypt-pyr.jpg', 5, 3, 0xffffff), sand2 = stone('./racing/lm/egypt-sph.jpg', 2, 1, 0xffffff), cap = M(0xe8cf92, 0.3), dark = M(0xb98a4c);
+  const g = new THREE.Group(); const sand = stone('./racing/lm/egypt-pyr.jpg', 5, 3, 0xffffff), sand2 = M(0xd1a862), cap = M(0xe8cf92, 0.3), dark = M(0xb98a4c);
   for (const [x, z, b, h] of [[0, 0, 140, 88], [-125, -45, 120, 74], [105, -70, 70, 44]]) {
     add(g, pyr(b, h), sand, x, 0, z);
         add(g, pyr(b * 0.14, h * 0.14), cap, x, h * 0.86, z).scale.set(1.01, 1.01, 1.01);
   }
-  const S = new THREE.Group(); S.position.set(70, 0, 70); g.add(S);
-  add(S, box(16, 11, 44), sand, 0, 5.5, -2);
-  add(S, box(5, 6, 22), sand, -5.5, 3, 20); add(S, box(5, 6, 22), sand, 5.5, 3, 20);
-  add(S, box(9, 11, 9), sand2, 0, 16.5, 14); add(S, box(15, 12, 5), dark, 0, 16, 11.5);
-  add(S, box(9.6, 2.5, 9.6), cap, 0, 22.5, 14); add(S, box(2, 3, 2), dark, 0, 15, 18.8);
-  S.rotation.y = -0.5;
+  const S = new THREE.Group(); S.position.set(70, 0, 70); S.userData.sph = 1; g.add(S);
+  const tx = (f, rx = 1, ry = 1) => stone('./racing/lm/' + f, rx, ry, 0xffffff);
+  const body = tx('sph-body.jpg', 2, 1), nem = M(0xc8a05c, 0.35), face = tx('sph-face.jpg'), paw = tx('sph-body.jpg', 1, 1), plain = M(0xd9b676, 0.3);
+  add(S, box(28, 3, 76), M(0xc9a566, 0.2), 0, 1.5, 4);
+  add(S, box(24, 15, 36), body, 0, 10.5, -12);
+  add(S, box(22, 20, 18), body, 0, 13, 10);
+  add(S, box(8, 7, 28), paw, -7.5, 6.5, 30); add(S, box(8, 7, 28), paw, 7.5, 6.5, 30);
+  add(S, box(13, 12, 12), body, 0, 29, 11);
+  const hm = [plain, plain, plain, plain, face, plain];
+  add(S, new THREE.BoxGeometry(12, 15, 11), hm, 0, 40.5, 14);
+  add(S, box(5, 22, 10), nem, -9.5, 36, 12); add(S, box(5, 22, 10), nem, 9.5, 36, 12);
+  add(S, box(26, 20, 6), nem, 0, 37, 7);
+  const hcap = add(S, box(15, 3, 12), nem, 0, 49.5, 12); hcap.rotation.x = -0.1;
+  S.rotation.y = -0.45;
   return g;
 }
 function uae() { // Burj Khalifa
