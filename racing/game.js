@@ -286,7 +286,7 @@ function scatterScenery(q0, e, q, m4, col) {
 /* ---------- roadside from CC0 photo textures (ambientCG) ---------- */
 function makeCanopyTex(leaf) {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
-  for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 98, s = 0.28 + Math.random() * 0.22; g.save(); g.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); g.rotate(Math.random() * 6.283); g.scale(s, s); g.filter = `brightness(${0.55 + Math.random() * 0.5}) saturate(${0.9 + Math.random() * 0.5})`; g.drawImage(leaf, -leaf.width / 2, -leaf.height / 2); g.restore(); }
+  for (let i = 0; i < 72; i++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 98, s = 0.28 + Math.random() * 0.22; g.save(); g.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); g.rotate(Math.random() * 6.283); g.scale(s, s); g.filter = `brightness(${0.55 + Math.random() * 0.5}) saturate(${0.9 + Math.random() * 0.5})`; g.drawImage(leaf, -leaf.width / 2, -leaf.height / 2); g.restore(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function makeSignTex(kind) {
@@ -901,7 +901,7 @@ const hud = { spd: $('#spd'), nit: $('#nitFill'), pos: $('#posN'), lap: $('#lapN
 let msgT = 0; function flashMsg(t) { hud.msg.textContent = t; hud.msg.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => hud.msg.classList.remove('on'), 1800); }
 const fxc = $('#fx'), fxg = fxc.getContext('2d'); function sizeFx() { fxc.width = innerWidth / 2; fxc.height = innerHeight / 2; }
 function drawLines(sp, boost) {
-  fxg.clearRect(0, 0, fxc.width, fxc.height); if (REDUCED) return; const k = clamp((sp - 0.55) / 0.5, 0, 1) + (boost ? 0.35 : 0); if (k < 0.05) return;
+  fxg.clearRect(0, 0, fxc.width, fxc.height); if (REDUCED) return; const k = clamp((sp - 0.3) / 0.45, 0, 1) + (boost ? 0.5 : 0); if (k < 0.05) return;
   const w = fxc.width, h = fxc.height, cx = w / 2, cy = h * 0.46; fxg.lineCap = 'round';
   for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, r0 = (0.34 + Math.random() * 0.5) * Math.max(w, h) * 0.55, r1 = r0 + (30 + 120 * k) * (0.5 + Math.random()); fxg.strokeStyle = `rgba(255,255,255,${(0.1 + Math.random() * 0.22) * Math.min(1, k)})`; fxg.lineWidth = 1 + Math.random() * 1.6; fxg.beginPath(); fxg.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 1.2); fxg.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 1.2); fxg.stroke(); }
 }
@@ -963,7 +963,7 @@ let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.r
 function toMenu() { if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false; }
 function startGame() { hintEl.classList.remove('off'); setTimeout(() => hintEl.classList.add('off'), 9000);
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
-  if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = 3.99; lastCd = 4; lapStart = 0;
+  if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
 }
 let lastCd = 4;
 $('#go').addEventListener('click', startGame); $('#again').addEventListener('click', startGame); $('#toMenu').addEventListener('click', toMenu);
@@ -1034,11 +1034,11 @@ function simulate(dt) {
   if (run) itemsUpdate(dt);
   // visuals per car
   for (const c of cars) {
-    const f = trackFrame(c.idx); c.root.position.set(c.x, c.y, c.z); c.root.rotation.y = c.h; const acc = (c.speed - (c.lsp === undefined ? c.speed : c.lsp)) / Math.max(dt, 1e-3); c.lsp = c.speed; if (c.sy === undefined) { c.sy = 0; c.sv = 0; c.lbump = 0; c.lboost = false; }
+    const f = trackFrame(c.idx); if (c.fly) { c.fly.t += dt; c.fly.vy -= 26 * dt; c.fly.y += c.fly.vy * dt; if (c.fly.y <= 0 && c.fly.vy < 0) c.fly = null; } c.root.position.set(c.x, c.y + (c.fly ? c.fly.y : 0), c.z); c.root.rotation.y = c.h; const acc = (c.speed - (c.lsp === undefined ? c.speed : c.lsp)) / Math.max(dt, 1e-3); c.lsp = c.speed; if (c.sy === undefined) { c.sy = 0; c.sv = 0; c.lbump = 0; c.lboost = false; }
     let imp = clamp(acc, -60, 60) * -0.09; if (c.bump > 0.2 && c.lbump <= 0.2) imp += 5; if (c.boost && !c.lboost) imp -= 4; if (c.slip > 5) imp += (Math.random() - 0.5) * 3; c.lbump = c.bump; c.lboost = c.boost;
     c.sv += (-190 * c.sy - 9 * c.sv) * dt + imp * 0.4; c.sy = clamp(c.sy + c.sv * dt, -0.3, 0.3); const sq = c.sy;
      c.tilt.scale.set(1, 1, 1); /* rigid body: no squash/stretch */
-    c.tilt.rotation.x = -c.pitch - clamp(acc * 0.002, -0.05, 0.05); c.tilt.rotation.z = c.roll + c.steer * c.speed * 0.0006;
+    c.tilt.rotation.x = -c.pitch - clamp(acc * 0.002, -0.05, 0.05) - (c.fly ? Math.PI * 2 * Math.min(1, c.fly.t / 1.3) : 0); c.tilt.rotation.z = c.roll + c.steer * c.speed * 0.0006;
     for (const k in c.wh) { const w = c.wh[k]; w.rotation.x = c.wrot; if (k.includes('front')) w.rotation.y = c.steer * 0.3; }
     const br = c.brake || (c.fwd < c.speed * 0.2 && c.speed > 5); const slow = c.brake || acc < -5 || (c.vlat !== undefined && false); c.tail.forEach((t) => { t.material.opacity = slow ? 1 : 0.5; t.scale.setScalar(slow ? 1.7 : c.boost ? 1.4 : 0.8); t.material.color.setRGB(1, slow ? 0.35 : 1, slow ? 0.3 : 1); });
     { const sv = c.vlat !== undefined && c.human ? c.steer : (c.rawSteer || 0); const on = Math.abs(sv) > 0.22 && Math.floor(performance.now() / 280) % 2 === 0; c.sigT = (c.sigT || 0); const side = sv > 0 ? 0 : 1; c.blink.forEach((b, k) => { b.material.opacity = on && k === side ? 1 : 0; b.scale.setScalar(on && k === side ? 1.0 : 0.7); }); }
@@ -1065,10 +1065,10 @@ function updateCamera(dt0) {
   const CK = S.veh === 'kart' ? 0.74 : 1; const dist = ([9.6, 14.5, 0][camMode] + (camMode < 2 ? sp * 1.2 : 0)) * CK, height = [4.0, 6.0, 1.15][camMode] * (S.veh === 'kart' ? 0.85 : 1);
   const bx = c.x - Math.sin(camYaw) * dist, bz = c.z - Math.cos(camYaw) * dist; let by = c.y + height; if (camMode === 2) { camPos.set(c.x + Math.sin(c.h) * 1.1, by, c.z + Math.cos(c.h) * 1.1); } else { camPos.lerp(new THREE.Vector3(bx, by, bz), camMode === 0 ? ex(KP || 9) : ex(KP || 7)); if (camPos.distanceTo(new THREE.Vector3(c.x, c.y, c.z)) > 25) camPos.set(bx, by, bz); }
   const [ni, nd] = nearest(camPos.x, camPos.z, c.hint); const gh = groundH(camPos.x, camPos.z, ni, nd); const rh = Math.abs(((camPos.x - px[ni]) * tz[ni] + (camPos.z - pz[ni]) * -tx[ni])) < GRAV ? py[ni] : gh; { const ty = Math.max(camPos.y, rh + 0.9); if (OLD || _camY === null || Math.abs(ty - _camY) > 8) _camY = ty; else _camY += (ty - _camY) * ex(12); camPos.y = _camY; }
-  const sh = (REDUCED ? 0 : 1) * (fx.shake * 0.5 + (c.boost ? 0.06 : 0) + (OLD && c.speed > 50 ? 0.015 : 0)); fx.shake *= Math.pow(0.02, dt0);
+  const sh = (REDUCED ? 0 : 1) * (fx.shake * 0.5 + (c.boost ? 0.1 : 0) + (sp > 0.7 ? 0.03 : 0) + (OLD && c.speed > 50 ? 0.015 : 0)); fx.shake *= Math.pow(0.02, dt0);
   camera.position.copy(camPos); camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh;
   const la = camMode === 2 ? 30 : 7; camera.lookAt(c.x + Math.sin(camYaw) * la, c.y + (camMode === 2 ? 1.0 : 1.2), c.z + Math.cos(camYaw) * la);
-  const base = camera.aspect < 0.8 ? 74 : 64; const ft = base + sp * 14 + (c.boost ? 13 : 0); fov += (ft - fov) * Math.min(1, dt * 4); camera.fov = fov; camera.updateProjectionMatrix();
+  const base = camera.aspect < 0.8 ? 74 : 64; const ft = base + sp * 22 + (c.boost ? 18 : 0); fov += (ft - fov) * Math.min(1, dt * 4); camera.fov = fov; camera.updateProjectionMatrix();
   { const far = camMode === 1; if (far !== _farMode) { _farMode = far; applyQuality(); if (sun && QSET[qLevel].shadow) sun.castShadow = !far; } if (ENV) { scene.fog.far = far ? Math.min(ENV.fogF, 520) : ENV.fogF; scene.fog.near = far ? Math.min(ENV.fogN, 90) : ENV.fogN; camera.far = far ? 700 : 2600; } }
   sun.position.set(c.x, c.y, c.z).addScaledVector(SUNDIR, 150); sun.target.position.set(c.x, c.y, c.z); sun.target.updateMatrixWorld();
   drawLines(sp, c.boost); fx.flash = Math.max(0, fx.flash - dt * 2.2); $('#flash').style.opacity = fx.flash * 0.35 + (c.boost ? 0.12 : 0);
@@ -1166,7 +1166,7 @@ let MU = null;
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 function musicInit() {
   if (MU) return; const a = new Audio(); a.loop = true; a.preload = 'auto';
-  const RACE = ['racing/music/race1.mp3', 'racing/music/race2.mp3', 'racing/music/race3.mp3'];
+  const RACE = ['racing/music/race1.mp3', 'racing/music/race2.mp3', 'racing/music/race3.mp3', 'racing/music/race4.mp3', 'racing/music/race5.mp3'];
   MU = { a, mode: null, ri: Math.floor(Math.random() * RACE.length) };
   setInterval(() => {
     const race = state === 'race' || state === 'cd' || state === 'finished'; const mode = race ? 'race' : 'menu';
@@ -1203,7 +1203,7 @@ const nm = (c) => (c.human ? 'أنت' : c.name || 'منافس');
 function stunCar(c, by, src) {
   if (by && (by.human || c.human)) { if (c.shield > 0) hitBanner(c.human ? `🛡️ درعك صدّ ضربة ${nm(by)}` : `🛡️ ${nm(c)} صدّ ضربتك`, 'sh'); else if (by.human) hitBanner(`🎯 أصبت ${nm(c)}`, 'ok'); else hitBanner(`💥 ${nm(by)} ضربك`, 'bad'); }
   if (c.shield > 0) { c.shield = 0; if (c.human) cm('shield'); return; }
-  c.stun = 1.3; c.spin = 1.3; for (let j = 0; j < 22; j++) glow.emit(c.x, c.y + 0.8, c.z, (Math.random() - 0.5) * 18, Math.random() * 9, (Math.random() - 0.5) * 18, 0.6 + Math.random() * 0.4, 0.8, 0.15, 1, 0.55, 0.15, 1, 0.94);
+  c.stun = 1.6; c.spin = 1.3; c.fly = { y: 0, vy: 17, t: 0 }; for (let j = 0; j < 70; j++) glow.emit(c.x, c.y + 0.8, c.z, (Math.random() - 0.5) * 26, Math.random() * 16, (Math.random() - 0.5) * 26, 0.7 + Math.random() * 0.7, 2.4, 0.3, 1, 0.5 + Math.random() * 0.3, 0.1, 1, 0.94); for (let j = 0; j < 30; j++) glow.emit(c.x, c.y + 1, c.z, (Math.random() - 0.5) * 10, 3 + Math.random() * 8, (Math.random() - 0.5) * 10, 1.2, 3, 5, 0.35, 0.33, 0.3, 0.7, 0.97); if (by && by.human || c.human) fx.flash = Math.max(fx.flash, 0.7);
   if (Math.hypot(c.x - player.x, c.z - player.z) < 60) sfx('boom'); if (c.human) { fx.shake = Math.max(fx.shake, 1); cm('hurt', 1); } else if (by && by.human) cm('hit', 1);
 }
 let _mid = 0; const netEv = (m) => { const o = window.__online && window.__online(); if (ONLINE && o) o.sendEvent(m); };
@@ -1220,8 +1220,8 @@ function useItem(c, ev) {
     let tg = null, bd = 1e9; if (ev) tg = cars.find((o) => o.pid === ev.tg) || null; else for (const o of cars) { if (o === c) continue; const d = (o.prog - c.prog) * SP; if (d > 0 && d < bd) { bd = d; tg = o; } }
     const g = new THREE.Group(); const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.2, 10), new THREE.MeshStandardMaterial({ color: 0xe8e8ee, metalness: 0.5, roughness: 0.3 })); body.rotation.x = Math.PI / 2; g.add(body);
     const nose = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 10), new THREE.MeshStandardMaterial({ color: 0xe02020 })); nose.rotation.x = Math.PI / 2; nose.position.z = 0.8; g.add(nose);
-    const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,200,80,1)', 'rgba(255,100,20,.6)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); fl.scale.set(2.2, 2.2, 1); fl.position.z = -0.9; g.add(fl);
-    g.position.set(c.x + Math.sin(c.h) * 2.5, c.y + 0.7, c.z + Math.cos(c.h) * 2.5); const hh = ev ? ev.h : c.h, spd = ev ? ev.sp : Math.max(c.speed, 40) + 40; g.rotation.y = hh; scene.add(g); projectiles.push({ m: g, tg, owner: c, t: 0, h: hh, sp: spd }); sfx('rocket'); if (ONLINE && !ev) netEv({ e: 'rkt', h: +hh.toFixed(3), sp: +spd.toFixed(1), tg: tg ? tg.pid : null });
+    const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,200,80,1)', 'rgba(255,100,20,.6)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); fl.scale.set(3.2, 3.2, 1); fl.position.z = -1.0; g.add(fl);
+    g.scale.setScalar(2.4); g.position.set(c.x + Math.sin(c.h) * 3, c.y + 1.1, c.z + Math.cos(c.h) * 3); const hh = ev ? ev.h : c.h, spd = ev ? ev.sp : Math.max(c.speed, 40) + 26; g.rotation.y = hh; scene.add(g); projectiles.push({ m: g, tg, owner: c, t: 0, h: hh, sp: spd }); sfx('rocket'); if (ONLINE && !ev) netEv({ e: 'rkt', h: +hh.toFixed(3), sp: +spd.toFixed(1), tg: tg ? tg.pid : null });
   }
 }
 function itemsUpdate(dt) {
@@ -1235,7 +1235,7 @@ function itemsUpdate(dt) {
   for (let k = projectiles.length - 1; k >= 0; k--) {
     const p = projectiles[k]; p.t += dt; const g = p.m; let done = p.t > 4;
     if (p.tg) { const dx = p.tg.x - g.position.x, dz = p.tg.z - g.position.z, d = Math.hypot(dx, dz) || 1; const th = Math.atan2(dx, dz); p.h += clamp(((th - p.h + Math.PI * 3) % (Math.PI * 2)) - Math.PI, -6 * dt, 6 * dt); if (d < 3) { if (!ONLINE || p.owner.human) { stunCar(p.tg, p.owner); if (ONLINE && p.tg.pid) netEv({ e: 'hit', to: p.tg.pid }); } done = true; } }
-    g.position.x += Math.sin(p.h) * p.sp * dt; g.position.z += Math.cos(p.h) * p.sp * dt; g.rotation.y = p.h; glow.emit(g.position.x, g.position.y, g.position.z, 0, 0.5, 0, 0.3, 0.5, 0.5, 0.5, 0.5, 0.4, 1, 0.94);
+    g.position.x += Math.sin(p.h) * p.sp * dt; g.position.z += Math.cos(p.h) * p.sp * dt; g.rotation.y = p.h; glow.emit(g.position.x, g.position.y, g.position.z, 0, 0.5, 0, 0.35, 1.8, 0.4, 1, 0.7, 0.2, 1, 0.94); glow.emit(g.position.x, g.position.y, g.position.z, 0, 0.8, 0, 1.1, 1.2, 3.2, 0.75, 0.75, 0.72, 0.75, 0.97);
     if (done) { scene.remove(g); projectiles.splice(k, 1); }
   }
   for (let k = mines.length - 1; k >= 0; k--) {

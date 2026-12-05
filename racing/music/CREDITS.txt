@@ -1,5 +1,7 @@
-Music by MintoDog, released under CC0 1.0 (public domain) on OpenGameArt.org. Converted from OGG to MP3 only.
-menu.mp3   = "Cool Highway"   https://opengameart.org/content/cool-highway
-race1.mp3  = "Hot Roadway"    https://opengameart.org/content/hot-roadway
-race2.mp3  = "Pure Raceway"   https://opengameart.org/content/pure-raceway
-race3.mp3  = "Fever Stadium"  https://opengameart.org/content/fever-stadium
+All tracks are CC0 1.0 (public domain) from OpenGameArt.org. Converted to MP3 only.
+menu.mp3  = "Cyber Runner Music" by ansimuz    https://opengameart.org/content/cyber-runner-music
+race1.mp3 = "Hyper Ultra-Racing" by cynicmusic https://opengameart.org/content/hyper-ultra-racing
+race2.mp3 = "Super Wreck Roadway" (loop) by Umplix https://opengameart.org/content/super-wreck-roadway
+race3.mp3 = "Hot Roadway [Remake]" by MintoDog https://opengameart.org/content/hot-roadway-remake
+race4.mp3 = "Drum and bass" by bertsz         https://opengameart.org/content/drum-and-bass
+race5.mp3 = "Fast Cheerful punk rock lo-fi" by annandistance https://opengameart.org/content/fast-cheerful-punk-rock-lo-fi
