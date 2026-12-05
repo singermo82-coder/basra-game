@@ -790,7 +790,7 @@ function aiInput(c, dt, base) {
 /* ---------- state ---------- */
 let state = 'menu', raceT = 0, cdT = 0, lapStart = 0, laps = 3; let finishOrder = [];
 const keys = {}; const touch = { s: 0, n: false, b: false, g: false, k: false, l: false, r: false };
-const TUI = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window || !!Q.get('touch'); if (TUI) document.documentElement.classList.add('tui');
+const TUI = (matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window || !!Q.get('touch')) && Math.min(screen.width, screen.height, innerWidth, innerHeight) >= 600; /* tablets only; phones keep the one-finger dial */ if (TUI) document.documentElement.classList.add('tui');
 let camMode = 0, camYaw = 0, camPos = new THREE.Vector3(), camInit = false, fov = 66;
 let menuAng = 0;
 
