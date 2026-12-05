@@ -17,15 +17,15 @@ let seed = 1337; const rnd = () => { seed = (seed * 16807) % 2147483647; return 
 
 /* ---------- settings ---------- */
 const SKEY = 'aq-racing';
-const S = Object.assign({ env: 'forest', veh: 'kart', car: 0, diff: 1, quality: 'auto', fpscap: 'auto', laps: 3, best: 0 }, JSON.parse(localStorage.getItem(SKEY) || '{}'));
+const S = Object.assign({ env: 'forest', veh: 'kart', car: 0, diff: 1, quality: 'auto', fpscap: 'auto', laps: 3, best: 0, autogas: false }, JSON.parse(localStorage.getItem(SKEY) || '{}'));
 const saveS = () => localStorage.setItem(SKEY, JSON.stringify(S));
 if (Q.get('q')) S.quality = Q.get('q');
 const QLEVELS = ['low', 'med', 'high'];
 let qLevel = S.quality === 'auto' ? (matchMedia('(pointer:coarse)').matches ? 1 : 2) : Math.max(0, QLEVELS.indexOf(S.quality));
 const QSET = [
   { pr: 1, shadow: 0, grid: 110, trees: 260, aa: false },
-  { pr: 1.25, shadow: 1024, grid: 160, trees: 520, aa: true },
-  { pr: 1.75, shadow: 2048, grid: 200, trees: 800, aa: true },
+  { pr: 1.5, shadow: 1024, grid: 160, trees: 520, aa: true },
+  { pr: 2, shadow: 2048, grid: 200, trees: 800, aa: true },
 ];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -45,7 +45,8 @@ const MAXANI = renderer.capabilities.getMaxAnisotropy();
 
 function applyQuality() {
   const q = QSET[qLevel];
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr) * (window.__dynRes || 1) * (state === 'race' && camMode === 1 ? 0.8 : 1));
+  const prCap = (S.quality === 'auto' && matchMedia('(pointer:coarse)').matches) ? Math.max(q.pr, 2) : q.pr;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, prCap) * (window.__dynRes || 1));
   renderer.shadowMap.enabled = q.shadow > 0;
   if (sun) {
     sun.castShadow = q.shadow > 0;
@@ -788,7 +789,8 @@ function aiInput(c, dt, base) {
 
 /* ---------- state ---------- */
 let state = 'menu', raceT = 0, cdT = 0, lapStart = 0, laps = 3; let finishOrder = [];
-const keys = {}; const touch = { s: 0, n: false, b: false };
+const keys = {}; const touch = { s: 0, n: false, b: false, g: false, k: false, l: false, r: false };
+const TUI = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window || !!Q.get('touch'); if (TUI) document.documentElement.classList.add('tui');
 let camMode = 0, camYaw = 0, camPos = new THREE.Vector3(), camInit = false, fov = 66;
 let menuAng = 0;
 
@@ -912,6 +914,8 @@ function bindHold(el, key) {
   const off = (e) => { touch[key] = false; el.classList.remove('down'); };
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off); el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
+bindHold($('#bL'), 'l'); bindHold($('#bR'), 'r'); bindHold($('#bGas'), 'g'); bindHold($('#bBrk'), 'k'); bindHold($('#bNit'), 'n');
+{ const a = $('#bAuto'); const upd = () => { a.classList.toggle('on', !!S.autogas); a.textContent = S.autogas ? 'غاز تلقائي ✓' : 'غاز تلقائي'; }; upd(); a.addEventListener('pointerdown', (e) => { e.preventDefault(); S.autogas = !S.autogas; saveS(); upd(); }); }
 const pad = $('#pad'), ring = $('#ring'), dotEl = $('#dot'), hintEl = $('#hint'); const fing = { id: null, x0: 0, y0: 0 }; const PADR = 62, STEER_PX = 70; let hintDone = false;
 function padSet(e) {
   const dx = e.clientX - fing.x0, dy = e.clientY - fing.y0; const ax = clamp((Math.abs(dx) - 3) / (STEER_PX - 3), 0, 1), sx = Math.sign(dx) * Math.pow(ax, 1.25);
@@ -934,7 +938,7 @@ $('#bSnd').textContent = soundOn ? '🔊' : '🔇';
 $('#bMenu').addEventListener('click', () => toMenu());
 function playerInput() {
   const L = keys.ArrowLeft || keys.KeyA, R = keys.ArrowRight || keys.KeyD; const ks = (R ? 1 : 0) - (L ? 1 : 0);
-  return { steer: ks || touch.s || 0, throttle: true, brake: !!(keys.ArrowDown || keys.KeyS || keys.ShiftLeft || keys.ShiftRight), drift: !!touch.b, nitro: !!(keys.Space || keys.KeyN || keys.ArrowUp || touch.n) };
+  return { steer: ks || touch.s || ((touch.r ? 1 : 0) - (touch.l ? 1 : 0)) || 0, throttle: !TUI || !!S.autogas || !!touch.g, brake: !!touch.k || !!(keys.ArrowDown || keys.KeyS || keys.ShiftLeft || keys.ShiftRight), drift: !!touch.b, nitro: !!(keys.Space || keys.KeyN || keys.ArrowUp || touch.n) };
 }
 // keyboard steering sign: right = +steer means turning toward +r (car's right). Our r vector = (cos h,-sin h)=> heading increases turn toward +x at h=0 ... handled by sign below.
 
@@ -976,8 +980,8 @@ function autoRes(ts) {
   _fn++; if (ts - _ft < 2000) return;
   const fps = _fn * 1000 / (ts - _ft); _fn = 0; _ft = ts; if (ts < _dcool) return;
   const d = window.__dynRes || 1;
-  if (fps < 50 && d > 0.4) { window.__dynRes = Math.max(0.4, d - 0.15); applyQuality(); _dcool = ts + 3000; }
-  else if (fps > 58 && d < 1) { window.__dynRes = Math.min(1, d + 0.1); applyQuality(); _dcool = ts + 6000; }
+  if (fps < 38 && d > 0.7) { window.__dynRes = Math.max(0.7, d - 0.1); applyQuality(); _dcool = ts + 3000; }
+  else if (fps > 54 && d < 1) { window.__dynRes = Math.min(1, d + 0.1); applyQuality(); _dcool = ts + 6000; }
 }
 let _lastR = 0, _hid = false;
 document.addEventListener('visibilitychange', () => { _hid = document.hidden; if (!_hid) { clock.getDelta(); _lastR = 0; } });
