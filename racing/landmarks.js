@@ -34,8 +34,8 @@ function egypt() {
   S.rotation.y = 0.22;
   // Cairo Tower: cutout of the user's photo (sky removed, base faded into the sand)
   const ct = TL.load('./racing/lm/cairo-cut.webp'); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 4;
-  const C = new THREE.Mesh(new THREE.PlaneGeometry(150 * 90 / 645, 150), new THREE.MeshBasicMaterial({ map: ct, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, color: 0xe6e0d8 }));
-  C.position.set(285, 73, 30); C.rotation.y = 0.2; C.userData.cairo = 1; g.add(C);
+  const C = new THREE.Mesh(new THREE.PlaneGeometry(240 * 90 / 645, 240), new THREE.MeshBasicMaterial({ map: ct, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, color: 0xe6e0d8 }));
+  C.position.set(215, 118, -45); C.rotation.y = -0.9; C.userData.cairo = 1; g.add(C);
   return g;
 }
 function uae() { // Burj Khalifa
