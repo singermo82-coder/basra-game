@@ -1158,33 +1158,19 @@ function cmRank(rk, n) {
 })();
 window.__cm = cm;
 
-/* ---------- music: synthesized cartoon chiptune arcade loop (original, generated in code) ---------- */
+/* ---------- music: real CC0 tracks by MintoDog (see racing/music/CREDITS.txt) ---------- */
 let MU = null;
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 function musicInit() {
-  if (MU || !AC) return; const mg = AC.createGain(); mg.gain.value = 0; mg.connect(master);
-  const nb = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-  MU = { mg, nb, step: 0, next: 0, mode: 'menu' };
-  const tone = (f, t, d, type, v, to) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(mg); o.start(t); o.stop(t + d + 0.02); };
-  const noise = (t, d, v, hp) => { const s = AC.createBufferSource(); s.buffer = nb; const f = AC.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; const g = AC.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g); g.connect(mg); s.start(t, Math.random() * 0.5, d + 0.02); };
-  const ROOT = [36, 43, 45, 41], CH = [[0, 4, 7, 12], [0, 4, 7, 12], [0, 3, 7, 12], [0, 4, 7, 12]];
-  const MEL = [[76, 72, 76, 79, 76, 72, 67, 72], [74, 71, 74, 79, 74, 71, 67, 71], [72, 69, 72, 76, 72, 69, 64, 69], [77, 74, 77, 81, 79, 77, 74, 72]];
-  const ARP = [0, 1, 2, 3, 2, 1, 2, 3, 0, 1, 2, 3, 2, 3, 2, 1];
-  const play = (s, t, race) => {
-    const bar = Math.floor(s / 16) % 4, st = s % 16, r = ROOT[bar];
-    if (st % 2 === 0) tone(mtof(r + (st % 4 === 2 ? 12 : 0)), t, 0.18, 'triangle', 0.22);        // bouncing bass
-    tone(mtof(r + 24 + CH[bar][ARP[st]]), t, 0.1, 'square', 0.035);                                // sparkly arpeggio
-    if (st % 2 === 0) tone(mtof(MEL[bar][st / 2]), t, 0.22, 'square', race ? 0.06 : 0.045);         // melody
-    if (race) { if (st % 4 === 0) { tone(150, t, 0.14, 'sine', 0.4, 45); } if (st === 4 || st === 12) noise(t, 0.12, 0.16, 1500); if (st % 2 === 1) noise(t, 0.04, 0.06, 6000); }
-    else if (st % 4 === 2) noise(t, 0.04, 0.05, 6000);
-  };
+  if (MU) return; const a = new Audio(); a.loop = true; a.preload = 'auto';
+  const RACE = ['racing/music/race1.mp3', 'racing/music/race2.mp3', 'racing/music/race3.mp3'];
+  MU = { a, mode: null, ri: Math.floor(Math.random() * RACE.length) };
   setInterval(() => {
-    const run = state === 'race' || state === 'cd' || state === 'finished'; const race = run; const want = soundOn ? 1 : 0;
-    MU.mg.gain.setTargetAtTime(want * (race ? 0.85 : 0.6), AC.currentTime, 0.3);
-    if (!want) { MU.next = 0; return; }
-    const bpm = race ? 156 : 128, dt = 60 / bpm / 4; if (!MU.next || MU.next < AC.currentTime - 0.3) MU.next = AC.currentTime + 0.05;
-    while (MU.next < AC.currentTime + 0.35) { play(MU.step++, MU.next, race); MU.next += dt; }
-  }, 100);
+    const race = state === 'race' || state === 'cd' || state === 'finished'; const mode = race ? 'race' : 'menu';
+    if (mode !== MU.mode) { MU.mode = mode; if (race) MU.ri = (MU.ri + 1) % RACE.length; a.src = race ? RACE[MU.ri] : 'racing/music/menu.mp3'; if (soundOn) a.play().catch(() => { }); }
+    a.volume = race ? 0.5 : 0.6;
+    if (soundOn && a.paused) a.play().catch(() => { }); else if (!soundOn && !a.paused) a.pause();
+  }, 250);
 }
 
 

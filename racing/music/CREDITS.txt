@@ -1,0 +1,5 @@
+Music by MintoDog, released under CC0 1.0 (public domain) on OpenGameArt.org. Converted from OGG to MP3 only.
+menu.mp3   = "Cool Highway"   https://opengameart.org/content/cool-highway
+race1.mp3  = "Hot Roadway"    https://opengameart.org/content/hot-roadway
+race2.mp3  = "Pure Raceway"   https://opengameart.org/content/pure-raceway
+race3.mp3  = "Fever Stadium"  https://opengameart.org/content/fever-stadium
