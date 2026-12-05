@@ -605,7 +605,8 @@ const ENVS = {
     rocks: [['rock_largeA', 1.5, 4], ['rock_largeC', 1.5, 4], ['stone_largeB', 1.2, 3]] },
 };
 let ENV = ENVS[S.env] || ENVS.forest, ENVR = null; const ENVCACHE = {};
-const CACHE_V = 'nk-v3';
+const CACHE_V = 'nk-v4';
+try { caches.keys().then((ks) => ks.filter((k) => k !== CACHE_V && k.startsWith('nk-')).forEach((k) => caches.delete(k))).catch(() => { }); } catch (e) { }
 async function cu(u) { // cache-first (Cache Storage) -> blob URL, so repeat visits need no network; any failure falls back to the plain URL
   try { if (!('caches' in window)) return u; const c = await caches.open(CACHE_V); let r = await c.match(u); if (!r) { const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 30000); r = await fetch(u, { signal: ctl.signal }); clearTimeout(to); if (!r.ok) throw new Error(u + ' ' + r.status); c.put(u, r.clone()).catch(() => { }); } return URL.createObjectURL(await r.blob()); } catch (e) { return u; }
 }
@@ -654,8 +655,10 @@ async function prepEnv(name) {
   g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.35})`; g.fillRect(Math.random() * 256, Math.random() * 1024, Math.random() * 3, Math.random() * 14); }
   R.roadTex = mk(c); R.roadTex.anisotropy = MAXANI;
   R.asph = mk(asph); R.asphN = mk(aN); R.asphR = mk(aR); for (const t of [R.asph, R.asphN, R.asphR]) t.repeat.set(8, 1); R.asphN.colorSpace = THREE.NoColorSpace; R.asphR.colorSpace = THREE.NoColorSpace; R.decal = makeRoadDecal();
-  { const names = ['crown1', 'crown2', 'bark', 'brick', 'plaster', 'concrete', 'wood', 'metal', 'roof']; const imgs = await Promise.all([...names.map((n) => loadImg(`./racing/rs/${n}.${n.startsWith('crown') ? 'png' : 'jpg'}`)), loadImg('./racing/rs/leaf.png')]); R.rs = {}; names.forEach((n, k) => { R.rs[n] = mk(imgs[k]); }); R.rs.canopy = makeCanopyTex(imgs[names.length]); R.rs.signs = [0, 1, 2].map(makeSignTex); }
-  hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.colorSpace = THREE.LinearSRGBColorSpace; const an = analyzeHDR(hdr); R.sunDir = an.dir; R.fog = an.fog; R.sky = hdr; if (E0.bg) { const bi = await loadImgRaw(`./racing/env/${E0.bg}`).catch(() => null); if (bi) { const bt = new THREE.Texture(bi); bt.mapping = THREE.EquirectangularReflectionMapping; bt.colorSpace = THREE.SRGBColorSpace; bt.needsUpdate = true; R.sky = bt; } }
+  { const coreN = ['crown1', 'crown2'], lateN = ['bark', 'brick', 'plaster', 'concrete', 'wood', 'metal', 'roof']; const imgs = await Promise.all([...coreN.map((n) => loadImg(`./racing/rs/${n}.png`)), loadImg('./racing/rs/leaf.png')]); R.rs = {}; coreN.forEach((n, k) => { R.rs[n] = mk(imgs[k]); }); lateN.forEach((n) => { R.rs[n] = mk(blankImg('#8a7d6c')); }); R.rs.canopy = makeCanopyTex(imgs[coreN.length]); R.rs.signs = [0, 1, 2].map(makeSignTex);
+    /* heavy detail textures stream in after the race can already start; swapped into the same texture objects */
+    R.late = lateN.map((n) => loadImg(`./racing/rs/${n}.jpg`).then((im) => { const t = R.rs[n]; t.dispose(); t.image = im; t.needsUpdate = true; })); }
+  hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.colorSpace = THREE.LinearSRGBColorSpace; const an = analyzeHDR(hdr); R.sunDir = an.dir; R.fog = an.fog; R.sky = hdr; if (E0.bg) { loadImgRaw(`./racing/env/${E0.bg}`).then((bi) => { const bt = new THREE.Texture(bi); bt.mapping = THREE.EquirectangularReflectionMapping; bt.colorSpace = THREE.SRGBColorSpace; bt.needsUpdate = true; R.sky = bt; if (ENVR === R) scene.background = bt; }).catch(() => { }); }
   const pm = new THREE.PMREMGenerator(renderer); R.envTex = pm.fromEquirectangular(hdr).texture; pm.dispose();
   const ms = [...E0.trees.map((t) => t[0]), ...E0.rocks.map((t) => t[0])]; R.models = {}; await Promise.all(ms.map(async (m) => { try { R.models[m] = await loadNat(m); } catch (e) { console.warn('model', m, e); } }));
   return (ENVCACHE[name] = R);
@@ -1073,7 +1076,7 @@ function updateCamera(dt0) {
 
 /* ---------- boot ---------- */
 let busyN = 0, busyT = 0;
-function busy(d, msg) { busyN = Math.max(0, busyN + d); const el = $('#busy'); if (msg) $('#busyMsg').textContent = msg; el.classList.toggle('on', busyN > 0); el.classList.remove('err'); const go = $('#go'); if (go) { go.disabled = busyN > 0 && !window.__noBlock; go.dataset.t = go.dataset.t || go.textContent; go.textContent = busyN > 0 ? 'جاري التحميل…' : go.dataset.t; } clearTimeout(busyT); if (busyN > 0) busyT = setTimeout(() => { $('#busyMsg').textContent = 'النت بطيء… لسه بيحمّل'; }, 12000); }
+function busy(d, msg) { busyN = Math.max(0, busyN + d); const el = $('#busy'); if (msg) $('#busyMsg').textContent = msg; el.classList.toggle('on', busyN > 0); el.classList.remove('err'); const go = $('#go'); if (go) { go.disabled = busyN > 0 && !window.__noBlock; go.dataset.t = go.dataset.t || go.textContent; go.textContent = busyN > 0 ? 'جاري التحميل…' : go.dataset.t; } clearTimeout(busyT); if (busyN > 0) busyT = setTimeout(() => { $('#busyMsg').textContent = 'النت بطيء… لسه بيحمّل'; }, 25000); }
 function busyErr(m) { const el = $('#busy'); $('#busyMsg').textContent = m; el.classList.add('on', 'err'); setTimeout(() => { if (busyN === 0) el.classList.remove('on'); }, 6000); }
 addEventListener('error', (e) => { window.__err = window.__err || String(e.message); busyErr('خطأ: ' + String(e.message).slice(0, 80)); });
 addEventListener('unhandledrejection', (e) => { window.__err = window.__err || String(e.reason); });
