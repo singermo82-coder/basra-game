@@ -71,7 +71,7 @@ function drawBackdrop(dt) { // place the photo so its horizon row sits on the ga
   const vFov = cam.fov * Math.PI / 180;
   const photoAng = (ENV.bgFov || 50) * Math.PI / 180;    // angular width the photo represents
   const ndcPerRadY = 1 / (vFov / 2), ndcPerRadX = 1 / (Math.tan(vFov / 2) * cam.aspect);
-  const wNdc = Math.max(2.6, photoAng * ndcPerRadX);    // photo fills the view, no edge on screen
+  const wNdc = Math.max(2.6, photoAng * ndcPerRadX) * (ENV.bgZoom || 1);   // zoom his plate up so the city reads large
   const hNdc = wNdc * cam.aspect / ar;   // photo keeps its true aspect in NDC
   // vertical: photo horizon (fraction from top) must land at horY
   const centreY = horY + hNdc * (horizonRow - 0.5);   // photo horizon row lands exactly on the game horizon
@@ -213,6 +213,8 @@ function ribbon(a, b, yo, rep, mat, rcv) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
   const m = new THREE.Mesh(g, mat); m.receiveShadow = !!rcv; m.frustumCulled = false; return m;
 }
+const FLAG_TEX = {};
+function flagTex(cc) { if (FLAG_TEX[cc]) return FLAG_TEX[cc]; const t = new THREE.TextureLoader().load('./racing/flags/' + cc + '.png'); t.colorSpace = THREE.SRGBColorSpace; return (FLAG_TEX[cc] = t); }
 function buildTrack() {
   trackGroup.clear(); if (terrain) { terrain.geometry.dispose(); }
   const rep = Math.round(LEN / 64);
@@ -224,7 +226,7 @@ function buildTrack() {
     trackGroup.add(ribbon(-ROAD, ROAD, 0.062, rep, dm, true));
   } else { const road = ribbon(-ROAD, ROAD, 0.05, rep, new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.92, metalness: 0 }), true); trackGroup.add(road); }
   const crep = Math.round(LEN / 4.8);
-  for (const [a, b] of [[-CURB, -ROAD], [ROAD, CURB]]) trackGroup.add(ribbon(a, b, 0.07, crep, new THREE.MeshStandardMaterial({ map: curbTex, roughness: 0.8 }), true));
+  for (const [a, b] of [[-CURB, -ROAD], [ROAD, CURB]]) trackGroup.add(ribbon(a, b, 0.07, crep, new THREE.MeshStandardMaterial({ map: curbTex, roughness: 0.8, color: ENV.kerbCol || 0xffffff }), true));
   const grep = Math.round(LEN / 8);
   for (const [a, b] of [[-GRAV, -CURB], [CURB, GRAV]]) { const m = ribbon(a, b, 0.03, grep, new THREE.MeshStandardMaterial({ map: gravTex, roughness: 1, color: ENV.gravCol || 0xffffff }), true); trackGroup.add(m); }
   // barriers
@@ -234,9 +236,16 @@ function buildTrack() {
   for (let side = -1; side <= 1; side += 2) for (let k = 0; k < nb / 2; k++) {
     const i = Math.floor((k / (nb / 2)) * NN); const x = px[i] + tz[i] * BARR * side, z = pz[i] - tx[i] * BARR * side;
     e.set(0, Math.atan2(tx[i], tz[i]), 0); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, py[i] + 0.55, z), q, new THREE.Vector3(1, 1, 1)); bi.setMatrixAt(n, m4);
-    bi.setColorAt(n, col.set(ENVR ? (k % 2 ? 0xc4c2bb : 0xaeada7) : (k % 2 ? 0xd82b25 : 0xf4f1ea))); n++;
+    bi.setColorAt(n, col.set(ENVR ? (k % 2 ? (ENV.barrCol2 || 0xaeada7) : (ENV.barrCol || 0xc4c2bb)) : (k % 2 ? 0xd82b25 : 0xf4f1ea))); n++;
   }
   bi.castShadow = true; bi.receiveShadow = true; bi.frustumCulled = false; trackGroup.add(bi);
+  if (ENV.flag) { // his country's flag on the barrier, near field
+    const ft = flagTex(ENV.flag), fg = new THREE.PlaneGeometry(1.6, 1.05);
+    const fm = new THREE.MeshBasicMaterial({ map: ft, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+    for (let k = 0; k < 20; k++) { const i = Math.floor((k / 20) * NN); for (const side of [-1, 1]) {
+      const fx = px[i] + tz[i] * BARR * side, fz = pz[i] - tx[i] * BARR * side;
+      const f = new THREE.Mesh(fg, fm); f.position.set(fx, py[i] + 1.85, fz); f.rotation.y = Math.atan2(tx[i], tz[i]); trackGroup.add(f); } }
+  }
   if (ENVR) { // roadside delineator posts
     const pc = Math.floor(LEN / 28) * 2, pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 1.0, 0.16), new THREE.MeshLambertMaterial({ color: 0xf2f2ee }), pc); let pn = 0; const pq = new THREE.Quaternion(), pv = new THREE.Vector3(), ps1 = new THREE.Vector3(1, 1, 1);
     for (let side = -1; side <= 1; side += 2) for (let k = 0; k < pc / 2; k++) { const i = Math.floor((k / (pc / 2)) * NN); pv.set(px[i] + tz[i] * (GRAV + 0.2) * side, py[i] + 0.5, pz[i] - tx[i] * (GRAV + 0.2) * side); m4.compose(pv, pq, ps1); pm.setMatrixAt(pn, m4); pm.setColorAt(pn++, col.set(k % 5 === 0 ? 0xd83a30 : 0xf2f2ee)); }
@@ -247,7 +256,7 @@ function buildTrack() {
   let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9; for (let i = 0; i < NN; i++) { minx = Math.min(minx, px[i]); maxx = Math.max(maxx, px[i]); minz = Math.min(minz, pz[i]); maxz = Math.max(maxz, pz[i]); }
   const mg = 1100, cx = (minx + maxx) / 2, cz = (minz + maxz) / 2, sx = maxx - minx + mg * 2, sz = maxz - minz + mg * 2;
   const geo = new THREE.PlaneGeometry(sx, sz, GR, GR); geo.rotateX(-Math.PI / 2); geo.translate(cx, 0, cz);
-  const ps = geo.attributes.position; const cols = new Float32Array(ps.count * 3); const c1 = new THREE.Color(0x7a8a3a), c2 = new THREE.Color(0xb59a58), c3 = new THREE.Color(0x4f6a2c), c4 = new THREE.Color(0x8a7a64); const tmp = new THREE.Color(), tA = new THREE.Color(), tN = new THREE.Color(), tF = new THREE.Color();
+  const ps = geo.attributes.position; const cols = new Float32Array(ps.count * 3); const c1 = new THREE.Color(ENV.terr1 || 0x7a8a3a), c2 = new THREE.Color(ENV.terr2 || 0xb59a58), c3 = new THREE.Color(ENV.terr3 || 0x4f6a2c), c4 = new THREE.Color(ENV.terr4 || 0x8a7a64); const tmp = new THREE.Color(), tA = new THREE.Color(), tN = new THREE.Color(), tF = new THREE.Color();
   for (let v = 0; v < ps.count; v++) {
     const x = ps.getX(v), z = ps.getZ(v); const [i, d] = nearest(x, z, -1); const h = groundH(x, z, i, d); ps.setY(v, h);
     const n1 = fbm(x / 60, z / 60), n2 = fbm(x / 17 + 9, z / 17);
@@ -653,11 +662,24 @@ ENVS.lebanon = { ...ENVS.coast, label: 'لبنان', th: 'coast' };
 const CTRY_READY = ['egypt', 'uae', 'saudi', 'kuwait', 'qatar', 'jordan', 'morocco']; // countries whose landmark is built
 for (const id of CTRY_READY) { const [base, label] = COUNTRIES[id]; ENVS[id] = { ...ENVS[base], label, landmark: id, th: base }; }
 /* his country plates as the in-race backdrop for all nine */
+
+/* per-country near field: kerbs, barriers, asphalt and ground tinted to that country, plus its flag on the barrier */
+const PLATE_TINT = {
+  egypt:     { flag: 'eg', kerbCol: 0xcf2027, barrCol: 0xf2eee2, barrCol2: 0xcf2027, roadCol: 0xe4dcd2, gravCol: 0xe8d3b4, terr1: 0xb9a173, terr2: 0xcbb184, terr3: 0x9c8a63, terr4: 0xb09468, bgZoom: 1 },
+  saudi:     { flag: 'sa', kerbCol: 0x1f7a3f, barrCol: 0xf3f0e6, barrCol2: 0x1f7a3f, roadCol: 0xe0d8cf, gravCol: 0xe6cfae, terr1: 0xb59d70, terr2: 0xc8ae80, terr3: 0x998760, terr4: 0xad9166, bgZoom: 1.62 },
+  uae:       { flag: 'ae', kerbCol: 0x2f8f4e, barrCol: 0xf4f1e8, barrCol2: 0xc1272d, roadCol: 0xded9d4, gravCol: 0xe7d2b6, terr1: 0xb6a075, terr2: 0xcab286, terr3: 0x9a8a66, terr4: 0xae9569, bgZoom: 1 },
+  qatar:     { flag: 'qa', kerbCol: 0x8a1538, barrCol: 0xf6f2ea, barrCol2: 0x8a1538, roadCol: 0xe2dbd4, gravCol: 0xe9d2b0, terr1: 0xb9a173, terr2: 0xccb184, terr3: 0x9d8b64, terr4: 0xb0946a, bgZoom: 1 },
+  kuwait:    { flag: 'kw', kerbCol: 0x1f7a3f, barrCol: 0xf1ece1, barrCol2: 0x1f7a3f, roadCol: 0xe6ded4, gravCol: 0xe8d1ae, terr1: 0xb7a072, terr2: 0xcbb083, terr3: 0x9b8963, terr4: 0xae9268, bgZoom: 1 },
+  palestine: { flag: 'ps', kerbCol: 0x1f7a3f, barrCol: 0xf2efe6, barrCol2: 0x1f7a3f, roadCol: 0xe3dcd3, gravCol: 0xe7d0af, terr1: 0xb8a173, terr2: 0xcbaf83, terr3: 0x9c8a64, terr4: 0xaf9369, bgZoom: 1.62 },
+  morocco:   { flag: 'ma', kerbCol: 0xc1272d, barrCol: 0xf4f0e6, barrCol2: 0xc1272d, roadCol: 0xe1d9d1, gravCol: 0xe6cda9, terr1: 0xb59c6d, terr2: 0xc9ad7e, terr3: 0x99865e, terr4: 0xac8f63, bgZoom: 1 },
+  jordan:    { flag: 'jo', kerbCol: 0x1f7a3f, barrCol: 0xefeae0, barrCol2: 0x2a2a2a, roadCol: 0xe5ddd3, gravCol: 0xe9d2ae, terr1: 0xb9a274, terr2: 0xcdb285, terr3: 0x9d8b65, terr4: 0xb0946a, bgZoom: 1 },
+  lebanon:   { flag: 'lb', kerbCol: 0xd21f2c, barrCol: 0xf5f2ea, barrCol2: 0xd21f2c, roadCol: 0xe0dad3, gravCol: 0xe7d0ae, terr1: 0xb7a072, terr2: 0xcbb083, terr3: 0x9b8963, terr4: 0xaf9368, bgZoom: 1 },
+};
 const PLATE_FILE = { uae: 'ae-src.jpg', qatar: 'qa-src.jpg', kuwait: 'kw-src.jpg', palestine: 'ps-src.jpg', morocco: 'ma-src.jpg', jordan: 'jo-src.jpg', lebanon: 'lb-src.jpg' };
 const PHOTO_PRESET = { bg: null, pano: null, panoSkyTex: null, trees: [], rocks: [], bgFov: 96, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279 };
-for (const id of Object.keys(PLATE_FILE)) { ENVS[id] = { ...ENVS[id], ...PHOTO_PRESET, bgPhoto: 'src/' + id + '-sky.webp', bgHorizon: 0.60 }; }
-ENVS.saudi = { ...ENVS.saudi, ...PHOTO_PRESET, pano: null, bgPhoto: 'src/saudi-sky.webp', bgHorizon: 0.599 };
-ENVS.egypt = { ...ENVS.egypt, bg: null, pano: null, panoSkyTex: null, bgPhoto: 'src/egypt-sky.webp', bgHorizon: 0.563, bgFov: 96, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279, alt: 0xbc9066, far: 0x9c7d5c, roadCol: 0x9a8d84, gravCol: 0xbb9b73 };
+for (const id of Object.keys(PLATE_FILE)) { ENVS[id] = { ...ENVS[id], ...PHOTO_PRESET, ...(PLATE_TINT[id] || {}), bgPhoto: 'src/' + id + '-sky.webp', bgHorizon: 0.60 }; }
+ENVS.saudi = { ...ENVS.saudi, ...PHOTO_PRESET, ...PLATE_TINT.saudi, pano: null, bgPhoto: 'src/saudi-sky.webp', bgHorizon: 0.599 };
+ENVS.egypt = { ...ENVS.egypt, ...PLATE_TINT.egypt, bg: null, pano: null, panoSkyTex: null, bgPhoto: 'src/egypt-sky.webp', bgHorizon: 0.563, bgFov: 96, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279, alt: 0xbc9066, far: 0x9c7d5c, roadCol: 0x9a8d84, gravCol: 0xbb9b73 };
 ENVS.saudi = { ...ENVS.saudi, bg: null, pano: 'saudi-pano.webp', panoRep: 2.0, panoH: 942.5, panoFog: 0xaf7e62, panoSky: 0x6d85a5, fogN: 200, fogF: 880, sunI: 3.3, sunC: 0xffe6c4, hemiS: 0xbfd4f0, hemiG: 0xa8815a, hemiI: 0.78, tint: 0xcfae80, near: 0xc4a176, alt: 0xb8975f, far: 0x9c7f5c, roadCol: 0xa89a90, gravCol: 0xc2a479 };
 
 let LMP = null, LMSEQ = 0;
@@ -1126,7 +1148,7 @@ function buildMenu() {
 function useVeh() { models.length = 0; (vmodels[S.veh] && vmodels[S.veh].length ? vmodels[S.veh] : vmodels.kart).forEach((x) => models.push(x)); }
 let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.root); if (!models.length) return; menuCar = new Car(models[S.car], true, ''); photoCar(menuCar, S.env); menuCar.reset(Math.round(8 / SP) % NN, 0); const f = trackFrame(menuCar.idx); menuCar.root.position.set(menuCar.x, f.y, menuCar.z); menuCar.root.rotation.y = menuCar.h; }
 function toMenu() { if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false; }
-function startGame() { if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.remove('off'); setTimeout(() => hintEl.classList.add('off'), 9000);
+function startGame() { if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.add('off');
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
   if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
 }
