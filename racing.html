@@ -14,6 +14,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1b1230;color:var(--cr
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 30%,rgba(80,170,255,.85) 100%);transition:opacity .08s}
+#nearTint{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,0) var(--nf-top,56%),var(--nf-c,rgba(120,90,60,.42)) 100%)}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 55%,rgba(10,5,25,.5) 100%)}
 button{font:inherit;color:var(--cream);cursor:pointer;border:1px solid var(--line);background:rgba(30,16,50,.72);border-radius:14px;padding:8px 12px;min-height:44px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 button:active{transform:scale(.96)}
@@ -328,7 +329,7 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
 </head>
 <body class="skinned">
-<canvas id="gl"></canvas><canvas id="fx"></canvas><div id="vig"></div><div id="flash"></div>
+<canvas id="gl"></canvas><canvas id="fx"></canvas><div id="vig"></div><div id="flash"></div><div id="nearTint"></div>
 <div id="hud" class="ov"><div id="tctl"><div class="tg tl"><button id="bL" aria-label="شمال"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button id="bR" aria-label="يمين"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="tg tr"><button id="bAuto" class="auto"></button><button id="bBrk">فرامل</button><button id="bNit"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4.5 13.5H10l-1 8.5L19 10h-5.5z"/></svg><small>نيترو</small></button><button id="bGas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V6a2 2 0 012-2h4a2 2 0 012 2v14"/><path d="M3 20h11"/><path d="M9 9h2"/><path d="M15 8h2a2 2 0 012 2v6a2 2 0 002 2"/></svg><small>غاز</small></button></div></div>
   <div class="top"><div class="stat"><small>اللفة</small><b id="lapN">1/3</b></div><div class="stat pos"><small>المركز</small><b id="posN">6/6</b></div><div class="stat"><small>الوقت</small><b id="timeN" style="font-size:19px;direction:ltr">0:00.00</b></div></div>
   <div id="mmWrap"><canvas id="mm" width="96" height="96"></canvas></div>
