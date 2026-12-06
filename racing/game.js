@@ -755,15 +755,33 @@ async function prepEnv(name) {
   const ms = [...E0.trees.map((t) => t[0]), ...E0.rocks.map((t) => t[0])]; R.models = {}; await Promise.all(ms.map(async (m) => { try { R.models[m] = await loadNat(m); } catch (e) { console.warn('model', m, e); } }));
   return (ENVCACHE[name] = R);
 }
+let APPLIED = '';   // the country whose world is actually built and on screen
 function applyEnv(R) {
-  ENVR = R; ENV = ENVS[R.name]; roadTex = R.roadTex; gravTex = R.gravTex;
+  ENVR = R; ENV = ENVS[R.name]; APPLIED = R.name; roadTex = R.roadTex; gravTex = R.gravTex;
   scene.background = ENV.bgPhoto ? null : R.sky; scene.environment = R.envTex; scene.backgroundIntensity = 1; sky.visible = false; sunSprite.visible = false;
   SUNDIR.copy(R.sunDir); sun.color.setHex(ENV.sunC); sun.intensity = ENV.sunI; hemi.color.setHex(ENV.hemiS); hemi.groundColor.setHex(ENV.hemiG); hemi.intensity = ENV.hemiI;
   scene.fog.color.copy(R.fog); scene.fog.near = ENV.fogN; scene.fog.far = ENV.fogF; renderer.toneMappingExposure = ENV.exp;
 }
+const ENVLOADS = {}; let envWanted = S.env;      // one in-flight world build per country, shared by the card click and Start
+function loadEnv(name) {
+  if (APPLIED === name) return Promise.resolve(true);
+  if (ENVLOADS[name]) return ENVLOADS[name];      // a second ask for the same country joins the build already running
+  const p = (async () => {
+    const R = await prepEnv(name);
+    if (envWanted !== name) return false;         // a later pick superseded this one: drop it, never apply it
+    await new Promise((r) => requestAnimationFrame(() => r()));
+    applyEnv(R); S.env = name; saveS(); buildTrack();
+    if (typeof showMenuCar === 'function' && models.length) showMenuCar();
+    return true;
+  })();
+  ENVLOADS[name] = p;
+  const clear = () => { if (ENVLOADS[name] === p) delete ENVLOADS[name]; };
+  p.then(clear, clear);
+  return p;
+}
 async function setEnv(name) {
-  busy(1, 'جاري تحميل البيئة…');
-  try { const R = await prepEnv(name); applyEnv(R); S.env = name; saveS(); buildTrack(); if (typeof showMenuCar === 'function' && models.length) showMenuCar(); } catch (e) { console.error(e); window.__err = String(e); busyErr('تعذّر تحميل البيئة، جرّب تاني'); }
+  envWanted = name; busy(1, 'جاري تحميل البيئة…');
+  try { await loadEnv(name); } catch (e) { console.error('env', e); window.__err = String(e); busyErr('تعذّر تحميل البيئة، جرّب تاني'); }
   busy(-1);
 }
 const MATCOL = (nm, E, rnd2) => { const pick = (a) => a[(rnd2 * a.length) | 0]; if (/woodBark/.test(nm)) return E.bark; if (/woodBirch/.test(nm)) return 0xd8d0be; if (/woodInner/.test(nm)) return 0xc8a878; if (/leafsDark/.test(nm)) return pick(E.leafDark); if (/leafsFall/.test(nm)) return pick([0xd88a2a, 0xc86a20, 0xe0a030]); if (/leafs/.test(nm)) return pick(E.leaf); if (/dirt|stone|default/i.test(nm)) return E.rockC || 0x8a8478; if (/grass/.test(nm)) return E.leaf[0]; return 0x888888; };
@@ -1079,7 +1097,7 @@ function buildMenu() {
       const fi = document.createElement('img'); fi.className = 'fi'; fi.src = 'racing/flags/' + FLAG[k] + '.png'; fi.alt = ''; b.appendChild(fi);
       const nm = document.createElement('span'); nm.className = 'fn'; nm.textContent = LBL[k]; b.appendChild(nm);
       const ck = document.createElement('span'); ck.className = 'ck'; ck.innerHTML = CK; b.appendChild(ck);
-      b.onclick = () => { sfx('click'); audioInit(); S.env = k; saveS(); buildMenu(); if (!ENV || ENV.name !== k) setEnv(k); };
+      b.onclick = () => { sfx('click'); audioInit(); S.env = k; saveS(); buildMenu(); if (APPLIED !== k) setEnv(k); };
       es.appendChild(b);
     });
     const hero = $('#heroCar');
@@ -1108,7 +1126,7 @@ function buildMenu() {
 function useVeh() { models.length = 0; (vmodels[S.veh] && vmodels[S.veh].length ? vmodels[S.veh] : vmodels.kart).forEach((x) => models.push(x)); }
 let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.root); if (!models.length) return; menuCar = new Car(models[S.car], true, ''); photoCar(menuCar, S.env); menuCar.reset(Math.round(8 / SP) % NN, 0); const f = trackFrame(menuCar.idx); menuCar.root.position.set(menuCar.x, f.y, menuCar.z); menuCar.root.rotation.y = menuCar.h; }
 function toMenu() { if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false; }
-function startGame() { if (!ENV || ENV.name !== S.env) { pendingStart = true; setEnv(S.env); return; } hintEl.classList.remove('off'); setTimeout(() => hintEl.classList.add('off'), 9000);
+function startGame() { if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.remove('off'); setTimeout(() => hintEl.classList.add('off'), 9000);
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
   if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
 }
