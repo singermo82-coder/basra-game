@@ -655,8 +655,8 @@ for (const id of CTRY_READY) { const [base, label] = COUNTRIES[id]; ENVS[id] = {
 /* his country plates as the in-race backdrop for all nine */
 const PLATE_FILE = { uae: 'ae-src.jpg', qatar: 'qa-src.jpg', kuwait: 'kw-src.jpg', palestine: 'ps-src.jpg', morocco: 'ma-src.jpg', jordan: 'jo-src.jpg', lebanon: 'lb-src.jpg' };
 const PHOTO_PRESET = { bg: null, pano: null, panoSkyTex: null, trees: [], rocks: [], bgFov: 96, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279 };
-for (const id of Object.keys(PLATE_FILE)) { ENVS[id] = { ...ENVS[id], ...PHOTO_PRESET, bgPhoto: 'src/' + PLATE_FILE[id], bgHorizon: 0.61 }; }
-ENVS.saudi = { ...ENVS.saudi, ...PHOTO_PRESET, pano: null, bgPhoto: 'src/sa-track.jpg', bgHorizon: 0.60 };
+for (const id of Object.keys(PLATE_FILE)) { ENVS[id] = { ...ENVS[id], ...PHOTO_PRESET, bgPhoto: 'src/' + id + '-sky.webp', bgHorizon: 0.60 }; }
+ENVS.saudi = { ...ENVS.saudi, ...PHOTO_PRESET, pano: null, bgPhoto: 'src/saudi-sky.webp', bgHorizon: 0.599 };
 ENVS.egypt = { ...ENVS.egypt, bg: null, pano: null, panoSkyTex: null, bgPhoto: 'eg-photo.webp', bgHorizon: 0.918, bgFov: 50, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279, alt: 0xbc9066, far: 0x9c7d5c, roadCol: 0x9a8d84, gravCol: 0xbb9b73 };
 ENVS.saudi = { ...ENVS.saudi, bg: null, pano: 'saudi-pano.webp', panoRep: 2.0, panoH: 942.5, panoFog: 0xaf7e62, panoSky: 0x6d85a5, fogN: 200, fogF: 880, sunI: 3.3, sunC: 0xffe6c4, hemiS: 0xbfd4f0, hemiG: 0xa8815a, hemiI: 0.78, tint: 0xcfae80, near: 0xc4a176, alt: 0xb8975f, far: 0x9c7f5c, roadCol: 0xa89a90, gravCol: 0xc2a479 };
 
@@ -770,6 +770,23 @@ const MATCOL = (nm, E, rnd2) => { const pick = (a) => a[(rnd2 * a.length) | 0]; 
 const matCache = {};
 function envMat(nm, E, v) { const key = E.label + nm + v; return (matCache[key] ||= new THREE.MeshLambertMaterial({ color: MATCOL(nm, E, v / 3), flatShading: false })); }
 const AINAMES = ['زكي', 'حودة', 'أبو سريع', 'سمسم', 'الريس'];
+/* his own car art in the race: a camera-facing cut-out of his car for that country, on the ground */
+const PHOTO_TEX = {};
+function photoTex(url, cb) {
+  let e = PHOTO_TEX[url];
+  if (!e) { e = PHOTO_TEX[url] = { wait: [cb] }; new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, MAXANI); e.tex = t; e.wait.forEach((f) => f(t)); e.wait = []; }, undefined, (err) => { console.warn('car photo', url, err); }); }
+  else if (e.tex) cb(e.tex); else e.wait.push(cb);
+}
+function photoCar(c, id) {
+  if (!c || !id) return;
+  c.m.visible = false;                                     // the generic 3D model is replaced; the ground shadow stays
+  if (c.blob) c.blob.scale.set(1.5, 0.95, 1);
+  const mat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false });
+  const sp = new THREE.Sprite(mat); sp.renderOrder = 4; c.tilt.add(sp); c.photo = sp;
+  const fit = (img) => { const ar = (img && img.width) ? img.height / img.width : 0.58; const W = 3.0, H = W * ar; sp.scale.set(W, H, 1); sp.position.set(0, H * 0.5 - 0.12, 0); };
+  fit(null);
+  photoTex('racing/env/cars/' + id + '.webp', (t) => { mat.map = t; mat.needsUpdate = true; fit(t.image); });
+}
 class Car {
   constructor(model, human, name) {
     this.human = human; this.name = name; this.root = new THREE.Group(); this.tilt = new THREE.Group(); this.root.add(this.tilt);
@@ -927,6 +944,7 @@ function setupRace() {
   const slots = grid.slice(); const ps = slots.splice(4, 1)[0]; player.reset(startIdx(ps[1]), ps[0]);
   const diffBase = [0.84, 0.92, 1.0][S.diff];
   for (let k = 0; k < 5; k++) { const c = new Car(models[others[k % 5]], false, AINAMES[k]); const s = slots[k]; c.reset(startIdx(s[1]), s[0]); c.laneGoal = s[0]; c.laneT = s[0]; c.skill = 0.93 + rnd() * 0.09 - k * 0.006; cars.push(c); }
+  { const rest = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'palestine', 'morocco', 'jordan', 'lebanon'].filter((k) => k !== S.env); photoCar(player, S.env); cars.slice(1).forEach((c, k) => photoCar(c, rest[k % rest.length])); }
   cars.forEach((c) => { c.vx = c.vz = 0; });
   laps = S.laps; finishOrder = []; raceT = 0; fx.shake = 0; camInit = false; player.diffBase = diffBase;
   $('#lapN').textContent = `1/${laps}`; $('#mmWrap').style.display = '';
@@ -1061,7 +1079,7 @@ function buildMenu() {
       const fi = document.createElement('img'); fi.className = 'fi'; fi.src = 'racing/flags/' + FLAG[k] + '.png'; fi.alt = ''; b.appendChild(fi);
       const nm = document.createElement('span'); nm.className = 'fn'; nm.textContent = LBL[k]; b.appendChild(nm);
       const ck = document.createElement('span'); ck.className = 'ck'; ck.innerHTML = CK; b.appendChild(ck);
-      b.onclick = () => { sfx('click'); audioInit(); S.env = k; saveS(); buildMenu(); };
+      b.onclick = () => { sfx('click'); audioInit(); S.env = k; saveS(); buildMenu(); if (!ENV || ENV.name !== k) setEnv(k); };
       es.appendChild(b);
     });
     const hero = $('#heroCar');
@@ -1088,9 +1106,9 @@ function buildMenu() {
   $('#best').textContent = S.best ? `أفضل زمن سباق: ${fmt(S.best)}` : '';
 }
 function useVeh() { models.length = 0; (vmodels[S.veh] && vmodels[S.veh].length ? vmodels[S.veh] : vmodels.kart).forEach((x) => models.push(x)); }
-let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.root); if (!models.length) return; menuCar = new Car(models[S.car], true, ''); menuCar.reset(Math.round(8 / SP) % NN, 0); const f = trackFrame(menuCar.idx); menuCar.root.position.set(menuCar.x, f.y, menuCar.z); menuCar.root.rotation.y = menuCar.h; }
+let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.root); if (!models.length) return; menuCar = new Car(models[S.car], true, ''); photoCar(menuCar, S.env); menuCar.reset(Math.round(8 / SP) % NN, 0); const f = trackFrame(menuCar.idx); menuCar.root.position.set(menuCar.x, f.y, menuCar.z); menuCar.root.rotation.y = menuCar.h; }
 function toMenu() { if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false; }
-function startGame() { hintEl.classList.remove('off'); setTimeout(() => hintEl.classList.add('off'), 9000);
+function startGame() { if (!ENV || ENV.name !== S.env) { pendingStart = true; setEnv(S.env); return; } hintEl.classList.remove('off'); setTimeout(() => hintEl.classList.add('off'), 9000);
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
   if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
 }
