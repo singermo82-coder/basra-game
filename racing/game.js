@@ -1426,6 +1426,71 @@ function itemsUpdate(dt) {
 })();
 
 
+
+/* ---------- store: his art, three tabs, coins and gems only (no real money) ---------- */
+function stCoins() { return +(localStorage.getItem('ar-coins') || 12750); }
+function stCoinsSet(v) { localStorage.setItem('ar-coins', String(v)); const cv = $('#coinV'); if (cv) cv.textContent = v.toLocaleString('en-US'); const gg = $('#garCoins'); if (gg) gg.textContent = v.toLocaleString('en-US'); }
+function gemsGet() { return +(localStorage.getItem('ar-gems') || 340); }
+function gemsSet(v) { localStorage.setItem('ar-gems', String(v)); const gv = $('#gemV'); if (gv) gv.textContent = v.toLocaleString('en-US'); }
+function storeBar() { const e = storeEl && storeEl.querySelector('.stbar'); if (e) e.textContent = 'عملات: ' + stCoins().toLocaleString('en-US') + '   ·   جواهر: ' + gemsGet().toLocaleString('en-US'); }
+const STORE_TABS = [
+  { name: 'عملات', pay: 'gem', items: [[1000, 20], [3000, 50], [8000, 120], [16000, 220], [30000, 400], [60000, 750]] },
+  { name: 'جواهر', pay: 'coin', items: [[10, 1000], [30, 2800], [80, 7000], [150, 12000], [300, 22000], [600, 40000]] },
+  { name: 'هدايا', pay: 'gift', items: [[200, 0], [5, 1], [500, 0], [10, 1], [1000, 0], [20, 1]] },
+];
+let storeEl = null, storeTab = 0;
+function giftState() { let g = {}; try { g = JSON.parse(localStorage.getItem('ar-gift') || '{}'); } catch (e) { } const today = new Date().toISOString().slice(0, 10); if (g.date !== today) g = { date: today, got: [] }; return g; }
+function openStore() {
+  if (!storeEl) {
+    const css = document.createElement('style');
+    css.textContent = '#store{position:fixed;inset:0;z-index:70;display:none;background:#050508;direction:rtl}#store.on{display:block}'
+      + '#storeStage{position:absolute;left:50%;top:50%;width:1280px;height:801px;transform-origin:50% 50%}'
+      + '#storeStage>img{position:absolute;inset:0;width:1280px;height:801px;display:block}'
+      + '#storeStage .sx{position:absolute;border:0;border-radius:14px;font:800 17px/1 Cairo,sans-serif;color:#fff;background:linear-gradient(180deg,#ff3d3d,#9c0b0b);box-shadow:0 0 16px rgba(255,50,50,.6);cursor:pointer}'
+      + '#storeStage .sx[disabled]{background:linear-gradient(180deg,#3a3a3e,#1d1d20);color:#8d939a;box-shadow:none;cursor:default}'
+      + '#storeStage .stab{position:absolute;border:0;background:transparent;cursor:pointer}'
+      + '#storeStage .stab.on{box-shadow:0 0 0 3px rgba(255,60,60,.95) inset,0 0 22px rgba(255,50,50,.55);border-radius:22px}'
+      + '#storeStage .stbar{position:absolute;left:370px;top:26px;width:540px;height:48px;display:flex;align-items:center;justify-content:center;font:700 20px/1 Cairo,sans-serif;color:#ffd9a0;text-shadow:0 0 12px rgba(255,120,40,.7)}'
+      + '#storeStage .stx{position:absolute;left:1195px;top:16px;width:64px;height:64px;border:0;background:transparent;cursor:pointer}';
+    document.head.appendChild(css);
+    storeEl = document.createElement('div'); storeEl.id = 'store';
+    const st = document.createElement('div'); st.id = 'storeStage';
+    const art = document.createElement('img'); art.src = 'racing/screens/store.jpg'; art.alt = ''; st.appendChild(art);
+    const mk = (tag, c, txt) => { const e = document.createElement(tag); e.style.cssText = 'position:absolute;' + c; if (txt) e.textContent = txt; st.appendChild(e); return e; };
+    mk('div', 'left:370px;top:26px;width:540px;height:48px').className = 'stbar';
+    const x = mk('button', 'left:1178px;top:22px;width:74px;height:74px;border-radius:50%;border:2px solid rgba(255,190,190,.65);background:radial-gradient(circle at 40% 34%,#ff4d4d,#8c0707);box-shadow:0 0 22px rgba(255,50,50,.8);cursor:pointer');
+    x.innerHTML = '<svg viewBox="0 0 24 24" width="34" height="34" style="display:block;margin:0 auto"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';
+    x.setAttribute('aria-label', 'إغلاق'); x.onclick = () => { sfx('click'); storeEl.classList.remove('on'); };
+    const tabX = [[250, 245], [520, 245], [790, 250]];
+    STORE_TABS.forEach((t, i) => { const b = mk('button', 'left:' + tabX[i][0] + 'px;top:130px;width:' + tabX[i][1] + 'px;height:76px'); b.className = 'stab' + (i === storeTab ? ' on' : ''); b.setAttribute('aria-label', t.name); b.onclick = () => { storeTab = i; sfx('click'); openStore(); }; });
+    const bx = [[262, 193], [545, 200], [835, 200]], by = [412, 652];
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { const i = r * 3 + c; const b = mk('button', 'left:' + bx[c][0] + 'px;top:' + by[r] + 'px;width:' + bx[c][1] + 'px;height:38px'); b.dataset.i = i; b.className = 'sx'; b.onclick = () => buyStore(i, b); }
+    storeEl.appendChild(st); document.body.appendChild(storeEl);
+    addEventListener('resize', () => storeFit());
+  }
+  storeEl.classList.add('on'); storeFit(); drawStore();
+}
+function storeFit() { const st = storeEl && storeEl.querySelector('#storeStage'); if (!st) return; const sc = Math.min(innerWidth / 1280, innerHeight / 801); st.style.transform = 'translate(-50%,-50%) scale(' + sc + ')'; }
+function drawStore() {
+  if (!storeEl) return;
+  const t = STORE_TABS[storeTab], g = giftState();
+  storeEl.querySelectorAll('.stab').forEach((b, i) => b.classList.toggle('on', i === storeTab));
+  storeEl.querySelectorAll('.sx').forEach((b) => {
+    const i = +b.dataset.i, it = t.items[i]; if (!it) { b.style.display = 'none'; return; } b.style.display = '';
+    if (t.pay === 'gift') { const got = g.got.indexOf(i) >= 0; b.textContent = got ? 'تم الاستلام' : 'استلام'; b.disabled = got; }
+    else if (t.pay === 'gem') { b.textContent = it[1] + ' جوهرة'; b.disabled = gemsGet() < it[1]; }
+    else { b.textContent = it[1].toLocaleString('en-US') + ' عملة'; b.disabled = stCoins() < it[1]; }
+  });
+  storeBar();
+}
+function buyStore(i, btn) {
+  const t = STORE_TABS[storeTab], it = t.items[i]; if (!it) return;
+  if (t.pay === 'gift') { const g = giftState(); if (g.got.indexOf(i) >= 0) return; g.got.push(i); localStorage.setItem('ar-gift', JSON.stringify(g)); if (it[1] === 0) stCoinsSet(stCoins() + it[0]); else gemsSet(gemsGet() + it[0]); }
+  else if (t.pay === 'gem') { if (gemsGet() < it[1]) return; gemsSet(gemsGet() - it[1]); stCoinsSet(stCoins() + it[0]); }
+  else { if (stCoins() < it[1]) return; stCoinsSet(stCoins() - it[1]); gemsSet(gemsGet() + it[0]); }
+  sfx('click'); drawStore();
+}
+
 /* ---------- settings: his art, real controls, saved ---------- */
 const SET_DEF = { sfx: 70, music: 55, assist: 1, quality: 'auto', units: 0 };
 let SET = (() => { try { return Object.assign({}, SET_DEF, JSON.parse(localStorage.getItem('ar-set') || '{}')); } catch (e) { return Object.assign({}, SET_DEF); } })();
@@ -1494,7 +1559,7 @@ function closeSettings() { if (setEl) setEl.classList.remove('on'); }
   const ax = $('#advX'); if (ax) ax.onclick = () => { adv.classList.remove('on'); sb.setAttribute('aria-expanded', 'false'); sfx('click'); };
   const SCREEN_ART = { 'الجراج': 'racing/screens/garage.jpg', 'السيارات': 'racing/screens/garage.jpg', 'التحديات': 'racing/screens/challenges.jpg', 'التحديات اليومية': 'racing/screens/challenges.jpg', 'الترتيب': 'racing/screens/leaderboard.jpg', 'المتجر': 'racing/screens/store.jpg', 'طور القصة': 'racing/screens/challenges.jpg', 'الإعدادات': 'racing/screens/settings.jpg' };
   const stubOpen = (t) => { const s = $('#scrT'); if (s) s.textContent = t; const el = $('#scr'); if (el) { const a = SCREEN_ART[t]; el.style.backgroundImage = a ? 'url(' + a + ')' : 'none'; el.classList.add('on'); } };
-  document.querySelectorAll('#menu [data-st]').forEach((el) => { el.addEventListener('click', () => { const t = el.getAttribute('data-st'); if (!t) return; sfx('click'); audioInit(); stubOpen(t); }); });
+  document.querySelectorAll('#menu [data-st]').forEach((el) => { el.addEventListener('click', () => { const t = el.getAttribute('data-st'); if (!t) return; sfx('click'); audioInit(); if (t === 'المتجر') { openStore(); return; } stubOpen(t); }); });
 const UPGR = [['tyres','الإطارات',[400,900,1800,3200]],['engine','المحرك',[500,1100,2200,4000]],['nitro','النيترو',[350,800,1600,2800]],['brakes','الفرامل',[300,700,1400,2400]],['chassis','الشاسيه',[450,1000,2000,3600]]];
 function upgAll() { try { return JSON.parse(localStorage.getItem('ar-upg') || '{}') || {}; } catch (e) { return {}; } }
 function upgGet(k) { const a = upgAll(); return (a[S.env] && a[S.env][k]) || 0; }
