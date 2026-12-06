@@ -608,7 +608,7 @@ const COUNTRIES = { egypt: ['bright', '🇪🇬 مصر'], uae: ['sunset', '🇦�
 const CTRY_READY = ['egypt', 'uae', 'saudi', 'kuwait', 'qatar', 'jordan', 'morocco']; // countries whose landmark is built
 for (const id of CTRY_READY) { const [base, label] = COUNTRIES[id]; ENVS[id] = { ...ENVS[base], label, landmark: id, th: base }; }
 ENVS.egypt = { ...ENVS.egypt, bg: null, pano: 'egypt-pano.webp', panoRep: 2.0, panoH: 689.2, panoFog: 0xb27d5a, panoSky: 0x6f8fae, fogN: 180, fogF: 880, exp: 1.0, sunI: 2.5, sunC: 0xffbd80, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.72, tint: 0xd6ae82, near: 0xc79e75, alt: 0xbc9066, far: 0x9c7d5c, roadCol: 0x9a8d84, gravCol: 0xbb9b73 };
-ENVS.saudi = { ...ENVS.saudi, bg: null, pano: 'saudi-pano.webp', panoRep: 3.0, panoH: 844.3, panoFog: 0xe0996c, panoSky: 0x6d85a5, fogN: 200, fogF: 950, sunI: 3.3, sunC: 0xffe6c4, hemiS: 0xbfd4f0, hemiG: 0xa8815a, hemiI: 0.78, tint: 0xcfae80, near: 0xc4a176, alt: 0xb8975f, far: 0x9c7f5c, roadCol: 0xa89a90, gravCol: 0xc2a479 };
+ENVS.saudi = { ...ENVS.saudi, bg: null, pano: 'saudi-pano.webp', panoRep: 2.0, panoH: 942.5, panoFog: 0xaf7e62, panoSky: 0x6d85a5, fogN: 200, fogF: 880, sunI: 3.3, sunC: 0xffe6c4, hemiS: 0xbfd4f0, hemiG: 0xa8815a, hemiI: 0.78, tint: 0xcfae80, near: 0xc4a176, alt: 0xb8975f, far: 0x9c7f5c, roadCol: 0xa89a90, gravCol: 0xc2a479 };
 
 let LMP = null, LMSEQ = 0;
 let PANO = null, PANOSEQ = 0;
