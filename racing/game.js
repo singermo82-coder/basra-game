@@ -856,7 +856,7 @@ function stepCar(c, dt, inp, race) {
   const lat = (c.x - px[i]) * tz[i] + (c.z - pz[i]) * -tx[i]; c.lat = lat; const al = Math.abs(lat);
   const off = al > CURB + 0.6; const rough = sstep(ROAD + 0.5, CURB, al) * 0.3 + (off ? 0.55 : 0);
   // nitro
-  const wantN = inp.nitro && c.nitro > 4 && !c.finishedAuto; c.boost = wantN || c.padBoost > 0; if (c.padBoost > 0) c.padBoost -= dt;
+  const wantN = inp.nitro && c.nitro > 4 && !c.finishedAuto; if (wantN && c.human && !c._nOn) { c._nOn = 1; statAdd('nitro'); } if (!wantN) c._nOn = 0; c.boost = wantN || c.padBoost > 0; if (c.padBoost > 0) c.padBoost -= dt;
   if (wantN) c.nitro = Math.max(0, c.nitro - 26 * dt); else if (!c.boost) c.nitro = Math.min(100, c.nitro + 2.2 * dt);
   let cornerMul = 1; if (c.human && !Q.get('autopilot') && !c.finishedAuto) { let km = 0; for (let k = 0; k <= 22; k += 2) km = Math.max(km, cv[(i + k) % NN]); cornerMul = clamp(Math.sqrt(36 / Math.max(km, 1e-4)) * 1.0 / MAXV, 0.5, 1); }
   const cap = MAXV * (c.boost ? 1.38 : 1) * (c.speedMul || 1) * cornerMul * (1 - rough);
@@ -1204,6 +1204,9 @@ function drawResults(rk, me, rows, total, bank, bestLap, raceTime) {
 function showResults() {
   state = 'finished'; const rk = cars.slice().sort((a, b) => (b.finished - a.finished) || (a.finished ? a.fin - b.fin : b.prog - a.prog));
   const me = rk.indexOf(player) + 1; $('#resTitle').textContent = me === 1 ? 'فزت بالسباق!' : me <= 3 ? `المركز ${me}` : `المركز ${me}`;
+  statAdd('races'); if (me === 1) { statAdd('wins'); statAdd('w:' + S.env); }
+  if (player.finished) bestSet(S.env, player.fin);
+  if (player.finished && player.clean) statAdd('clean');
   $('#resList').innerHTML = rk.map((c, k) => `<li class="${c.human ? 'me' : ''}"><b>${k + 1}</b><span>${c.human ? 'أنت' : c.name}</span><em>${c.finished ? fmt(c.fin) : '—'}</em></li>`).join('');
   if (player.finished && (!S.best || player.fin < S.best) && S.laps === 3) { S.best = player.fin; saveS(); $('#resNote').textContent = '⭐ رقم قياسي جديد لسباق ٣ لفّات'; } else $('#resNote').textContent = player.best ? `أسرع لفة: ${fmt(player.best)}` : '';
   const newBest = !!(player.finished && (!S.best || player.fin < S.best) && S.laps === 3);
@@ -1480,7 +1483,7 @@ function useItem(c, ev) {
   }
 }
 function itemsUpdate(dt) {
-  for (const b of itemBoxes) { b.m.rotation.y += dt * 2.2; b.m.rotation.x += dt * 1.1; b.m.position.y = b.y + Math.sin(tAll * 3 + b.x) * 0.15; if (b.t > 0) { b.t -= dt; if (b.t <= 0) b.m.visible = true; } else for (const c of cars) if (!c.finished && (!ONLINE || c.human) && Math.hypot(c.x - b.x, c.z - b.z) < 2.3) { b.t = 6; b.m.visible = false; giveItem(c); if (ONLINE) netEv({ e: 'box', i: itemBoxes.indexOf(b) }); break; } }
+  for (const b of itemBoxes) { b.m.rotation.y += dt * 2.2; b.m.rotation.x += dt * 1.1; b.m.position.y = b.y + Math.sin(tAll * 3 + b.x) * 0.15; if (b.t > 0) { b.t -= dt; if (b.t <= 0) b.m.visible = true; } else for (const c of cars) if (!c.finished && (!ONLINE || c.human) && Math.hypot(c.x - b.x, c.z - b.z) < 2.3) { b.t = 6; b.m.visible = false; giveItem(c); if (c.human) statAdd('boxes'); if (ONLINE) netEv({ e: 'box', i: itemBoxes.indexOf(b) }); break; } }
   for (const c of cars) {
     if (!c.human && c.item && !c.finished) { c.itemT -= dt; if (c.itemT <= 0) useItem(c); }
     if (c.shield > 0) c.shield -= dt; if (c.spin > 0) { c.spin -= dt; c.tilt.rotation.y = c.spin * 9; } else c.tilt.rotation.y = 0;
@@ -1573,6 +1576,104 @@ function buyStore(i, btn) {
   sfx('click'); drawStore();
 }
 
+/* ---------- his-art screens: challenges + leaderboard ---------- */
+function statAll() { try { return JSON.parse(localStorage.getItem('ar-stat') || '{}') || {}; } catch (e) { return {}; } }
+function statGet(k) { return statAll()[k] || 0; }
+function statAdd(k, n) { const a = statAll(); a[k] = (a[k] || 0) + (n || 1); localStorage.setItem('ar-stat', JSON.stringify(a)); }
+function bestAll() { try { return JSON.parse(localStorage.getItem('ar-best') || '{}') || {}; } catch (e) { return {}; } }
+function bestSet(c, t) { const a = bestAll(); if (!a[c] || t < a[c]) a[c] = t; localStorage.setItem('ar-best', JSON.stringify(a)); }
+function claimAll() { try { return JSON.parse(localStorage.getItem('ar-claim') || '[]') || []; } catch (e) { return []; } }
+let scrEl = null;
+function scrClose() { if (scrEl) { scrEl.remove(); scrEl = null; } }
+function scrStage(art, w, h, title) {
+  scrClose();
+  scrEl = document.createElement('div'); scrEl.id = 'scr2';
+  const css = document.createElement('style');
+  css.textContent = '#scr2{position:fixed;inset:0;z-index:68;background:#050508;direction:rtl;overflow:hidden}'
+    + '#scr2 .st{position:absolute;left:50%;top:50%;transform-origin:50% 50%}'
+    + '#scr2 .st>img{position:absolute;left:0;top:0;display:block}'
+    + '#scr2 .bb{position:absolute;border:0;border-radius:14px;font:800 17px/1 Cairo,sans-serif;cursor:pointer;padding:0}'
+    + '#scr2 .bb.red{background:linear-gradient(180deg,#ff3d3d,#9c0b0b);color:#fff;box-shadow:0 0 18px rgba(255,50,50,.6)}'
+    + '#scr2 .bb.dark{background:linear-gradient(180deg,#2a2b30,#141518);color:#f0d9b4;box-shadow:inset 0 0 0 2px rgba(255,190,90,.5)}'
+    + '#scr2 .bb.gold{background:linear-gradient(180deg,#ffd25a,#a5741a);color:#2a1a05}'
+    + '#scr2 .bb.off{background:#15161a;color:#6f6a62;box-shadow:inset 0 0 0 2px rgba(120,110,95,.35);cursor:default}'
+    + '#scr2 .track{position:absolute;border-radius:8px;background:#170f10;box-shadow:inset 0 0 8px rgba(0,0,0,.9);overflow:hidden}'
+    + '#scr2 .fill{position:absolute;left:0;top:0;height:100%;background:linear-gradient(90deg,#ff3a3a,#ff8a3a)}'
+    + '#scr2 .coin{position:absolute;border-radius:50%;background:radial-gradient(circle at 38% 32%,#2a1c07,#0d0903 70%);box-shadow:inset 0 0 0 2px rgba(255,190,90,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Cairo,sans-serif;color:#ffd27a}'
+    + '#scr2 .ln{position:absolute;font-family:Cairo,sans-serif;display:flex;align-items:center}';
+  document.head.appendChild(css);
+  const st = document.createElement('div'); st.className = 'st'; st.style.width = w + 'px'; st.style.height = h + 'px';
+  const img = document.createElement('img'); img.src = art; img.alt = ''; img.width = w; img.height = h; st.appendChild(img);
+  scrEl.appendChild(st); document.body.appendChild(scrEl);
+  const fit = () => { const sc = Math.min(innerWidth / w, innerHeight / h); st.style.transform = 'translate(-50%,-50%) scale(' + sc + ')'; };
+  addEventListener('resize', fit); fit();
+  const mk = (tag, cssTxt, txt) => { const e = document.createElement(tag); e.style.cssText = 'position:absolute;' + cssTxt; if (txt != null) e.textContent = txt; st.appendChild(e); return e; };
+  if (title) mk('div', 'left:390px;top:40px;width:500px;height:58px;display:flex;align-items:center;justify-content:center;font:800 26px/1 Cairo,sans-serif;color:#ffdf9a;text-shadow:0 0 16px rgba(255,140,40,.65);pointer-events:none', title);
+  const x = mk('button', 'left:22px;top:20px;width:56px;height:56px;border-radius:50%;background:rgba(10,10,12,.85);box-shadow:inset 0 0 0 2px rgba(255,190,90,.45)');
+  x.className = 'bb'; x.setAttribute('aria-label', 'رجوع');
+  x.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ffd27a" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  x.onclick = () => { sfx('click'); scrClose(); };
+  return { st: st, mk: mk, fit: fit };
+}
+const CLBL = { egypt: 'مصر', saudi: 'السعودية', uae: 'الإمارات', qatar: 'قطر', kuwait: 'الكويت', palestine: 'فلسطين', morocco: 'المغرب', jordan: 'الأردن', lebanon: 'لبنان' };
+const CHAL = [
+  ['wins', 3, 'اكسب ٣ سباقات', 300],
+  ['clean', 1, 'أكمل سباق نظيف بدون تصادم', 250],
+  ['boxes', 5, 'اجمع ٥ صناديق في السباق', 200],
+  ['upg', 1, 'طوّر عربيتك مرة واحدة', 350],
+  ['nitro', 10, 'استخدم النيترو ١٠ مرات', 150]
+];
+function openChallenges() {
+  const s = scrStage('racing/screens/challenges.jpg', 1280, 720, 'التحديات اليومية');
+  const cl = claimAll();
+  CHAL.forEach((c, i) => {
+    const k = c[0], need = c[1], nm = c[2], rw = c[3];
+    const y0 = 192 + 96 * i, have = Math.min(need, statGet(k)), pct = Math.round(have / need * 100), done = statGet(k) >= need, got = cl.indexOf(k) >= 0;
+    s.mk('div', 'left:420px;top:' + (y0 - 44) + 'px;width:356px;height:20px;justify-content:flex-end;font:700 15px/20px Cairo,sans-serif;color:#f4e3c6', nm).className = 'ln';
+    s.mk('div', 'left:470px;top:' + (y0 - 20) + 'px;width:300px;height:15px;justify-content:flex-start;direction:ltr;font:600 12px/15px Cairo,sans-serif;color:#c9b89c', have + ' / ' + need).className = 'ln';
+    const tr = s.mk('div', 'left:468px;top:' + (y0 + 4) + 'px;width:302px;height:16px'); tr.className = 'track';
+    const fl = document.createElement('div'); fl.className = 'fill'; fl.style.width = pct + '%'; tr.appendChild(fl);
+    const co = s.mk('div', 'left:797px;top:' + (y0 - 33) + 'px;width:66px;height:66px'); co.className = 'coin';
+    co.innerHTML = '<b style="font:800 17px/1 Cairo,sans-serif">' + rw + '</b><span style="font:600 9px/1 Cairo,sans-serif;opacity:.8">عملة</span>';
+    const b = s.mk('button', 'left:868px;top:' + (y0 - 24) + 'px;width:148px;height:48px');
+    b.className = 'bb ' + (got ? 'off' : done ? 'gold' : 'red');
+    b.textContent = got ? 'تم' : done ? 'استلم' : 'ابدأ';
+    b.onclick = () => {
+      if (got) return;
+      sfx('click');
+      if (done) { const c2 = claimAll(); c2.push(k); localStorage.setItem('ar-claim', JSON.stringify(c2)); stCoinsSet(stCoins() + rw); scrClose(); openChallenges(); return; }
+      scrClose(); if (state === 'menu') startGame();
+    };
+  });
+}
+let boardTab = 'lap';
+function openBoard() {
+  const s = scrStage('racing/screens/leaderboard.jpg', 1280, 799, 'الترتيب');
+  const best = bestAll(), stt = statAll();
+  const val = (c) => boardTab === 'lap' ? (best[c] == null ? null : best[c]) : (stt['w:' + c] || 0);
+  const keys = Object.keys(CLBL);
+  const list = keys.slice().sort((a, b) => { const A = val(a), B = val(b); if (A == null && B == null) return 0; if (A == null) return 1; if (B == null) return -1; return boardTab === 'lap' ? A - B : B - A; });
+  const tabL = s.mk('button', 'left:372px;top:286px;width:262px;height:46px');
+  tabL.className = 'bb ' + (boardTab === 'lap' ? 'red' : 'dark'); tabL.textContent = 'أسرع لفة';
+  tabL.onclick = () => { if (boardTab !== 'lap') { boardTab = 'lap'; sfx('click'); scrClose(); openBoard(); } };
+  const tabR = s.mk('button', 'left:654px;top:286px;width:258px;height:46px');
+  tabR.className = 'bb ' + (boardTab === 'win' ? 'red' : 'dark'); tabR.textContent = 'أكثر فوزًا';
+  tabR.onclick = () => { if (boardTab !== 'win') { boardTab = 'win'; sfx('click'); scrClose(); openBoard(); } };
+  [[378, 0], [600, 1], [826, 2]].forEach((pp) => {
+    const c = list[pp[1]];
+    s.mk('div', 'left:' + (pp[0] - 80) + 'px;top:100px;width:160px;height:28px;justify-content:center;font:800 15px/28px Cairo,sans-serif;color:#ffe0a6;text-shadow:0 2px 8px #000,0 0 14px rgba(0,0,0,.95)', CLBL[c]).className = 'ln';
+  });
+  const tops = [356, 409, 462, 524, 578, 633, 690];
+  for (let i = 0; i < tops.length; i++) {
+    const c = list[i]; if (!c) continue;
+    const top = tops[i], v = val(c);
+    if (i >= 3) s.mk('div', 'left:283px;top:' + top + 'px;width:60px;height:46px;justify-content:center;font:800 15px/46px Cairo,sans-serif;color:#e8c78a', String(i + 1)).className = 'ln';
+    const av = s.mk('div', 'left:400px;top:' + (top + 1) + 'px;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#0b0b0d');
+    const im = document.createElement('img'); im.src = 'racing/env/cars/' + c + '.webp'; im.style.cssText = 'width:44px;height:44px;object-fit:cover;display:block'; av.appendChild(im);
+    s.mk('div', 'left:460px;top:' + top + 'px;width:372px;height:46px;justify-content:flex-end;font:700 16px/46px Cairo,sans-serif;color:' + (c === S.env ? '#fff' : '#f4e6cd'), CLBL[c] + (c === S.env ? ' · عربيتك' : '')).className = 'ln';
+    s.mk('div', 'left:846px;top:' + top + 'px;width:146px;height:46px;justify-content:center;font:800 15px/46px Cairo,sans-serif;color:' + (v == null ? '#8d8377' : '#ffd27a'), v == null ? '—' : (boardTab === 'lap' ? fmt(v) : String(v) + ' فوز')).className = 'ln';
+  }
+}
 /* ---------- settings: his art, real controls, saved ---------- */
 const SET_DEF = { sfx: 70, music: 55, assist: 1, quality: 'auto', units: 0 };
 let SET = (() => { try { return Object.assign({}, SET_DEF, JSON.parse(localStorage.getItem('ar-set') || '{}')); } catch (e) { return Object.assign({}, SET_DEF); } })();
@@ -1641,7 +1742,7 @@ function closeSettings() { if (setEl) setEl.classList.remove('on'); }
   const ax = $('#advX'); if (ax) ax.onclick = () => { adv.classList.remove('on'); sb.setAttribute('aria-expanded', 'false'); sfx('click'); };
   const SCREEN_ART = { 'الجراج': 'racing/screens/garage.jpg', 'السيارات': 'racing/screens/garage.jpg', 'التحديات': 'racing/screens/challenges.jpg', 'التحديات اليومية': 'racing/screens/challenges.jpg', 'الترتيب': 'racing/screens/leaderboard.jpg', 'المتجر': 'racing/screens/store.jpg', 'طور القصة': 'racing/screens/challenges.jpg', 'الإعدادات': 'racing/screens/settings.jpg' };
   const stubOpen = (t) => { const s = $('#scrT'); if (s) s.textContent = t; const el = $('#scr'); if (el) { const a = SCREEN_ART[t]; el.style.backgroundImage = a ? 'url(' + a + ')' : 'none'; el.classList.add('on'); } };
-  document.querySelectorAll('#menu [data-st]').forEach((el) => { el.addEventListener('click', () => { const t = el.getAttribute('data-st'); if (!t) return; sfx('click'); audioInit(); if (t === 'المتجر') { openStore(); return; } stubOpen(t); }); });
+  document.querySelectorAll('#menu [data-st]').forEach((el) => { el.addEventListener('click', () => { const t = el.getAttribute('data-st'); if (!t) return; sfx('click'); audioInit(); if (t === 'المتجر') { openStore(); return; } if (t === 'التحديات' || t === 'التحديات اليومية' || t === 'طور القصة') { openChallenges(); return; } if (t === 'الترتيب') { openBoard(); return; } stubOpen(t); }); });
 const UPGR = [['tyres','الإطارات',[400,900,1800,3200]],['engine','المحرك',[500,1100,2200,4000]],['nitro','النيترو',[350,800,1600,2800]],['brakes','الفرامل',[300,700,1400,2400]],['chassis','الشاسيه',[450,1000,2000,3600]]];
 function upgAll() { try { return JSON.parse(localStorage.getItem('ar-upg') || '{}') || {}; } catch (e) { return {}; } }
 function upgGet(k) { const a = upgAll(); return (a[S.env] && a[S.env][k]) || 0; }
@@ -1665,7 +1766,7 @@ function buildGarage() {
 }
   { const gb = $('#garageBtn'); if (gb) gb.addEventListener('click', () => { sfx('click'); audioInit(); buildGarage(); $('#gar').classList.add('on'); });
     const gbk = $('#garBack'); if (gbk) gbk.onclick = () => { sfx('click'); $('#gar').classList.remove('on'); };
-    const gbuy = $('#garBuy'); if (gbuy) gbuy.onclick = () => { const cur = UPGR.find((u) => u[0] === garSel) || UPGR[0]; const lv = upgGet(cur[0]); const price = cur[2][lv]; if (price === undefined || coinsGet() < price) return; coinsSet(coinsGet() - price); upgSet(cur[0], lv + 1); sfx('click'); buildGarage(); };
+    const gbuy = $('#garBuy'); if (gbuy) gbuy.onclick = () => { const cur = UPGR.find((u) => u[0] === garSel) || UPGR[0]; const lv = upgGet(cur[0]); const price = cur[2][lv]; if (price === undefined || coinsGet() < price) return; coinsSet(coinsGet() - price); upgSet(cur[0], lv + 1); statAdd('upg'); sfx('click'); buildGarage(); };
     const sx = $('#scrX'); if (sx) sx.onclick = () => { sfx('click'); $('#scr').classList.remove('on'); };
     const nc = $('#navCars'); if (nc) nc.addEventListener('click', () => { sfx('click'); audioInit(); stubOpen('السيارات'); }); }
   if (matchMedia('(pointer:fine)').matches && innerWidth >= 700) { const hn = $('#hint'); if (hn) hn.innerHTML = 'الأسهم ← → للتوجيه · Space نيترو · E سلاح · C كاميرا'; }
