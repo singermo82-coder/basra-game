@@ -657,7 +657,7 @@ const PLATE_FILE = { uae: 'ae-src.jpg', qatar: 'qa-src.jpg', kuwait: 'kw-src.jpg
 const PHOTO_PRESET = { bg: null, pano: null, panoSkyTex: null, trees: [], rocks: [], bgFov: 96, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279 };
 for (const id of Object.keys(PLATE_FILE)) { ENVS[id] = { ...ENVS[id], ...PHOTO_PRESET, bgPhoto: 'src/' + id + '-sky.webp', bgHorizon: 0.60 }; }
 ENVS.saudi = { ...ENVS.saudi, ...PHOTO_PRESET, pano: null, bgPhoto: 'src/saudi-sky.webp', bgHorizon: 0.599 };
-ENVS.egypt = { ...ENVS.egypt, bg: null, pano: null, panoSkyTex: null, bgPhoto: 'eg-photo.webp', bgHorizon: 0.918, bgFov: 50, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279, alt: 0xbc9066, far: 0x9c7d5c, roadCol: 0x9a8d84, gravCol: 0xbb9b73 };
+ENVS.egypt = { ...ENVS.egypt, bg: null, pano: null, panoSkyTex: null, bgPhoto: 'src/egypt-sky.webp', bgHorizon: 0.563, bgFov: 96, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279, alt: 0xbc9066, far: 0x9c7d5c, roadCol: 0x9a8d84, gravCol: 0xbb9b73 };
 ENVS.saudi = { ...ENVS.saudi, bg: null, pano: 'saudi-pano.webp', panoRep: 2.0, panoH: 942.5, panoFog: 0xaf7e62, panoSky: 0x6d85a5, fogN: 200, fogF: 880, sunI: 3.3, sunC: 0xffe6c4, hemiS: 0xbfd4f0, hemiG: 0xa8815a, hemiI: 0.78, tint: 0xcfae80, near: 0xc4a176, alt: 0xb8975f, far: 0x9c7f5c, roadCol: 0xa89a90, gravCol: 0xc2a479 };
 
 let LMP = null, LMSEQ = 0;
@@ -844,7 +844,7 @@ function stepCar(c, dt, inp, race) {
   if (inp.brake && !inp.drift) { vf -= Math.sign(vf) * Math.min(Math.abs(vf), 14 * dt); }
   vf -= vf * 0.05 * dt * (1 + rough * 4);
   // steering
-  const TT = c.human && !Q.get('autopilot') && !c.finishedAuto; // direct, snappy thumb steering for the human player
+  const TT = c.human && SET.assist && !Q.get('autopilot') && !c.finishedAuto; // direct, snappy thumb steering for the human player
   if (TT) { // Traffic-Racer style: drives along the road, finger offset = target lane position, glides there smoothly
     const tgt = -clamp(inp.steer, -1, 1) * (ROAD - 2.4); c.vlat = c.vlat || 0;
     let want = clamp((tgt - lat) * 2.0, -7, 7); if ((lat > ROAD - 0.8 && want > 0) || (lat < -ROAD + 0.8 && want < 0)) want = 0;
@@ -1220,7 +1220,7 @@ function simulate(dt) {
     if (c.human && c.boost && !c._bs) { sfx('nitro'); fx.flash = 0.35; cm('nitro'); } c._bs = c.boost;
   }
   if (player && state !== 'menu') {
-    const sp = player.speed; { const v = Math.round(sp * 3.9); if (v !== _hv.s) { _hv.s = v; hud.spd.textContent = v; } const w = Math.round(player.nitro) + '%'; if (w !== _hv.n) { _hv.n = w; hud.nit.style.width = w; } } hud.nit.classList.toggle('hot', player.boost);
+    const sp = player.speed; { const v = Math.round(sp * (SET.units ? 2.42 : 3.9)); if (v !== _hv.s) { _hv.s = v; hud.spd.textContent = v; } const w = Math.round(player.nitro) + '%'; if (w !== _hv.n) { _hv.n = w; hud.nit.style.width = w; } } hud.nit.classList.toggle('hot', player.boost);
     { const rk = rankOf(player); cmRank(rk, cars.length); } { const a = `${rankOf(player)}/${cars.length}`, b = `${clamp(player.lap + 1, 1, laps)}/${laps}`, t = fmt(raceT); if (a !== _hv.p) { _hv.p = a; hud.pos.textContent = a; } if (b !== _hv.l) { _hv.l = b; hud.lap.textContent = b; } if (t !== _hv.t) { _hv.t = t; hud.tm.textContent = t; } } mmDraw();
   }
 }
@@ -1425,10 +1425,72 @@ function itemsUpdate(dt) {
   window.__items = { give: (it) => { player.item = it; updItemBtn(); }, use: () => useItem(player), boxes: itemBoxes, mines, projectiles };
 })();
 
+
+/* ---------- settings: his art, real controls, saved ---------- */
+const SET_DEF = { sfx: 70, music: 55, assist: 1, quality: 'auto', units: 0 };
+let SET = (() => { try { return Object.assign({}, SET_DEF, JSON.parse(localStorage.getItem('ar-set') || '{}')); } catch (e) { return Object.assign({}, SET_DEF); } })();
+function setSave() { localStorage.setItem('ar-set', JSON.stringify(SET)); }
+function setAudio() { if (master) master.gain.value = soundOn ? 0.8 * (SET.sfx / 100) : 0; document.querySelectorAll('audio').forEach((a) => { a.volume = SET.music / 100; }); }
+let setEl = null;
+function setFit() { const st = setEl && setEl.firstChild; if (!st) return; const sc = Math.min(innerWidth / 1280, innerHeight / 720); st.style.transform = 'translate(-50%,-50%) scale(' + sc + ')'; }
+function openSettings() {
+  if (!setEl) {
+    setEl = document.createElement('div'); setEl.id = 'set';
+    const css = document.createElement('style');
+    css.textContent = '#set{position:fixed;inset:0;z-index:70;display:none;background:#050508;direction:rtl}'
+      + '#set.on{display:block}#setStage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:50% 50%}'
+      + '#setStage>img{position:absolute;inset:0;width:1280px;height:720px;display:block}'
+      + '#setStage .hs{position:absolute;cursor:pointer;background:transparent;border:0;padding:0}'
+      + '#setStage input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:34px;margin:0;position:absolute;cursor:pointer}'
+      + '#setStage input[type=range]::-webkit-slider-runnable-track{height:9px;border-radius:6px;background:linear-gradient(90deg,#ff3a3a,#b80d0d)}'
+      + '#setStage input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-8.5px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff,#c3cad2 55%,#6f7883);box-shadow:0 0 12px rgba(255,60,60,.85)}'
+      + '#setStage .tg{position:absolute;border-radius:999px;background:radial-gradient(ellipse at 50% 40%,#7d1515,#240808);box-shadow:inset 0 0 16px rgba(255,45,45,.65),0 0 14px rgba(255,40,40,.35);cursor:pointer}'
+      + '#setStage .tg b{position:absolute;top:11%;width:34%;height:78%;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff,#d3dae1 60%,#8b939c);transition:right .16s,left .16s}'
+      + '#setStage .sg{position:absolute;display:flex;gap:2%}'
+      + '#setStage .sg button{flex:1;border:0;border-radius:13px;background:rgba(12,12,14,.88);color:#cfd4da;font:700 15px/1 Cairo,sans-serif;box-shadow:inset 0 0 0 2px rgba(255,70,70,.30);cursor:pointer}'
+      + '#setStage .sg button.on{background:linear-gradient(180deg,#ff3d3d,#a80d0d);color:#fff;box-shadow:0 0 20px rgba(255,50,50,.8),inset 0 0 0 2px rgba(255,140,140,.85)}'
+      + '#setStage .bb{position:absolute;border:0;border-radius:16px;font:800 19px/1 Cairo,sans-serif;color:#fff;cursor:pointer}'
+      + '#setStage .bb.red{background:linear-gradient(180deg,#ff3d3d,#9c0b0b);box-shadow:0 0 22px rgba(255,50,50,.7)}'
+      + '#setStage .bb.dark{background:linear-gradient(180deg,#2a2b30,#141518);box-shadow:inset 0 0 0 2px rgba(255,70,70,.45)}';
+    document.head.appendChild(css);
+    const st = document.createElement('div'); st.id = 'setStage';
+    const art = document.createElement('img'); art.src = 'racing/screens/settings.jpg'; art.alt = ''; st.appendChild(art);
+    const mk = (tag, cssTxt, txt) => { const e = document.createElement(tag); e.style.cssText = 'position:absolute;' + cssTxt; if (txt) e.textContent = txt; st.appendChild(e); return e; };
+    const close = mk('button', 'left:985px;top:78px;width:48px;height:48px;background:transparent;border:0;cursor:pointer'); close.setAttribute('aria-label', 'إغلاق'); close.onclick = () => { sfx('click'); closeSettings(); };
+    const slider = (top, val, onch) => {   // opaque track on top of the art's own bar, so there is only ever one knob
+      const cover = mk('div', 'left:566px;top:' + (top - 18) + 'px;width:388px;height:36px;border-radius:18px;background:#131315;box-shadow:inset 0 0 12px rgba(0,0,0,.95);overflow:hidden');
+      const fill = document.createElement('div'); fill.style.cssText = 'position:absolute;left:0;top:0;height:100%;background:linear-gradient(90deg,#ff3a3a,#b80d0d)'; cover.appendChild(fill);
+      const knob = document.createElement('div'); knob.style.cssText = 'position:absolute;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff,#c3cad2 55%,#6f7883);box-shadow:0 0 12px rgba(255,60,60,.85)'; cover.appendChild(knob);
+      const inp = mk('input', 'left:566px;top:' + (top - 18) + 'px;width:388px;height:36px;opacity:0'); inp.type = 'range'; inp.min = 0; inp.max = 100; inp.value = val;
+      const upd = () => { fill.style.width = inp.value + '%'; knob.style.left = 'calc(' + inp.value + '% - 13px)'; };
+      inp.oninput = () => { upd(); onch(+inp.value); }; inp.onchange = () => sfx('click'); upd();
+      return inp;
+    };
+    slider(171, SET.sfx, (v) => { SET.sfx = v; setAudio(); setSave(); });
+    slider(251, SET.music, (v) => { SET.music = v; setAudio(); setSave(); });
+    const tg = mk('div', 'left:868px;top:311px;width:82px;height:44px'); tg.className = 'tg'; const kb = document.createElement('b'); tg.appendChild(kb);
+    const drawTg = () => { kb.style.right = SET.assist ? '8%' : '58%'; kb.style.left = SET.assist ? '58%' : '8%'; };
+    tg.onclick = () => { SET.assist = SET.assist ? 0 : 1; drawTg(); setSave(); sfx('click'); };
+    const seg = (left, top, w, h, items, cur, pick) => { const box = mk('div', 'left:' + left + 'px;top:' + top + 'px;width:' + w + 'px;height:' + h + 'px'); box.className = 'sg';
+      const draw = () => { box.innerHTML = ''; items.forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; if (v === cur()) b.className = 'on'; b.onclick = () => { pick(v); draw(); sfx('click'); }; box.appendChild(b); }); };
+      draw(); return box; };
+    seg(578, 386, 357, 46, [['auto', 'تلقائي'], ['low', 'منخفضة'], ['high', 'عالية']], () => SET.quality, (v) => { SET.quality = v; S.quality = v; qLevel = v === 'auto' ? (matchMedia('(pointer:coarse)').matches ? 1 : 2) : QLEVELS.indexOf(v); applyQuality(); setSave(); });
+    seg(630, 461, 305, 46, [[0, 'كم/س'], [1, 'ميل/س']], () => SET.units, (v) => { SET.units = v; setSave(); });
+    const done = mk('button', 'left:330px;top:562px;width:295px;height:56px', 'تم'); done.className = 'bb red'; done.onclick = () => { sfx('click'); setSave(); closeSettings(); };
+    const rst = mk('button', 'left:665px;top:562px;width:285px;height:56px', 'الافتراضي'); rst.className = 'bb dark';
+    rst.onclick = () => { SET = Object.assign({}, SET_DEF); setAudio(); S.quality = SET.quality; applyQuality(); setSave(); sfx('click'); closeSettings(); openSettings(); };
+    drawTg();
+    setEl.appendChild(st); document.body.appendChild(setEl);
+    addEventListener('resize', setFit);
+  }
+  setAudio(); setEl.classList.add('on'); setFit();
+}
+function closeSettings() { if (setEl) setEl.classList.remove('on'); }
+
 /* ---------- settings toggle + desktop keys ---------- */
 {
   const sb = $('#setBtn'), adv = $('#adv');
-  if (sb) sb.onclick = () => { sfx('click'); audioInit(); stubOpen('الإعدادات'); };
+  if (sb) sb.onclick = () => { sfx('click'); audioInit(); openSettings(); };
   const ax = $('#advX'); if (ax) ax.onclick = () => { adv.classList.remove('on'); sb.setAttribute('aria-expanded', 'false'); sfx('click'); };
   const SCREEN_ART = { 'الجراج': 'racing/screens/garage.jpg', 'السيارات': 'racing/screens/garage.jpg', 'التحديات': 'racing/screens/challenges.jpg', 'التحديات اليومية': 'racing/screens/challenges.jpg', 'الترتيب': 'racing/screens/leaderboard.jpg', 'المتجر': 'racing/screens/store.jpg', 'طور القصة': 'racing/screens/challenges.jpg', 'الإعدادات': 'racing/screens/settings.jpg' };
   const stubOpen = (t) => { const s = $('#scrT'); if (s) s.textContent = t; const el = $('#scr'); if (el) { const a = SCREEN_ART[t]; el.style.backgroundImage = a ? 'url(' + a + ')' : 'none'; el.classList.add('on'); } };
