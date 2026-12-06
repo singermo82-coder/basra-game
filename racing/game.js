@@ -1164,7 +1164,7 @@ function buildResultsStage() {
   const css = document.createElement('style');
   css.textContent = '#resStage{position:absolute;left:50%;top:50%;width:1280px;height:801px;transform-origin:50% 50%}'
     + '#resStage>img{position:absolute;inset:0;width:1280px;height:801px;display:block}'
-    + '#resStage .rt{position:absolute;display:flex;align-items:center;justify-content:center;font:800 26px/1 Cairo,sans-serif;color:#ffe6b0;text-shadow:0 0 14px rgba(255,140,40,.8)}'
+    + '#resStage .rt{position:absolute;display:flex;align-items:center;justify-content:center;font:800 24px/1 Cairo,sans-serif;color:#ffe6b0;text-shadow:0 0 14px rgba(255,140,40,.8)}'
     + '#resStage .rb{position:absolute;display:flex;align-items:center;justify-content:flex-start;padding:0 40px 0 130px;font:700 19px/1 Cairo,sans-serif;color:#f3e7d2;text-shadow:0 1px 3px rgba(0,0,0,.8)}'
     + '#resStage .rb b{color:#ffd27a;font-weight:800}'
     + '#resStage .rpay{position:absolute;display:flex;align-items:center;justify-content:flex-start;padding:0 40px 0 0;font:800 24px/1 Cairo,sans-serif;color:#ffe08a;text-shadow:0 0 12px rgba(255,150,40,.85)}'
@@ -1175,7 +1175,7 @@ function buildResultsStage() {
   resEl = document.createElement('div'); resEl.id = 'resStage';
   const art = document.createElement('img'); art.src = 'racing/screens/results.jpg'; art.alt = ''; resEl.appendChild(art);
   const mk = (tag, c, txt) => { const e = document.createElement(tag); e.style.cssText = 'position:absolute;' + c; if (txt) e.textContent = txt; resEl.appendChild(e); return e; };
-  mk('div', 'left:435px;top:20px;width:410px;height:60px').className = 'rt'; resEl.querySelector('.rt').id = 'rTitle';
+  mk('div', 'left:435px;top:10px;width:410px;height:52px').className = 'rt'; resEl.querySelector('.rt').id = 'rTitle';
   const bars = [[300, 383, 675, 37], [300, 437, 675, 37], [300, 491, 675, 37]];
   bars.forEach((b, i) => { const e = mk('div', 'left:' + b[0] + 'px;top:' + b[1] + 'px;width:' + b[2] + 'px;height:' + b[3] + 'px'); e.className = 'rb'; e.id = 'rBar' + i; e.innerHTML = '<span></span><b></b>'; });
   const pay = mk('div', 'left:285px;top:560px;width:340px;height:60px'); pay.className = 'rpay'; pay.id = 'rPay';
@@ -1223,6 +1223,7 @@ function showResults() {
     + '<div style="display:flex;justify-content:space-between;gap:14px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,180,90,.35)"><span>إجمالي المكافأة</span><b style="color:#ffd27a">+' + total + '</b></div>'
     + '<div style="margin-top:2px;font-size:13px;opacity:.75">رصيدك الآن: ' + bank.toLocaleString('en-US') + ' عملة</div>';
   drawResults(rk, me, rows, total, bank, player.best, raceT);
+  $('#hud').classList.remove('on');
   $('#results').classList.add('on'); if (me === 1 && window.AQFX) { }
 }
 
@@ -1691,12 +1692,12 @@ function openCars() {
   s.mk('div', 'left:513px;top:618px;width:360px;height:24px;justify-content:flex-end;font:600 14px/24px Cairo,sans-serif;color:#c9b89c', best == null ? 'لم تسابق بعد' : 'أفضل زمن ' + fmt(best)).className = 'ln';
   s.mk('div', 'left:1096px;top:24px;width:148px;height:52px;justify-content:flex-end;direction:ltr;font:800 19px/52px Cairo,sans-serif;color:#ffd27a', stCoins().toLocaleString('en-US')).className = 'ln';
   const arrow = (left, dir, path) => {
-    const b = s.mk('button', 'left:' + left + 'px;top:410px;width:66px;height:66px;border-radius:50%;background:rgba(10,10,12,.85);box-shadow:inset 0 0 0 2px rgba(255,190,90,.5),0 0 18px rgba(255,60,60,.35)');
+    const b = s.mk('button', 'left:' + left + 'px;top:414px;width:58px;height:58px;border-radius:50%;background:rgba(10,10,12,.88);box-shadow:inset 0 0 0 2px rgba(255,190,90,.5),0 0 18px rgba(255,60,60,.35)');
     b.className = 'bb';
     b.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#ffd27a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="' + path + '"/></svg>';
     b.onclick = () => { sfx('click'); carIdx = (carIdx + dir + 9) % 9; scrClose(); openCars(); };
   };
-  arrow(362, 1, 'M9 5l7 7-7 7');
+  arrow(374, 1, 'M9 5l7 7-7 7');
   arrow(926, -1, 'M15 5l-7 7 7 7');
   const pick = s.mk('button', 'left:895px;top:586px;width:290px;height:64px');
   pick.className = 'bb ' + (id === S.env ? 'dark' : 'red');
