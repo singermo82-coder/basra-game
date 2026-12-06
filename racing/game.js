@@ -1782,7 +1782,7 @@ function buildGarage() {
   const cur = UPGR.find((u) => u[0] === garSel) || UPGR[0]; const lv = upgGet(cur[0]); const price = cur[2][lv];
   const nm = $('#garName'), lvl = $('#garLvl'), pv = $('#garPrice'), buy = $('#garBuy'), cc = $('#garCoins'), car = $('#garCar');
   if (nm) nm.textContent = cur[1];
-  if (lvl) lvl.textContent = 'المستوى ' + lv + ' / 4';
+  if (lvl) lvl.textContent = 'المستوى ' + lv + ' من 4';
   if (pv) pv.textContent = price === undefined ? '—' : price.toLocaleString('en-US');
   if (cc) cc.textContent = coinsGet().toLocaleString('en-US');
   if (buy) { const can = price !== undefined && coinsGet() >= price; buy.disabled = !can; buy.textContent = price === undefined ? 'أقصى مستوى' : 'تطوير'; }
@@ -1808,7 +1808,7 @@ function openGarage() {
   const car = s.mk('img', 'left:430px;top:318px;width:420px;height:250px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 18px 26px rgba(0,0,0,.75))');
   car.src = 'racing/env/cars/' + S.env + '.webp'; car.alt = '';
   s.mk('div', 'left:560px;top:584px;width:306px;height:32px;justify-content:flex-end;font:800 24px/32px Cairo,sans-serif;color:#fff;text-shadow:0 2px 6px #000', cur[1]).className = 'ln';
-  s.mk('div', 'left:560px;top:616px;width:306px;height:22px;justify-content:flex-end;font:700 14px/22px Cairo,sans-serif;color:#cfcbc2;text-shadow:0 2px 6px #000', 'المستوى ' + lv + ' / 4').className = 'ln';
+  s.mk('div', 'left:560px;top:616px;width:306px;height:22px;justify-content:flex-end;font:700 14px/22px Cairo,sans-serif;color:#cfcbc2;text-shadow:0 2px 6px #000', 'المستوى ' + lv + ' من 4').className = 'ln';
   s.mk('div', 'left:415px;top:594px;width:130px;height:36px;justify-content:flex-end;direction:ltr;font:900 19px/36px Cairo,sans-serif;color:#f6dfa0;text-shadow:0 2px 6px #000', pr === undefined ? '—' : pr.toLocaleString('en-US')).className = 'ln';
   s.mk('div', 'left:1096px;top:24px;width:148px;height:52px;justify-content:flex-end;direction:ltr;font:800 19px/52px Cairo,sans-serif;color:#ffd27a', stCoins().toLocaleString('en-US')).className = 'ln';
   const buy = s.mk('button', 'left:894px;top:588px;width:300px;height:62px');
