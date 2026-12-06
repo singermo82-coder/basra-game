@@ -312,10 +312,10 @@ function buildTrack() {
   const banner = canvasTex(512, 96, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#6a1511'); gr.addColorStop(0.5, '#c8281f'); gr.addColorStop(1, '#6a1511'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4c56f'; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#ffe9b0'; g.font = '900 54px Rajdhani,Tajawal,Cairo,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr'; g.fillText('★ ' + BRAND.name + ' ★', w / 2, h / 2 + 4); });
   const gm = new THREE.MeshStandardMaterial({ color: 0x2a2a30, roughness: 0.5, metalness: 0.4 });
   const gi = 6, fg = trackFrame(gi); const gant = new THREE.Group(); gant.position.set(fg.x, fg.y, fg.z); gant.rotation.y = Math.atan2(fg.tx, fg.tz);
-  for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 9, 0.9), gm); p.position.set(sx * (WALL - 0.8), 4.5, 0); p.castShadow = true; gant.add(p); }
-  const bn = new THREE.Mesh(new THREE.BoxGeometry(WALL * 2, 3, 0.7), [gm, gm, gm, gm, new THREE.MeshBasicMaterial({ map: banner }), new THREE.MeshBasicMaterial({ map: banner })]); bn.position.set(0, 9.2, 0); bn.castShadow = true; gant.add(bn); trackGroup.add(gant);
+  for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.2, 0.9), gm); p.position.set(sx * (WALL - 0.8), 3.1, 0); p.castShadow = true; gant.add(p); }
+  const bn = new THREE.Mesh(new THREE.BoxGeometry(WALL * 2, 3, 0.7), [gm, gm, gm, gm, new THREE.MeshBasicMaterial({ map: banner }), new THREE.MeshBasicMaterial({ map: banner })]); bn.position.set(0, 6.4, 0); bn.castShadow = true; gant.add(bn); trackGroup.add(gant);
   // boost pads
-  const padT = canvasTex(64, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(40,160,255,.22)'; g.fillRect(0, 0, w, h); for (let k = 0; k < 3; k++) { g.strokeStyle = 'rgba(180,240,255,1)'; g.lineWidth = 9; g.beginPath(); g.moveTo(8, 40 + k * 28); g.lineTo(32, 18 + k * 28); g.lineTo(56, 40 + k * 28); g.stroke(); } });
+  const padT = canvasTex(64, 128, (g, w, h) => { g.clearRect(0, 0, w, h); for (let k = 0; k < 3; k++) { g.strokeStyle = 'rgba(180,240,255,1)'; g.lineWidth = 9; g.beginPath(); g.moveTo(8, 40 + k * 28); g.lineTo(32, 18 + k * 28); g.lineTo(56, 40 + k * 28); g.stroke(); } });
   pads.length = 0;
   for (const [fr, lat] of [[0.16, -3.2], [0.37, 3.2], [0.6, -3.2], [0.82, 3.2]]) {
     const i = Math.floor(fr * NN); const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 10), new THREE.MeshBasicMaterial({ map: padT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true }));

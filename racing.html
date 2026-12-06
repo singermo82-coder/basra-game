@@ -29,9 +29,9 @@ button:active{transform:scale(.96)}
 #ring.n{border-color:#ffcf5a;background:rgba(232,100,28,.28)}#ring.n .u{opacity:1}
 #ring.dr{border-color:#9fd4ff;background:rgba(80,140,230,.25)}#ring.dr .d{opacity:1}
 #dot{opacity:.55;position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#f4c56f);box-shadow:0 0 14px rgba(255,200,100,.7)}
-#dial{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));width:200px;height:84px;margin-left:-100px;border-radius:42px;background:rgba(20,10,36,.38);border:2px solid rgba(255,255,255,.4);touch-action:none;pointer-events:auto;box-shadow:0 4px 18px rgba(0,0,0,.4)}
-#dial .ch{position:absolute;top:50%;margin-top:-22px;font-style:normal;font-size:26px;line-height:44px;color:#fff;opacity:.7;font-weight:900}#dial .l{left:14px}#dial .r{right:14px}
-#knob.n{background:radial-gradient(circle at 40% 30%,#fff,#ff7a1c 60%,#c22);box-shadow:0 0 22px #ff8a2a,0 3px 10px rgba(0,0,0,.5)}#dial::after{content:"نيترو";position:absolute;left:50%;top:-22px;margin-left:-22px;font-size:12px;font-weight:900;color:#ffcf5a;text-shadow:0 1px 4px #000;opacity:.8}#knob{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#fff3c9,#f0a63c 60%,#b8641a);display:flex;align-items:center;justify-content:center;font-size:34px;color:#7a3300;box-shadow:0 3px 10px rgba(0,0,0,.5);border:3px solid rgba(255,255,255,.7);will-change:transform}
+#dial{position:absolute;left:auto;right:calc(16px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));width:168px;height:70px;margin-left:0;border-radius:35px;background:rgba(20,10,36,.38);border:2px solid rgba(255,255,255,.4);touch-action:none;pointer-events:auto;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+#dial .ch{display:none}
+#knob.n{background:radial-gradient(circle at 40% 30%,#fff,#ff7a1c 60%,#c22);box-shadow:0 0 22px #ff8a2a,0 3px 10px rgba(0,0,0,.5)}#dial::after{content:"نيترو";position:absolute;left:50%;top:-22px;margin-left:-22px;font-size:12px;font-weight:900;color:#ffcf5a;text-shadow:0 1px 4px #000;opacity:.8}#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#fff3c9,#f0a63c 60%,#b8641a);display:flex;align-items:center;justify-content:center;font-size:34px;color:#7a3300;box-shadow:0 3px 10px rgba(0,0,0,.5);border:3px solid rgba(255,255,255,.7);will-change:transform}
 #nitroBtn{display:none!important;position:absolute;right:10px;bottom:calc(22px + env(safe-area-inset-bottom));width:68px;height:68px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#ffd88a,#e8641c);border:3px solid rgba(255,255,255,.7);color:#fff;font-size:30px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;box-shadow:0 3px 12px rgba(0,0,0,.5)}#nitroBtn small{font-size:11px;margin-top:-4px}#nitroBtn.down{transform:scale(.92);filter:brightness(1.3)}
 #hint{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:15px;line-height:1.6;color:#fff;text-shadow:0 2px 6px #000;background:rgba(20,10,36,.5);margin:0 auto;width:max-content;max-width:90vw;padding:8px 16px;border-radius:14px;pointer-events:none;transition:opacity .6s}
 #hint.off{opacity:0}
@@ -131,11 +131,11 @@ html,body,button{font-family:Cairo,Tahoma,Arial,sans-serif}
   #eSel button.thb{flex:0 0 132px;height:92px;font-size:15px}
   .seg button{font-size:17px;min-height:54px}.go{min-height:76px;font-size:36px}
   .setb{min-height:48px;font-size:17px}
-  #dial{transform:scale(1.35);transform-origin:50% 100%}#itemBtn{transform:scale(1.25);transform-origin:100% 100%;right:24px}
+  #dial{transform:scale(1.25);transform-origin:100% 100%}#itemBtn{transform:scale(1.25);transform-origin:100% 100%;right:24px}
   #spd{font-size:76px}.stat b{font-size:34px}.stat.pos b{font-size:44px}.stat{min-width:104px;padding:8px 16px}.stat small{font-size:14px}
   #mmWrap{width:130px;height:130px;top:calc(env(safe-area-inset-top) + 96px)}#mmWrap canvas{width:130px;height:130px}
   #cmt .bub{font-size:22px;padding:12px 22px}#hint{font-size:19px}
-  .speed{bottom:calc(env(safe-area-inset-bottom) + 215px)}
+  .speed{bottom:calc(env(safe-area-inset-bottom) + 10px);right:200px}
 }
 /* desktop / laptop */
 @media (min-width:1000px) and (min-height:600px){
