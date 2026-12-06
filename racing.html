@@ -44,7 +44,12 @@ button:active{transform:scale(.96)}
 #mmWrap{top:calc(env(safe-area-inset-top) + 78px);left:10px;width:96px;height:96px;opacity:.95;pointer-events:none}
 #mm{width:96px;height:96px;display:block}
 .icons{top:calc(env(safe-area-inset-top) + 78px);right:10px;display:flex;flex-direction:column;gap:7px;pointer-events:auto}
-.icons button{width:44px;padding:0;font-size:19px}
+.icons button{width:44px;padding:0;font-size:19px;display:grid;place-items:center}
+#hud button svg,#hud #nitroBtn svg,#hud #knob svg{width:1.05em;height:1.05em;display:block;fill:none}
+#hud #bNit svg,#hud #nitroBtn svg,#hud #knob svg{fill:currentColor;stroke:none}
+#hud .icons button svg{width:58%;height:58%}
+#hud #dial .ch svg{width:1em;height:1em;display:block}
+#scr .sx svg,#lob .lx svg{width:1.1em;height:1.1em;display:block;margin:auto}
 #msg{top:36%;left:0;right:0;text-align:center;font-weight:900;font-size:22px;color:#fff;text-shadow:0 2px 8px #000a;opacity:0;transition:opacity .25s}#msg.on{opacity:1}
 #cd{top:26%;left:0;right:0;text-align:center;font-size:120px;font-weight:900;color:#fff;text-shadow:0 4px 20px #000b,0 0 40px rgba(244,197,111,.7);line-height:1}
 #cd.pop{animation:pop .9s ease-out}
@@ -324,13 +329,13 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 </head>
 <body class="skinned">
 <canvas id="gl"></canvas><canvas id="fx"></canvas><div id="vig"></div><div id="flash"></div>
-<div id="hud" class="ov"><div id="tctl"><div class="tg tl"><button id="bL">◀</button><button id="bR">▶</button></div><div class="tg tr"><button id="bAuto" class="auto"></button><button id="bBrk">فرامل</button><button id="bNit">⚡<small>نيترو</small></button><button id="bGas">⛽<small>غاز</small></button></div></div>
+<div id="hud" class="ov"><div id="tctl"><div class="tg tl"><button id="bL" aria-label="شمال"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button id="bR" aria-label="يمين"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="tg tr"><button id="bAuto" class="auto"></button><button id="bBrk">فرامل</button><button id="bNit"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4.5 13.5H10l-1 8.5L19 10h-5.5z"/></svg><small>نيترو</small></button><button id="bGas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V6a2 2 0 012-2h4a2 2 0 012 2v14"/><path d="M3 20h11"/><path d="M9 9h2"/><path d="M15 8h2a2 2 0 012 2v6a2 2 0 002 2"/></svg><small>غاز</small></button></div></div>
   <div class="top"><div class="stat"><small>اللفة</small><b id="lapN">1/3</b></div><div class="stat pos"><small>المركز</small><b id="posN">6/6</b></div><div class="stat"><small>الوقت</small><b id="timeN" style="font-size:19px;direction:ltr">0:00.00</b></div></div>
   <div id="mmWrap"><canvas id="mm" width="96" height="96"></canvas></div>
-  <div class="icons"><button id="bMenu" aria-label="القائمة">✕</button><button id="bCam" aria-label="الكاميرا">📷</button><button id="bSnd" aria-label="الصوت">🔊</button></div>
+  <div class="icons"><button id="bMenu" aria-label="القائمة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button id="bCam" aria-label="الكاميرا"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3.5l1.8-2h7.4l1.8 2H21v11H3z"/><circle cx="12" cy="13" r="3.3"/></svg></button><button id="bSnd" aria-label="الصوت"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h3l4-3v10l-4-3H4z"/><path d="M15.5 9.2a4 4 0 010 5.6"/><path d="M18 6.6a8 8 0 010 10.8"/></svg></button></div>
   <div id="msg"></div><div id="cd"></div>
   <div class="speed"><span id="spd">0</span><small>كم/س</small><div class="nitbar"><div id="nitFill"></div></div></div>
-  <div id="pad"><div id="ring"><i id="dot"></i><span class="u">⚡ نيترو</span><span class="d">درفت</span></div><div id="hint">اسحب الدايرة اللي تحت يمين/شمال عشان توجّه<br>الغاز أوتوماتيك · اسحب الدايرة لفوق = نيترو ⚡</div><div id="dial"><i class="ch l">◀</i><i class="ch r">▶</i><b id="knob">⚡</b></div><div id="nitroBtn">⚡<small>نيترو</small></div></div>
+  <div id="pad"><div id="ring"><i id="dot"></i><span class="u">نيترو</span><span class="d">درفت</span></div><div id="hint">اسحب الدايرة اللي تحت يمين/شمال عشان توجّه<br>الغاز أوتوماتيك · اسحب الدايرة لفوق = نيترو</div><div id="dial"><i class="ch l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></i><i class="ch r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></i><b id="knob"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4.5 13.5H10l-1 8.5L19 10h-5.5z"/></svg></b></div><div id="nitroBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4.5 13.5H10l-1 8.5L19 10h-5.5z"/></svg><small>نيترو</small></div></div>
 </div>
 <div id="menu" class="ov on">
   <div class="bg" id="bgA"></div><div class="bg" id="bgB"></div><div class="bgv"></div><div class="fg"></div><div class="red"></div>
@@ -386,17 +391,17 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
   <div class="gslots" id="garSlots"></div>
   <div class="gbar"><div class="gtx"><b id="garName">الإطارات</b><small id="garLvl">المستوى 0 / 4</small></div><div class="gpr"><span id="garPrice">400</span><button id="garBuy">تطوير</button></div></div>
 </div>
-<div id="scr"><div class="sbg"></div><div class="sin"><div class="shd"><h2 id="scrT"></h2><button class="sx" id="scrX" aria-label="رجوع">✕</button></div><div class="sbd" id="scrB">الشاشة دي لسه تحت التجهيز</div><div class="sft"></div></div></div>
+<div id="scr"><div class="sbg"></div><div class="sin"><div class="shd"><h2 id="scrT"></h2><button class="sx" id="scrX" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sbd" id="scrB">الشاشة دي لسه تحت التجهيز</div><div class="sft"></div></div></div>
 <div id="lobby" class="ov"><div class="lbox">
-  <button class="lx" id="lobX" aria-label="رجوع">✕</button>
+  <button class="lx" id="lobX" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <h2 id="lobTitle">العب أونلاين</h2>
   <div class="lname"><label>اسمك</label><input id="lobName" maxlength="14" placeholder="اكتب اسمك"></div>
-  <div id="lobPick"><button id="pickPub" class="go" style="min-height:54px;font-size:20px">🌍 ابحث عن سباق عام</button><button id="pickPriv" style="min-height:48px;font-size:17px;margin-top:10px;width:100%">🔒 غرفة خاصة بكود</button><div class="lnote">مفيش حاجة هتبدأ إلا لما تختار بنفسك</div></div>
+  <div id="lobPick"><button id="pickPub" class="go" style="min-height:54px;font-size:20px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1.1em;height:1.1em;vertical-align:-.15em;display:inline-block"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 3 2.6 15 0 18M12 3c-2.6 3-2.6 15 0 18"/></svg> ابحث عن سباق عام</button><button id="pickPriv" style="min-height:48px;font-size:17px;margin-top:10px;width:100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1.1em;height:1.1em;vertical-align:-.15em;display:inline-block"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg> غرفة خاصة بكود</button><div class="lnote">مفيش حاجة هتبدأ إلا لما تختار بنفسك</div></div>
   <div id="slots"></div>
   <div class="lcount"><b id="lobCnt">١/٦</b><span id="lobMsg">بندوّر على لاعبين…</span></div>
   <div class="lbar"><i id="lobBar"></i></div>
   <div class="lnote" id="lobNote"></div>
-  <div class="lrow"><button id="lobPriv">🔒 غرفة خاصة بكود</button><button id="lobLeave">خروج</button></div>
+  <div class="lrow"><button id="lobPriv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1.1em;height:1.1em;vertical-align:-.15em;display:inline-block"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg> غرفة خاصة بكود</button><button id="lobLeave">خروج</button></div>
   <div id="privP"><div class="lrow"><button id="privNew">أنشئ غرفة</button><input id="privCode" maxlength="6" placeholder="أو اكتب كود" dir="ltr"><button id="privJoin">ادخل</button></div><div id="privOut"></div><button id="privStart" class="go" style="display:none;min-height:48px;font-size:22px">ابدأ السباق</button></div>
   <div class="lmock">نسخة تجريبية أولى: الاتصال المباشر ممكن يفشل على بعض الشبكات. الأسلحة شغالة أونلاين</div>
 </div></div>

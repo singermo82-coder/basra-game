@@ -1,6 +1,6 @@
 {
-  "name": "نيترو كارت",
-  "short_name": "نيترو كارت",
+  "name": "ARAB RUSH",
+  "short_name": "ARAB RUSH",
   "theme": "#1b1230",
-  "_note": "Placeholder name. Change it here, then run: node racing/apply-brand.mjs"
+  "_note": "Brand name used by the in-game gantry banner and titles."
 }

@@ -284,7 +284,7 @@ function buildTrack() {
   // start line + gantry
   const chk = canvasTex(64, 16, (g) => { for (let y = 0; y < 2; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? '#111' : '#fff'; g.fillRect(x * 8, y * 8, 8, 8); } });
   const sl = new THREE.Mesh(new THREE.PlaneGeometry(ROAD * 2, 2.2), new THREE.MeshBasicMaterial({ map: chk, transparent: true, opacity: 0.95 })); sl.rotation.x = -Math.PI / 2; const f0 = trackFrame(0); sl.position.set(f0.x, f0.y + 0.09, f0.z); sl.rotation.z = Math.atan2(f0.tx, f0.tz) + 0; sl.rotation.order = 'YXZ'; sl.rotation.set(-Math.PI / 2, 0, 0); sl.rotation.y = 0; sl.quaternion.setFromEuler(e.set(-Math.PI / 2, 0, 0)); const qy = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(f0.tx, f0.tz)); sl.quaternion.premultiply(qy); trackGroup.add(sl);
-  const banner = canvasTex(512, 96, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#6a1511'); gr.addColorStop(0.5, '#c8281f'); gr.addColorStop(1, '#6a1511'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4c56f'; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#ffe9b0'; g.font = '900 54px Tajawal,Cairo,Tahoma,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText('★ ' + BRAND.name + ' ★', w / 2, h / 2 + 4); });
+  const banner = canvasTex(512, 96, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#6a1511'); gr.addColorStop(0.5, '#c8281f'); gr.addColorStop(1, '#6a1511'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4c56f'; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#ffe9b0'; g.font = '900 54px Rajdhani,Tajawal,Cairo,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr'; g.fillText('★ ' + BRAND.name + ' ★', w / 2, h / 2 + 4); });
   const gm = new THREE.MeshStandardMaterial({ color: 0x2a2a30, roughness: 0.5, metalness: 0.4 });
   const gi = 6, fg = trackFrame(gi); const gant = new THREE.Group(); gant.position.set(fg.x, fg.y, fg.z); gant.rotation.y = Math.atan2(fg.tx, fg.tz);
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 9, 0.9), gm); p.position.set(sx * (WALL - 0.8), 4.5, 0); p.castShadow = true; gant.add(p); }
@@ -647,9 +647,16 @@ const ENVS = {
     trees: [],
     rocks: [['rock_largeA', 1.5, 4], ['rock_largeC', 1.5, 4], ['stone_largeB', 1.2, 3]] },
 };
-const COUNTRIES = { egypt: ['bright', '🇪🇬 مصر'], uae: ['sunset', '🇦🇪 الإمارات'], saudi: ['bright', '🇸🇦 السعودية'], kuwait: ['coast', '🇰🇼 الكويت'], qatar: ['desert', '🇶🇦 قطر'], jordan: ['mountain', '🇯🇴 الأردن'], morocco: ['highland', '🇲🇦 المغرب'] };
+const COUNTRIES = { egypt: ['bright', 'مصر'], uae: ['sunset', 'الإمارات'], saudi: ['bright', 'السعودية'], kuwait: ['coast', 'الكويت'], qatar: ['desert', 'قطر'], jordan: ['mountain', 'الأردن'], morocco: ['highland', 'المغرب'] };
+ENVS.palestine = { ...ENVS.sunset, label: 'فلسطين', th: 'sunset' };
+ENVS.lebanon = { ...ENVS.coast, label: 'لبنان', th: 'coast' };
 const CTRY_READY = ['egypt', 'uae', 'saudi', 'kuwait', 'qatar', 'jordan', 'morocco']; // countries whose landmark is built
 for (const id of CTRY_READY) { const [base, label] = COUNTRIES[id]; ENVS[id] = { ...ENVS[base], label, landmark: id, th: base }; }
+/* his country plates as the in-race backdrop for all nine */
+const PLATE_FILE = { uae: 'ae-src.jpg', qatar: 'qa-src.jpg', kuwait: 'kw-src.jpg', palestine: 'ps-src.jpg', morocco: 'ma-src.jpg', jordan: 'jo-src.jpg', lebanon: 'lb-src.jpg' };
+const PHOTO_PRESET = { bg: null, pano: null, panoSkyTex: null, trees: [], rocks: [], bgFov: 96, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279 };
+for (const id of Object.keys(PLATE_FILE)) { ENVS[id] = { ...ENVS[id], ...PHOTO_PRESET, bgPhoto: 'src/' + PLATE_FILE[id], bgHorizon: 0.61 }; }
+ENVS.saudi = { ...ENVS.saudi, ...PHOTO_PRESET, pano: null, bgPhoto: 'src/sa-track.jpg', bgHorizon: 0.60 };
 ENVS.egypt = { ...ENVS.egypt, bg: null, pano: null, panoSkyTex: null, bgPhoto: 'eg-photo.webp', bgHorizon: 0.918, bgFov: 50, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279, alt: 0xbc9066, far: 0x9c7d5c, roadCol: 0x9a8d84, gravCol: 0xbb9b73 };
 ENVS.saudi = { ...ENVS.saudi, bg: null, pano: 'saudi-pano.webp', panoRep: 2.0, panoH: 942.5, panoFog: 0xaf7e62, panoSky: 0x6d85a5, fogN: 200, fogF: 880, sunI: 3.3, sunC: 0xffe6c4, hemiS: 0xbfd4f0, hemiG: 0xa8815a, hemiI: 0.78, tint: 0xcfae80, near: 0xc4a176, alt: 0xb8975f, far: 0x9c7f5c, roadCol: 0xa89a90, gravCol: 0xc2a479 };
 
@@ -1045,6 +1052,7 @@ function buildMenu() {
   const LBL = { egypt: 'مصر', saudi: 'السعودية', uae: 'الإمارات', qatar: 'قطر', kuwait: 'الكويت', palestine: 'فلسطين', morocco: 'المغرب', jordan: 'الأردن', lebanon: 'لبنان' };
   const PLATE = { egypt: 'racing/env/src/eg-track.jpg', saudi: 'racing/env/src/sa-track.jpg', uae: 'racing/env/src/ae-src.jpg', qatar: 'racing/env/src/qa-src.jpg', kuwait: 'racing/env/src/kw-src.jpg', palestine: 'racing/env/src/ps-src.jpg', morocco: 'racing/env/src/ma-src.jpg', jordan: 'racing/env/src/jo-src.jpg', lebanon: 'racing/env/src/lb-src.jpg' };
   if (MENU_CTRY.indexOf(S.env) < 0) S.env = 'egypt';
+  if (!buildMenu._pre) { buildMenu._pre = 1; Object.keys(PLATE).forEach((k) => { const im = new Image(); im.src = PLATE[k]; }); }
   const CK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
   { const es = $('#eSel'); es.innerHTML = '';
     MENU_CTRY.forEach((k) => {
@@ -1261,6 +1269,9 @@ const CM = {
   shield: [['الدرع شغّال، حد يجرّب! 🛡️', '🛡️']],
   lap: [['لفة جديدة، نفَس جديد 🔁', '🔁']]
 };
+/* no emoji anywhere: his tablet renders them as empty boxes */
+const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
+for (const k of Object.keys(CM)) CM[k] = CM[k].map(([t]) => [String(t).replace(EMOJI_RE, '').replace(/\s{2,}/g, ' ').trim(), '']);
 let cmOn = localStorage.getItem('aq-cm') !== 'off', cmVoice = localStorage.getItem('aq-voice') === 'on', cmLast = -9, cmKind = {}, cmBest = 99, cmLastTimer = 0, cmPrevRank = 0, cmEl = null;
 const nowS = () => performance.now() / 1000;
 function speak(t) {
