@@ -91,7 +91,13 @@ button:active{transform:scale(.96)}
 @media (max-height:520px){.speed{bottom:6px}#spd{font-size:40px}.ctl{bottom:10px}}
 @font-face{font-family:Lalezar;src:url(racing/fonts/lalezar-ar.woff2) format('woff2');font-display:swap;unicode-range:U+0600-06FF,U+FB50-FDFF,U+FE70-FEFC}
 @font-face{font-family:Cairo;font-weight:900;src:url(racing/fonts/cairo900-ar.woff2) format('woff2');font-display:swap;unicode-range:U+0600-06FF,U+FB50-FDFF,U+FE70-FEFC}
-html,body,button{font-family:Cairo,Tajawal,Tahoma,Arial,sans-serif}
+@font-face{font-family:Cairo;font-weight:400;src:url(racing/fonts/cairo-400.ttf) format('truetype');font-display:swap}
+@font-face{font-family:Cairo;font-weight:700;src:url(racing/fonts/cairo-700.ttf) format('truetype');font-display:swap}
+@font-face{font-family:Cairo;font-weight:900;src:url(racing/fonts/cairo-900.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Aref Ruqaa';src:url(racing/fonts/aref-ruqaa-700.ttf) format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family:Rakkas;src:url(racing/fonts/rakkas.ttf) format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Anton;src:url(racing/fonts/anton.ttf) format('truetype');font-weight:400;font-display:swap}
+html,body,button{font-family:Cairo,Tahoma,Arial,sans-serif}
 #menu{background:linear-gradient(180deg,rgba(10,4,26,.75) 0,rgba(10,4,26,0) 26%,rgba(10,4,26,0) 34%,rgba(12,6,30,.55) 44%,rgba(12,6,30,.96) 100%)}
 #menu h1{font-family:Lalezar,Cairo,sans-serif;font-size:56px;font-weight:400;line-height:1.05;background:linear-gradient(180deg,#fff6c8 0,#ffc94a 48%,#ff7a1a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #7a2c00) drop-shadow(0 6px 14px #000c);letter-spacing:1px}
 #menu h1 small{font-family:Cairo,sans-serif;font-size:13px;font-weight:900;color:#ffe7bd;-webkit-text-fill-color:#ffe7bd;filter:none;text-shadow:0 2px 8px #000;margin-top:4px}
@@ -184,11 +190,139 @@ html.tui #tctl{display:block}html.tui #dial,html.tui #nitroBtn,html.tui #hint{di
 #tctl #bAuto{flex:0 0 100%;height:clamp(34px,5vmin,46px);border-radius:12px;font-size:clamp(12px,2.1vmin,18px);order:-1;margin-bottom:4px}#tctl #bAuto.on{background:#1f8c3a;border-color:#c8ffd2}
 html.tui #itemBtn{bottom:calc(clamp(78px,17vmin,150px) + 40px + env(safe-area-inset-bottom))!important;left:calc(18px + env(safe-area-inset-left))!important}
 html.tui .speed{bottom:calc(env(safe-area-inset-bottom) + 14px)!important}
+/* ==== menu v2: rebuilt to the user's reference ==== */
+body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,255,255,.16);--glass:rgba(18,19,24,.78);position:fixed;inset:0;color:#fff;font-family:Cairo,sans-serif;direction:rtl;background:#08080b;overflow:hidden}
+#menu svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#menu .bg{position:absolute;inset:0;background-size:cover;background-position:center 45%;opacity:0;transition:opacity .32s ease;z-index:0}
+#menu .fg{position:absolute;left:-18%;bottom:0;width:78%;height:30%;z-index:2;pointer-events:none;transform:perspective(430px) rotateX(63deg);transform-origin:50% 100%;opacity:.72;background-image:linear-gradient(180deg,rgba(6,6,9,.98) 0,rgba(6,6,9,.55) 26%,rgba(6,6,9,.06) 62%,rgba(6,6,9,.35) 100%),repeating-conic-gradient(#e6e6ec 0 25%,#0a0a0e 0 50%);background-size:100% 100%,72px 72px;background-position:0 0,50% 100%;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 46%,rgba(0,0,0,.35) 76%,rgba(0,0,0,0) 100%),linear-gradient(180deg,rgba(0,0,0,0) 0,rgba(0,0,0,.5) 22%,#000 58%,#000 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#000 0,#000 46%,rgba(0,0,0,.35) 76%,rgba(0,0,0,0) 100%),linear-gradient(180deg,rgba(0,0,0,0) 0,rgba(0,0,0,.5) 22%,#000 58%,#000 100%);mask-composite:intersect}
+#menu .red{position:absolute;left:0;right:0;bottom:0;height:14%;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 120%,rgba(255,40,30,.45),rgba(255,40,30,.10) 45%,rgba(0,0,0,0) 70%)}
+#menu .bgv{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 55% 45%,rgba(0,0,0,0) 30%,rgba(0,0,0,.62) 100%),linear-gradient(180deg,rgba(6,6,10,.78) 0,rgba(6,6,10,.08) 22%,rgba(6,6,10,0) 50%,rgba(6,6,10,.88) 100%)}
+#menu .top{position:absolute;left:0;right:0;top:0;height:calc(var(--u)*5.2 + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);display:flex;align-items:center;direction:ltr;padding-left:calc(var(--u)*1.2);padding-right:calc(var(--u)*1.2);background:linear-gradient(180deg,rgba(8,8,12,.94),rgba(8,8,12,.72));border-bottom:1px solid rgba(255,255,255,.1);z-index:3}
+#menu .pl{display:flex;align-items:center;gap:calc(var(--u)*.8);width:calc(var(--u)*20);flex:none}
+#menu .av{width:calc(var(--u)*3.9);height:calc(var(--u)*3.9);border-radius:50%;border:calc(var(--u)*.22) solid var(--gold);background:radial-gradient(circle at 50% 35%,#4a4d57,#14151a);display:grid;place-items:center;color:#d9dbe2;flex:none;box-shadow:0 0 12px rgba(226,179,60,.4)}
+#menu .av svg{width:62%;height:62%;fill:currentColor;stroke:none}
+#menu .pn{display:grid;gap:calc(var(--u)*.15);direction:ltr;text-align:left}
+#menu .pn b{font-size:calc(var(--u)*1.3);font-weight:900;line-height:1}
+#menu .pn small{font-size:calc(var(--u)*1.05);font-weight:700;color:#cfd2da;line-height:1}
+#menu .xp{width:calc(var(--u)*13);height:calc(var(--u)*.55);border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}
+#menu .xp i{display:block;height:100%;width:62%;background:linear-gradient(90deg,#c98a1a,#ffd36a)}
+#menu .nav{display:flex;gap:calc(var(--u)*.3);margin-left:calc(var(--u)*1.5);direction:ltr;flex:none}
+#menu .nav button{all:unset;cursor:pointer;display:grid;justify-items:center;align-content:center;gap:calc(var(--u)*.1);min-width:calc(var(--u)*7.2);height:calc(var(--u)*4.6);padding:0 calc(var(--u)*.8);border-radius:calc(var(--u)*.8);font-size:calc(var(--u)*1.2);font-weight:700;color:#b9bcc6}
+#menu .nav button svg{width:calc(var(--u)*1.9);height:calc(var(--u)*1.9)}
+#menu .nav button.on{background:linear-gradient(180deg,#e0302a,#98100d);color:#fff;font-weight:900;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),0 0 14px rgba(255,59,47,.45)}
+#menu .sp{flex:1}
+#menu .chip{display:flex;align-items:center;gap:calc(var(--u)*.6);height:calc(var(--u)*3.2);padding:0 calc(var(--u)*.5) 0 calc(var(--u)*.8);margin-right:calc(var(--u)*1);border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:900;font-size:calc(var(--u)*1.5);direction:ltr;flex:none}
+#menu .chip svg{width:calc(var(--u)*2.2);height:calc(var(--u)*2.2)}
+#menu .chip .pls{all:unset;cursor:pointer;width:calc(var(--u)*2.1);height:calc(var(--u)*2.1);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:calc(var(--u)*1.7);font-weight:900;line-height:1}
+#menu .gear{all:unset;cursor:pointer;width:calc(var(--u)*3.6);height:calc(var(--u)*3.6);display:grid;place-items:center;margin-left:calc(var(--u)*1.2);color:#e9e9ee;flex:none}
+#menu .gear svg{width:calc(var(--u)*2.6);height:calc(var(--u)*2.6);stroke-width:1.6}
+#menu .stage{position:absolute;left:0;right:0;top:calc(var(--u)*5.2 + env(safe-area-inset-top));bottom:env(safe-area-inset-bottom);z-index:2}
+#menu .lcol{position:absolute;left:calc(var(--u)*2);top:calc(var(--u)*1.4);width:calc(var(--u)*18.6);display:grid;gap:calc(var(--u)*.7)}
+#menu .lcol button{all:unset;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;flex-direction:row-reverse;gap:calc(var(--u)*1.2);height:calc(var(--u)*5.1);padding:0 calc(var(--u)*1.2);border-radius:calc(var(--u)*1);background:linear-gradient(180deg,rgba(40,41,48,.82),rgba(16,17,21,.86));border:1px solid var(--line);font-size:calc(var(--u)*1.55);white-space:nowrap;font-weight:900;color:#f1f1f4;backdrop-filter:blur(6px);direction:rtl}
+#menu .lcol button svg{width:calc(var(--u)*2.6);height:calc(var(--u)*2.6);color:#c9ccd5;flex:none}
+#menu .lcol button span{flex:1;text-align:right}
+#menu .lcol button.go{height:calc(var(--u)*6);background:linear-gradient(180deg,#ff4a3d,#b3120f);border:1px solid #ff8a7d;box-shadow:0 0 22px rgba(255,59,47,.5),inset 0 1px 0 rgba(255,255,255,.35);font-size:calc(var(--u)*2.1);animation:none;text-shadow:0 2px 4px rgba(0,0,0,.4)}
+#menu .lcol button.go svg{width:calc(var(--u)*3.4);height:calc(var(--u)*3.4);color:#ffe9a8}
+#menu .lcol button:active{filter:brightness(.85)}
+#menu .cpan{position:absolute;left:calc(var(--u)*21.6);top:calc(var(--u)*1.2);width:calc(var(--u)*24.4);border-radius:calc(var(--u)*1.2);background:linear-gradient(180deg,rgba(22,23,28,.86),rgba(10,10,13,.9));border:1px solid var(--line);backdrop-filter:blur(6px);padding:calc(var(--u)*1.2) calc(var(--u)*1.4) calc(var(--u)*1.3);box-sizing:border-box}
+#menu .ctit{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*1.2);font-size:calc(var(--u)*2.1);font-weight:900;height:calc(var(--u)*3.6)}
+#menu .ctit svg{width:calc(var(--u)*2.2);height:calc(var(--u)*3);color:var(--gold);stroke-width:1.5}
+#menu #eSel{all:unset;display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*.8);margin-top:calc(var(--u)*.6);direction:rtl}
+#menu #eSel button.fc{all:unset;cursor:pointer;position:relative;display:grid;grid-template-rows:1fr auto;aspect-ratio:1/1.16;border-radius:calc(var(--u)*.9);overflow:hidden;background:#101114;border:calc(var(--u)*.14) solid rgba(226,179,60,.38);box-sizing:border-box}
+#menu #eSel button.fc .fi{width:100%;height:100%;object-fit:cover;display:block;min-height:0}
+#menu #eSel button.fc .fn{display:block;text-align:center;font-size:calc(var(--u)*1.35);font-weight:900;padding:calc(var(--u)*.55) 0 calc(var(--u)*.6);background:linear-gradient(180deg,#1b1c21,#0b0b0e);color:#fff}
+#menu #eSel button.fc.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 16px rgba(226,179,60,.5)}
+#menu #eSel button.fc .ck{position:absolute;top:calc(var(--u)*.4);right:calc(var(--u)*.4);width:calc(var(--u)*2);height:calc(var(--u)*2);border-radius:50%;background:var(--gold);color:#1a1200;display:none;place-items:center}
+#menu #eSel button.fc.on .ck{display:grid}
+#menu #eSel button.fc .ck svg{width:62%;height:62%;stroke-width:3.4}
+#menu .dots{direction:ltr;display:flex;justify-content:center;gap:calc(var(--u)*.7);margin-top:calc(var(--u)*1.2)}
+#menu .dots i{width:calc(var(--u)*.7);height:calc(var(--u)*.7);border-radius:50%;background:rgba(255,255,255,.3)}
+#menu .dots i:first-child{background:var(--gold)}
+#menu #heroWrap{position:absolute;right:calc(var(--u)*5);top:calc(var(--gy,86) * 1%);transform:translateY(-100%);width:calc(var(--u)*27);z-index:3;pointer-events:none;--carMask:none}
+#menu #heroCar{display:block;width:100%;height:auto;transition:opacity .3s ease;filter:blur(.7px) saturate(.97);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 99.1%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(180deg,#000 0,#000 99.1%,rgba(0,0,0,0) 100%)}
+#menu #heroRefl{position:absolute;left:0;top:100%;width:100%;height:auto;transform:scaleY(-1);opacity:.34;filter:blur(4px) saturate(1.15) brightness(.9) contrast(1.1);-webkit-mask-image:linear-gradient(0deg,rgba(0,0,0,0) 0,rgba(0,0,0,.85) 42%,rgba(0,0,0,0) 88%);mask-image:linear-gradient(0deg,rgba(0,0,0,0) 0,rgba(0,0,0,.85) 42%,rgba(0,0,0,0) 88%);pointer-events:none}
+#menu #heroWrap .cs{position:absolute;left:6%;right:6%;top:97.5%;height:6.5%;transform:translateY(-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.95) 0,rgba(0,0,0,.8) 34%,rgba(0,0,0,.42) 58%,rgba(0,0,0,0) 78%);filter:blur(calc(var(--u)*.35));pointer-events:none}
+#menu #heroWrap .amb{position:absolute;left:-22%;right:-22%;top:94%;height:22%;transform:translateY(-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.6) 0,rgba(0,0,0,.32) 42%,rgba(0,0,0,0) 76%);filter:blur(calc(var(--u)*1.1));pointer-events:none}
+#menu #heroWrap .lt{position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;-webkit-mask-image:var(--carMask);mask-image:var(--carMask);-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;background:linear-gradient(90deg,rgba(255,168,74,.62) 0,rgba(255,168,74,.22) 32%,rgba(255,168,74,0) 62%),linear-gradient(270deg,rgba(120,178,255,.34) 0,rgba(120,178,255,0) 26%),linear-gradient(180deg,rgba(0,0,0,0) 52%,rgba(0,0,0,.62) 100%)}
+#menu #heroWrap .lt2{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;-webkit-mask-image:var(--carMask);mask-image:var(--carMask);-webkit-mask-size:100% 100%;mask-size:100% 100%;background:linear-gradient(180deg,rgba(255,255,255,1) 46%,rgba(196,150,110,.55) 78%,rgba(70,50,38,.75) 100%)}
+#menu #adv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(calc(var(--u)*46),92vw);max-height:84vh;overflow:auto;z-index:6;background:rgba(14,15,19,.96);border:1px solid var(--line);border-radius:calc(var(--u)*1.4);padding:calc(var(--u)*2);gap:calc(var(--u)*1.2);box-shadow:0 20px 80px #000;color:#eee;font-size:calc(var(--u)*1.5);display:none}
+#menu #adv.on{display:grid}
+#menu #adv .row label{font-size:calc(var(--u)*1.4);font-weight:900;color:#c9ccd5}
+#menu #adv .xcl{all:unset;cursor:pointer;justify-self:end;font-weight:900;font-size:calc(var(--u)*1.4);padding:calc(var(--u)*.6) calc(var(--u)*1.4);border-radius:999px;background:rgba(255,255,255,.1)}
+#stub{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:rgba(6,6,10,.92);direction:rtl;font-family:Cairo,sans-serif;color:#fff}
+#stub.on{display:grid}
+#stub .sb{text-align:center;display:grid;gap:18px}
+#stub h2{font-size:40px;font-weight:900;margin:0}
+#stub p{font-size:20px;margin:0;color:#b9bcc6;font-weight:700}
+#stub button{all:unset;cursor:pointer;justify-self:center;padding:12px 34px;border-radius:12px;background:linear-gradient(180deg,#ff4a3d,#b3120f);font-weight:900;font-size:20px}
+/* compact: phone landscape, nothing clipped, labels give way to icons */
+@media (max-height:560px){
+  body.skinned #menu{--u:max(8px,min(1.35vw,1.9vh))}
+  #menu .pl{width:auto}
+  #menu .pn{display:none}
+  #menu .nav button{min-width:calc(var(--u)*4.4);padding:0 calc(var(--u)*.4)}
+  #menu .nav button span{display:none}
+  #menu .nav button svg{width:calc(var(--u)*2.2);height:calc(var(--u)*2.2)}
+  #menu .chip{font-size:calc(var(--u)*1.4);height:calc(var(--u)*3.4)}
+  #menu .lcol{width:calc(var(--u)*17)}
+  #menu .lcol button{height:calc(var(--u)*4.6);font-size:calc(var(--u)*1.5)}
+  #menu .lcol button.go{height:calc(var(--u)*5.4)}
+  #menu .cpan{width:calc(var(--u)*23)}
+}
+#scr{position:fixed;inset:0;z-index:28;display:none;font-family:Cairo,sans-serif;direction:rtl;color:#fff;background-color:#08080b;background-size:cover;background-position:center;background-repeat:no-repeat}
+#scr.on{display:grid}
+#scr .sbg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 30%,rgba(0,0,0,.55) 100%)}
+#scr .sin{position:relative;display:grid;grid-template-rows:auto 1fr auto;padding:max(3vh,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) max(3vh,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left));gap:2vh}
+#scr .shd{display:flex;align-items:center;justify-content:space-between}
+#scr h2{margin:0;font-size:clamp(20px,2.6vw,40px);font-weight:900;text-shadow:0 3px 12px #000}
+#scr .sx{all:unset;cursor:pointer;width:clamp(38px,4.4vw,60px);height:clamp(38px,4.4vw,60px);border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#ff4a3d,#b3120f);box-shadow:0 0 0 2px rgba(255,255,255,.25),0 6px 20px rgba(0,0,0,.6);font-weight:900;font-size:clamp(18px,2vw,28px);line-height:1}
+#scr .sbd{display:grid;place-items:center;font-size:clamp(15px,1.6vw,24px);font-weight:700;color:#d6d3cc;text-align:center;text-shadow:0 2px 10px #000}
+#scr .sft{display:flex;gap:2vw;justify-content:center}
+/* logo: chequered flag inside the wordmark, decorative Arabic tagline between brackets */
+/* logo: chrome ARAB over red RUSH, chequered ribbon sweeping behind RUSH, gold laurel tagline */
+/* logo: the user's own art */
+#menu #heroWrap{width:calc(var(--u)*45)!important;right:calc(var(--u)*2.4)!important}
+@media (max-height:560px){#menu img.logo{width:calc(var(--u)*30);right:calc(var(--u)*2.4)}#menu #heroWrap{width:calc(var(--u)*44)!important}}
+/* his mockup scene (bottom right) with the logo art pinned inside it, and the chequered floor */
+#menu #logoArt{position:absolute;right:calc(var(--u)*4.2);top:calc(var(--u)*1.4);width:calc(var(--u)*34);height:auto;z-index:4;pointer-events:none;filter:drop-shadow(0 8px 20px rgba(0,0,0,.8))}
+#menu #floorArt{position:absolute;left:-6%;bottom:-4%;width:64%;height:auto;z-index:2;pointer-events:none;opacity:.92;filter:brightness(.84) saturate(.95);-webkit-mask-image:radial-gradient(ellipse 62% 78% at 34% 100%,#000 0,#000 42%,rgba(0,0,0,.55) 64%,rgba(0,0,0,0) 86%);mask-image:radial-gradient(ellipse 62% 78% at 34% 100%,#000 0,#000 42%,rgba(0,0,0,.55) 64%,rgba(0,0,0,0) 86%)}
+/* wet-road band under the car: darkened asphalt with a faint red reflection */
+#menu #roadBand{position:absolute;right:0;bottom:0;width:62%;height:36%;z-index:2;pointer-events:none;background:radial-gradient(ellipse 46% 40% at 52% 86%,rgba(255,46,26,.42),rgba(255,46,26,0) 74%),radial-gradient(ellipse 74% 66% at 52% 100%,rgba(2,2,4,.9),rgba(2,2,4,.52) 52%,rgba(2,2,4,0) 88%);-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,0) 0,#000 26%),linear-gradient(180deg,rgba(0,0,0,0) 0,#000 42%);mask-image:linear-gradient(90deg,rgba(0,0,0,0) 0,#000 26%),linear-gradient(180deg,rgba(0,0,0,0) 0,#000 42%);-webkit-mask-composite:source-in;mask-composite:intersect}
+#menu .floorWash{position:absolute;left:0;bottom:0;width:64%;height:34%;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(6,6,9,0) 0,rgba(6,6,9,.35) 40%,rgba(6,6,9,.55) 100%);-webkit-mask-image:linear-gradient(90deg,#000 0,#000 50%,rgba(0,0,0,0) 96%);mask-image:linear-gradient(90deg,#000 0,#000 50%,rgba(0,0,0,0) 96%)}
+#menu .fg{display:none!important}
+@media (max-height:560px){#menu #floorArt{width:44%}#menu #logoArt{width:calc(var(--u)*31);right:calc(var(--u)*2.6)}}
+/* stub screens: title in the art's ribbon, close top-left, note at the foot */
+#scr .sin{position:absolute;inset:0;display:block;padding:0}
+#scr .shd{position:absolute;left:0;right:0;top:max(2.2vh,env(safe-area-inset-top));display:flex;justify-content:center;align-items:center;pointer-events:none}
+#scr .sx{position:absolute;left:max(2.4vw,env(safe-area-inset-left));top:max(2.2vh,env(safe-area-inset-top));pointer-events:auto}
+#scr .sbd{position:absolute;left:8%;right:8%;bottom:max(3vh,env(safe-area-inset-bottom));display:flex;justify-content:center;text-align:center;pointer-events:none}
+/* garage screen on his art */
+#gar{position:fixed;inset:0;display:none;z-index:29;direction:rtl;font-family:Cairo,sans-serif;color:#fff;background:#07070a}
+#gar.on{display:block}
+#gar .gart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+#gar .gback{position:absolute;left:3.4%;top:4.2%;width:5.4vw;height:5.4vw;max-width:58px;max-height:58px;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 40% 35%,#ffd66a,#c98a12);color:#2a1a00;font-size:calc(5.4vw*.6);font-weight:900;line-height:1;display:grid;place-items:center;box-shadow:0 0 0 2px rgba(0,0,0,.5),0 4px 14px rgba(0,0,0,.6)}
+#gar .gcoin{position:absolute;right:4%;top:4.4%;display:flex;align-items:center;justify-content:flex-end;min-width:16%;height:5.2vw;max-height:52px;padding:0 2.4% 0 1.6%;border-radius:999px;background:rgba(12,12,16,.72);border:1px solid rgba(226,179,60,.55);box-shadow:inset 0 0 18px rgba(226,179,60,.25)}
+#gar .gcoin b{font-size:calc(2.2vw);font-weight:900;color:#F6DFA0;direction:ltr}
+#gar .gslots{position:absolute;left:6.5%;top:17.4%;width:21.6%;height:60.6%;display:grid;grid-template-rows:repeat(5,1fr)}
+#gar .gslot{position:relative;background:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;gap:calc(.7vw);padding:0 4% 0 0}
+#gar .gslot .p{width:1.15vw;height:1.15vw;max-width:15px;max-height:15px;border-radius:50%;border:1px solid #6d5c2c;background:rgba(0,0,0,.35);flex:none}
+#gar .gslot .p.on{background:radial-gradient(circle at 40% 35%,#ffe9a8,#c9921c);border-color:#f0c452;box-shadow:0 0 7px rgba(255,200,80,.9)}
+#gar .gslot.sel::after{content:'';position:absolute;inset:6% 0;border-radius:calc(.9vw);box-shadow:0 0 0 2px rgba(255,196,80,.85),0 0 22px rgba(255,170,40,.5);pointer-events:none}
+#gar #garCar{position:absolute;right:19%;bottom:24%;width:34%;height:auto;filter:drop-shadow(0 18px 26px rgba(0,0,0,.75));animation:garsway 7s ease-in-out infinite alternate}
+@keyframes garsway{0%{transform:translateY(0) rotate(-.5deg)}100%{transform:translateY(-.7%) rotate(.5deg)}}
+#gar .gbar{position:absolute;left:30%;right:4.6%;top:81.6%;height:14.4%;display:flex;align-items:center;justify-content:space-between;gap:2%}
+#gar .gtx{display:grid;gap:2px;padding-right:1%}
+#gar .gtx b{font-size:calc(1.9vw);font-weight:900;color:#fff;text-shadow:0 2px 6px #000}
+#gar .gtx small{font-size:calc(1.25vw);font-weight:700;color:#cfcbc2;text-shadow:0 2px 6px #000}
+#gar .gpr{display:flex;align-items:center;gap:calc(1vw)}
+#gar .gpr span{font-size:calc(1.7vw);font-weight:900;color:#F6DFA0;direction:ltr}
+#gar #garBuy{all:unset;cursor:pointer;padding:calc(.9vw) calc(2.6vw);border-radius:999px;background:linear-gradient(180deg,#ff4a3d,#a80f0b);font-size:calc(1.6vw);font-weight:900;color:#fff;box-shadow:0 0 18px rgba(255,59,47,.6),inset 0 1px 0 rgba(255,255,255,.35)}
+#gar #garBuy[disabled]{filter:grayscale(.8) brightness(.7);cursor:default;box-shadow:none}
 </style>
 <link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab17"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
 </head>
-<body>
+<body class="skinned">
 <canvas id="gl"></canvas><canvas id="fx"></canvas><div id="vig"></div><div id="flash"></div>
 <div id="hud" class="ov"><div id="tctl"><div class="tg tl"><button id="bL">◀</button><button id="bR">▶</button></div><div class="tg tr"><button id="bAuto" class="auto"></button><button id="bBrk">فرامل</button><button id="bNit">⚡<small>نيترو</small></button><button id="bGas">⛽<small>غاز</small></button></div></div>
   <div class="top"><div class="stat"><small>اللفة</small><b id="lapN">1/3</b></div><div class="stat pos"><small>المركز</small><b id="posN">6/6</b></div><div class="stat"><small>الوقت</small><b id="timeN" style="font-size:19px;direction:ltr">0:00.00</b></div></div>
@@ -199,24 +333,60 @@ html.tui .speed{bottom:calc(env(safe-area-inset-bottom) + 14px)!important}
   <div id="pad"><div id="ring"><i id="dot"></i><span class="u">⚡ نيترو</span><span class="d">درفت</span></div><div id="hint">اسحب الدايرة اللي تحت يمين/شمال عشان توجّه<br>الغاز أوتوماتيك · اسحب الدايرة لفوق = نيترو ⚡</div><div id="dial"><i class="ch l">◀</i><i class="ch r">▶</i><b id="knob">⚡</b></div><div id="nitroBtn">⚡<small>نيترو</small></div></div>
 </div>
 <div id="menu" class="ov on">
-  <h1><span id="brandName">نيترو كارت</span><small>٦ متسابقين · نيترو · درفت</small></h1>
-  <div class="sheet">
-    <div class="row"><label>البيئة</label><div class="seg" id="eSel"></div></div>
-    <div class="row"><label>المركبة</label><div class="seg" id="vSel"></div></div>
-    <button class="go" id="go">ابدأ السباق ←</button><script>document.getElementById('go').addEventListener('click',function(){if(!window.__gameLoaded){window.__earlyGo=1;this.textContent='جاري التجهيز… هيبدأ لوحده'}})</script>
-    <button id="onlineBtn" class="onl">🌐 العب أونلاين <small>تجريبي</small></button>
-    <button id="setBtn" class="setb" aria-expanded="false">⚙ إعدادات <span>▾</span></button>
-    <div id="adv">
-      <div class="row"><label>اللون</label><div id="carSel"></div></div>
-      <div class="row"><label>مستوى المنافسين</label><div class="seg" id="diffSel"></div></div>
-      <div class="row"><label>عدد اللفّات</label><div class="seg" id="lapSel"></div></div>
-      <div class="row"><label>جودة الرسوم</label><div class="seg" id="qSel"></div></div>
-      <div class="row"><label>حد الإطارات</label><div class="seg" id="fSel"></div></div>
-      <div id="best"></div>
-      <div style="font-size:11px;opacity:.55;text-align:center">موديل السيارة الواقعية: Ferrari 458 بواسطة vicent091036 (CC BY 4.0) · Car Concept (Khronos، CC BY 4.0) · خلفيات Poly Haven (CC0) · أصوات Kenney (CC0) · three.js (MIT)</div>
+  <div class="bg" id="bgA"></div><div class="bg" id="bgB"></div><div class="bgv"></div><div class="fg"></div><div class="red"></div>
+  <div class="top">
+    <div class="pl"><div class="av"><svg viewBox="0 0 24 24"><path d="M12 3a8 8 0 00-8 8v5a3 3 0 003 3h10a3 3 0 003-3v-5a8 8 0 00-8-8zm-5.5 9.5h11v3h-11z"/></svg></div><div class="pn"><b>ArabRacer</b><small>Lv. 24</small><div class="xp"><i></i></div></div></div>
+    <div class="nav">
+      <button class="on"><svg viewBox="0 0 24 24" ><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>الرئيسية</span></button>
+      <button id="navCars"><svg viewBox="0 0 24 24" ><path d="M3 15l2-6a2 2 0 012-1.5h10A2 2 0 0119 9l2 6v4h-3v-2H6v2H3z"/><circle cx="7.5" cy="14.5" r=".6"/><circle cx="16.5" cy="14.5" r=".6"/></svg><span>السيارات</span></button>
+      <button data-st="التحديات"><svg viewBox="0 0 24 24" ><path d="M8 4h8v6a4 4 0 01-8 0z"/><path d="M8 6H4v2a4 4 0 004 4M16 6h4v2a4 4 0 01-4 4"/><path d="M12 14v4M8 21h8"/></svg><span>التحديات</span></button>
+      <button data-st="الترتيب"><svg viewBox="0 0 24 24" ><path d="M5 20V10M10 20V4M15 20v-8M20 20V8"/></svg><span>الترتيب</span></button>
+      <button data-st="المتجر"><svg viewBox="0 0 24 24" ><path d="M3 4h3l2.5 11h9.5l2-8H7"/><circle cx="10" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg><span>المتجر</span></button>
+    </div>
+    <div class="sp"></div>
+    <div class="chip"><svg viewBox="0 0 24 24" style="stroke:none"><circle cx="12" cy="12" r="10" fill="#E2A21C"/><circle cx="12" cy="12" r="7.4" fill="#FFD45C"/><path d="M12 7v10M9.5 9.5h4a1.6 1.6 0 010 3h-3a1.6 1.6 0 000 3h4" stroke="#B87812" stroke-width="1.6" fill="none"/></svg><span id="coinV">12,750</span><button class="pls" data-st="المتجر" aria-label="زيادة">+</button></div>
+    <div class="chip"><svg viewBox="0 0 24 24" style="stroke:none"><path d="M12 2l8 7-8 13L4 9z" fill="#2FA8FF"/><path d="M4 9h16L12 22zM12 2l-3 7h6z" fill="#7FD0FF"/><path d="M12 22L9 9h6z" fill="#1676C9"/></svg><span id="gemV">340</span><button class="pls" data-st="المتجر" aria-label="زيادة">+</button></div>
+    <button class="gear" id="setBtn" aria-expanded="false" aria-label="الإعدادات"><svg viewBox="0 0 24 24" ><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5l1.6 2.6 3-.6.9 2.9 2.9.9-.6 3 2.6 1.6-2.6 1.6.6 3-2.9.9-.9 2.9-3-.6L12 21.5l-1.6-2.6-3 .6-.9-2.9-2.9-.9.6-3L1.6 12l2.6-1.6-.6-3 2.9-.9.9-2.9 3 .6z"/></svg></button>
+  </div>
+  <div class="stage">
+    <img id="logoArt" src="racing/ui/logo-arabrush.png" alt="ARAB RUSH">
+    <div id="roadBand"></div>
+    <div class="floorWash"></div>
+    <img id="floorArt" src="racing/ui/floor-left.png" alt="">
+    <div id="heroWrap"><i class="amb"></i><img id="heroRefl" alt=""><img id="heroCar" alt=""><i class="cs"></i><i class="lt"></i><i class="lt2"></i></div>
+    <div class="lcol">
+      <button class="go" id="go"><svg viewBox="0 0 24 24" ><path d="M5 21V3"/><path d="M5 4h14v9H5"/><path d="M5 4h4v3H5zM9 7h4v3H9zM13 4h4v3h-4zM5 10h4v3H5zM13 10h4v3h-4z" fill="currentColor" stroke="none"/></svg><span>ابدأ السباق</span></button>
+      <button data-st="طور القصة"><svg viewBox="0 0 24 24" ><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>طور القصة</span></button>
+      <button id="onlineBtn" class="onl"><svg viewBox="0 0 24 24" ><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14c3 0 5 2 5 5"/></svg><span>السباق أونلاين</span></button>
+      <button data-st="التحديات اليومية"><svg viewBox="0 0 24 24" ><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M12 12.5l1 2.2 2.4.3-1.8 1.6.5 2.4-2.1-1.2-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="currentColor" stroke="none"/></svg><span>التحديات اليومية</span></button>
+      <button data-st="المتجر"><svg viewBox="0 0 24 24" ><path d="M3 4h3l2.5 11h9.5l2-8H7"/><circle cx="10" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg><span>المتجر</span></button>
+      <button id="garageBtn" class="gar"><svg viewBox="0 0 24 24" ><path d="M3 20V9l9-5 9 5v11"/><rect x="7" y="12" width="10" height="8" rx="1"/><path d="M7 15h10M7 17.5h10"/></svg><span>الجراج</span></button>
+    </div>
+    <div class="cpan">
+      <div class="ctit"><svg viewBox="0 0 24 24" ><path d="M16 3C9 5 6 11 8 21"/><path d="M12 6c-3 0-5 1-6 3 3 .3 5-.3 6-3zM10 11c-3 0-5 1-6 3 3 .3 5-.3 6-3zM9 16c-2.5 0-4 .8-5 2.5 2.5.2 4-.4 5-2.5z" fill="currentColor"/></svg><span>اختر دولتك</span><svg viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="M16 3C9 5 6 11 8 21"/><path d="M12 6c-3 0-5 1-6 3 3 .3 5-.3 6-3zM10 11c-3 0-5 1-6 3 3 .3 5-.3 6-3zM9 16c-2.5 0-4 .8-5 2.5 2.5.2 4-.4 5-2.5z" fill="currentColor"/></svg></div>
+      <div class="seg" id="eSel"></div>
+      <div class="dots"><i></i><i></i><i></i><i></i></div>
     </div>
   </div>
+  <div id="adv">
+    <button class="xcl" id="advX">إغلاق</button>
+    <div class="row"><label>اللون</label><div id="carSel"></div></div>
+    <div class="row"><label>مستوى المنافسين</label><div class="seg" id="diffSel"></div></div>
+    <div class="row"><label>عدد اللفّات</label><div class="seg" id="lapSel"></div></div>
+    <div class="row"><label>جودة الرسوم</label><div class="seg" id="qSel"></div></div>
+    <div class="row"><label>حد الإطارات</label><div class="seg" id="fSel"></div></div>
+    <div id="best"></div>
+  </div>
 </div>
+<div id="gar">
+  <img class="gart" src="racing/screens/garage.jpg" alt="">
+  <button class="gback" id="garBack" aria-label="رجوع">‹</button>
+  <div class="gcoin"><b id="garCoins">12,750</b></div>
+  <img id="garCar" alt="">
+  <div class="gslots" id="garSlots"></div>
+  <div class="gbar"><div class="gtx"><b id="garName">الإطارات</b><small id="garLvl">المستوى 0 / 4</small></div><div class="gpr"><span id="garPrice">400</span><button id="garBuy">تطوير</button></div></div>
+</div>
+<div id="scr"><div class="sbg"></div><div class="sin"><div class="shd"><h2 id="scrT"></h2><button class="sx" id="scrX" aria-label="رجوع">✕</button></div><div class="sbd" id="scrB">الشاشة دي لسه تحت التجهيز</div><div class="sft"></div></div></div>
 <div id="lobby" class="ov"><div class="lbox">
   <button class="lx" id="lobX" aria-label="رجوع">✕</button>
   <h2 id="lobTitle">العب أونلاين</h2>
