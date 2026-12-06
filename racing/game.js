@@ -229,6 +229,31 @@ function ribbon(a, b, yo, rep, mat, rcv) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
   const m = new THREE.Mesh(g, mat); m.receiveShadow = !!rcv; m.frustumCulled = false; return m;
 }
+const PROPS = {
+  egypt:     { hue: [0.19, 0.26], sat: [0.42, 0.62], lit: [0.62, 0.92], tents: 0xded3b8 },
+  saudi:     { hue: [0.22, 0.30], sat: [0.34, 0.54], lit: [0.52, 0.80], tents: 0xcbb894 },
+  uae:       { hue: [0.24, 0.31], sat: [0.40, 0.60], lit: [0.58, 0.88], tents: 0xd8c8a6 },
+  qatar:     { hue: [0.20, 0.28], sat: [0.30, 0.50], lit: [0.55, 0.82], tents: 0xc9b898 },
+  kuwait:    { hue: [0.21, 0.29], sat: [0.32, 0.52], lit: [0.60, 0.88], tents: 0xe0d0b0 },
+  palestine: { hue: [0.25, 0.33], sat: [0.46, 0.66], lit: [0.50, 0.78], tents: 0xb9ae8c },
+  morocco:   { hue: [0.22, 0.30], sat: [0.44, 0.64], lit: [0.52, 0.80], tents: 0xc9a878 },
+  jordan:    { hue: [0.20, 0.27], sat: [0.36, 0.56], lit: [0.54, 0.82], tents: 0xbfae90 },
+  lebanon:   { hue: [0.26, 0.34], sat: [0.48, 0.68], lit: [0.56, 0.86], tents: 0xd6c4a4 },
+};
+const ASPH_TONE = { egypt: 0x8d8478, saudi: 0x746a5e, uae: 0x6a6f75, qatar: 0x59564f, kuwait: 0xa89f92, palestine: 0x6e6a5e, morocco: 0x7c6152, jordan: 0x504d49, lebanon: 0x9a938a };
+const ASPH_TEX = {};
+function asphFor(id) {
+  if (ASPH_TEX[id]) return ASPH_TEX[id];
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
+  const base = new THREE.Color(ASPH_TONE[id] || 0x6b665f);
+  x.fillStyle = '#' + base.getHexString(); x.fillRect(0, 0, 256, 256);
+  let seed = 7; for (const ch of String(id)) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  for (let i = 0; i < 9000; i++) { const px = rnd() * 256, py = rnd() * 256, sz = 0.5 + rnd() * 1.7, l = (rnd() - 0.4) * 0.36; const c = base.clone().offsetHSL(0, 0, l); x.fillStyle = '#' + c.getHexString(); x.fillRect(px, py, sz, sz); }
+  x.globalAlpha = 0.13; x.fillStyle = '#000'; for (const cx of [64, 192]) x.fillRect(cx - 30, 0, 60, 256); x.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return (ASPH_TEX[id] = t);
+}
 const FLAG_TEX = {};
 function flagTex(cc) { if (FLAG_TEX[cc]) return FLAG_TEX[cc]; const t = new THREE.TextureLoader().load('./racing/flags/' + cc + '.png'); t.colorSpace = THREE.SRGBColorSpace; return (FLAG_TEX[cc] = t); }
 function buildTrack() {
@@ -236,7 +261,7 @@ function buildTrack() {
   const rep = Math.round(LEN / 64);
   roadTex.repeat.set(1, 1);
   if (ENVR) {
-    const am = new THREE.MeshStandardMaterial({ map: ENVR.asph, normalMap: ENVR.asphN, roughnessMap: ENVR.asphR, roughness: 1, metalness: 0, color: ENV.roadCol || 0xffffff, envMapIntensity: 0.5 }); am.normalScale.set(1.1, 1.1); if (ENV.wet) { am.roughness = 0.42; am.envMapIntensity = 1.5; }
+    const am = new THREE.MeshStandardMaterial({ map: asphFor(S.env), normalMap: ENVR.asphN, roughnessMap: ENVR.asphR, roughness: 1, metalness: 0, color: 0xffffff, envMapIntensity: 0.5 }); am.normalScale.set(1.1, 1.1); if (ENV.wet) { am.roughness = 0.42; am.envMapIntensity = 1.5; }
     trackGroup.add(ribbon(-ROAD, ROAD, 0.05, Math.round(LEN / 2), am, true));
     const dm = new THREE.MeshStandardMaterial({ map: ENVR.decal, transparent: true, depthWrite: false, roughness: 0.85, metalness: 0, envMapIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     trackGroup.add(ribbon(-ROAD, ROAD, 0.062, rep, dm, true));
@@ -296,7 +321,7 @@ function buildTrack() {
   for (let t = 0; t < NT * 3 && tc < NT; t++) {
     const i = (rnd() * NN) | 0; const side = rnd() < 0.5 ? -1 : 1; const lat = 17 + Math.pow(rnd(), 1.6) * 120; const x = px[i] + tz[i] * lat * side + (rnd() - 0.5) * 20, z = pz[i] - tx[i] * lat * side + (rnd() - 0.5) * 20;
     const [ni, d] = nearest(x, z, -1); if (d < 17) continue; const y = groundH(x, z, ni, d); const s = 0.8 + rnd() * 1.3; sc.set(s, s * (0.9 + rnd() * 0.5), s);
-    q.setFromEuler(e.set(0, rnd() * 6.28, 0)); m4.compose(new THREE.Vector3(x, y - 0.2, z), q, sc); trees.setMatrixAt(tc, m4); trees.setColorAt(tc, col.setHSL(0.24 + rnd() * 0.08, 0.5 + rnd() * 0.2, 0.7 + rnd() * 0.5)); tc++;
+    q.setFromEuler(e.set(0, rnd() * 6.28, 0)); m4.compose(new THREE.Vector3(x, y - 0.2, z), q, sc); trees.setMatrixAt(tc, m4); const PR = PROPS[S.env] || PROPS.saudi; trees.setColorAt(tc, col.setHSL(PR.hue[0] + rnd() * (PR.hue[1] - PR.hue[0]), PR.sat[0] + rnd() * (PR.sat[1] - PR.sat[0]), PR.lit[0] + rnd() * (PR.lit[1] - PR.lit[0]))); tc++;
   }
   trees.count = tc; trees.castShadow = q0.shadow > 0; trees.frustumCulled = false; trackGroup.add(trees);
   const rk = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.6, 0), new THREE.MeshLambertMaterial({ color: 0x8a8478, flatShading: true }), 140); let rc = 0;
@@ -323,7 +348,7 @@ function buildTrack() {
   }
   buildItemBoxes(); placeLandmark(); placePano(); placeBackdrop();
   // tents decoration near the start (Kenney CC0)
-  if (tentsModel) for (const [i, side] of [[NN - 40, 1], [34, -1], [Math.floor(NN * 0.5), 1]]) { const t = tentsModel.clone(true); const lat = 52; t.position.set(px[i] + tz[i] * lat * side, py[i] - 1.2, pz[i] - tx[i] * lat * side); t.scale.setScalar(4); t.rotation.y = Math.atan2(tx[i], tz[i]); t.traverse((c) => { if (c.isMesh) c.castShadow = c.receiveShadow = true; }); trackGroup.add(t); }
+  if (tentsModel) for (const [i, side] of [[NN - 40, 1], [34, -1], [Math.floor(NN * 0.5), 1]]) { const t = tentsModel.clone(true); const lat = 52; t.position.set(px[i] + tz[i] * lat * side, py[i] - 1.2, pz[i] - tx[i] * lat * side); t.scale.setScalar(4); t.rotation.y = Math.atan2(tx[i], tz[i]); const tc0 = new THREE.Color((PROPS[S.env] || PROPS.saudi).tents); t.traverse((c) => { if (c.isMesh) { c.castShadow = c.receiveShadow = true; c.material = c.material.clone(); if (c.material.color) c.material.color.multiply(tc0); } }); trackGroup.add(t); }
 }
 
 function scatterScenery(q0, e, q, m4, col) {
@@ -682,7 +707,7 @@ for (const id of CTRY_READY) { const [base, label] = COUNTRIES[id]; ENVS[id] = {
 /* per-country near field: kerbs, barriers, asphalt and ground tinted to that country, plus its flag on the barrier */
 const PLATE_TINT = {
   egypt:     { flag: 'eg', kerbCol: 0xcf2027, barrCol: 0xf2eee2, barrCol2: 0xcf2027, roadCol: 0xe4dcd2, gravCol: 0xe8d3b4, terr1: 0xb9a173, terr2: 0xcbb184, terr3: 0x9c8a63, terr4: 0xb09468, bgZoom: 1 },
-  saudi:     { flag: 'sa', kerbCol: 0x1f7a3f, barrCol: 0xf3f0e6, barrCol2: 0x1f7a3f, roadCol: 0xe0d8cf, gravCol: 0xe6cfae, terr1: 0xb59d70, terr2: 0xc8ae80, terr3: 0x998760, terr4: 0xad9166, bgZoom: 1.62 },
+  saudi:     { flag: 'sa', kerbCol: 0x1f7a3f, barrCol: 0xf3f0e6, barrCol2: 0x1f7a3f, roadCol: 0xe0d8cf, gravCol: 0xe6cfae, terr1: 0xb59d70, terr2: 0xc8ae80, terr3: 0x998760, terr4: 0xad9166, bgZoom: 1.12 },
   uae:       { flag: 'ae', kerbCol: 0x2f8f4e, barrCol: 0xf4f1e8, barrCol2: 0xc1272d, roadCol: 0xded9d4, gravCol: 0xe7d2b6, terr1: 0xb6a075, terr2: 0xcab286, terr3: 0x9a8a66, terr4: 0xae9569, bgZoom: 1 },
   qatar:     { flag: 'qa', kerbCol: 0x8a1538, barrCol: 0xf6f2ea, barrCol2: 0x8a1538, roadCol: 0xe2dbd4, gravCol: 0xe9d2b0, terr1: 0xb9a173, terr2: 0xccb184, terr3: 0x9d8b64, terr4: 0xb0946a, bgZoom: 1 },
   kuwait:    { flag: 'kw', kerbCol: 0x1f7a3f, barrCol: 0xf1ece1, barrCol2: 0x1f7a3f, roadCol: 0xe6ded4, gravCol: 0xe8d1ae, terr1: 0xb7a072, terr2: 0xcbb083, terr3: 0x9b8963, terr4: 0xae9268, bgZoom: 1 },
@@ -843,6 +868,14 @@ function photoCar(c, id) {
   fit(null);
   photoTex('racing/env/cars/' + id + '.webp', (t) => { mat.map = t; mat.needsUpdate = true; fit(t.image); });
 }
+function photoRival(c, id) {
+  if (!c || !id) return;
+  const mat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false });
+  const sp = new THREE.Sprite(mat); sp.renderOrder = 4; sp.visible = false; c.tilt.add(sp); c.photo = sp;
+  const fit = (img) => { const ar = (img && img.width) ? img.height / img.width : 0.58; const W = 3.0, H = W * ar; sp.scale.set(W, H, 1); sp.position.set(0, H * 0.5 - 0.12, 0); };
+  fit(null);
+  photoTex('racing/env/cars/' + id + '.webp', (t) => { mat.map = t; mat.needsUpdate = true; fit(t.image); });
+}
 class Car {
   constructor(model, human, name) {
     this.human = human; this.name = name; this.root = new THREE.Group(); this.tilt = new THREE.Group(); this.root.add(this.tilt);
@@ -999,7 +1032,8 @@ function setupRace() {
   const startIdx = (k) => (NN + Math.round(k / SP)) % NN;
   const slots = grid.slice(); const ps = slots.splice(4, 1)[0]; player.reset(startIdx(ps[1]), ps[0]);
   const diffBase = [0.84, 0.92, 1.0][S.diff];
-  for (let k = 0; k < 5; k++) { const c = new Car(models[others[k % 5]], false, AINAMES[k]); const s = slots[k]; c.reset(startIdx(s[1]), s[0]); c.laneGoal = s[0]; c.laneT = s[0]; c.skill = 0.93 + rnd() * 0.09 - k * 0.006; cars.push(c); }
+  const RIVAL_CARS = ['egypt', 'uae', 'qatar', 'kuwait', 'morocco', 'jordan', 'lebanon', 'palestine'];
+  for (let k = 0; k < 5; k++) { const c = new Car(models[others[k % 5]], false, AINAMES[k]); const s = slots[k]; c.reset(startIdx(s[1]), s[0]); c.laneGoal = s[0]; c.laneT = s[0]; c.skill = 0.93 + rnd() * 0.09 - k * 0.006; const rid = RIVAL_CARS[(k + RIVAL_CARS.indexOf(S.env) + 1) % RIVAL_CARS.length]; if (rid !== S.env) photoRival(c, rid); cars.push(c); }
   { const rest = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'palestine', 'morocco', 'jordan', 'lebanon'].filter((k) => k !== S.env); photoCar(player, S.env); cars.slice(1).forEach((c, k) => photoCar(c, rest[k % rest.length])); }
   cars.forEach((c) => { c.vx = c.vz = 0; });
   laps = S.laps; finishOrder = []; raceT = 0; fx.shake = 0; camInit = false; player.diffBase = diffBase;
@@ -1274,6 +1308,7 @@ function frame(ts) {
   smoke.update(dt); glow.update(dt);
   for (const p of pads) p.m.material.opacity = 0.65 + 0.35 * Math.sin(tAll * 6 + p.i);
   audioUpdate(); lockUpdate(); glareUpdate();
+  for (const c of cars) { if (!c.photo || c === player) continue; const dx = camera.position.x - c.x, dz = camera.position.z - c.z; const l = Math.hypot(dx, dz) || 1; const behind = -(Math.sin(c.h) * dx + Math.cos(c.h) * dz) / l; const rear = behind > 0.42; if (c.photo.visible !== rear) { c.photo.visible = rear; c.m.visible = !rear; } }
   drawBackdrop(realDt);
   if (bgState.ready) { renderer.autoClear = true; renderer.render(bgScene, bgCam); renderer.autoClear = false; renderer.render(scene, camera); renderer.autoClear = true; } else renderer.render(scene, camera);
   // perf governor
