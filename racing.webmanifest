@@ -1,6 +1,6 @@
 {
-  "name": "نيترو كارت",
-  "short_name": "نيترو كارت",
+  "name": "ARAB RUSH",
+  "short_name": "ARAB RUSH",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./racing.html",
@@ -34,5 +34,5 @@
       "purpose": "maskable"
     }
   ],
-  "description": "نيترو كارت - سباق كارتينج"
+  "description": "ARAB RUSH - سباق كارتينج"
 }
