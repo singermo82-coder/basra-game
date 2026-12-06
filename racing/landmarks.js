@@ -47,15 +47,31 @@ function uae() { // Burj Khalifa
   for (const [x, z, h] of [[-70, 25, 40], [60, 30, 28], [-45, 70, 22], [85, -10, 34]]) add(g, box(22, h, 20), M(0xd8c8a8, 0.15), x, h / 2, z);
   return g;
 }
-function saudi() { // Kingdom Centre
-  const g = new THREE.Group(); const body = M(0x9fb4c4, 0.3), dk = M(0x5a6e80, 0.25), glow = M(0xffb870, 0.9);
-  add(g, box(42, 225, 26), body, 0, 112, 0);
-  for (const sx of [-1, 1]) add(g, box(9, 95, 26), body, sx * 16.5, 272, 0);
-  const arc = new THREE.TorusGeometry(12, 3, 8, 24, Math.PI); arc.rotateZ(Math.PI); add(g, arc, body, 0, 262, 0).scale.set(1, 2.4, 2.6);
-  add(g, box(42, 4, 28), dk, 0, 319, 0); add(g, box(26, 3, 3), glow, 0, 312, 14);
-  for (let y = 25; y < 220; y += 22) add(g, box(43, 2, 27), dk, 0, y, 0);
-  add(g, box(70, 24, 50), M(0xd8c8a8, 0.15), -60, 12, 6);
+function saudi() {
+  const g = new THREE.Group();
+  const cut = (file, w, h, x, z, ry=-0.9) => { const t=TL.load('./racing/lm/saudi-'+file+'.webp'); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; const p=add(g,new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:0.25,side:THREE.DoubleSide}),x,h/2-2,z,ry); return p; };
+  cut('kingdom',88,232,165,-15);
+  cut('clock',103,151,-20,-55);
+  cut('arch',60,70,125,85,-0.65);
+  const rock=stone('./racing/lm/saudi-rock.jpg',2,2,0xd7ab78);
+  const facade=stone('./racing/lm/saudi-facade.jpg',1,1,0xffffff);
+  for (const [x,z,s] of [[-75,65,1],[-145,5,0.8]]) {
+    const r=add(g,new THREE.DodecahedronGeometry(38,0),rock,x,22*s,z);r.scale.set(s,1.15*s,.65*s);
+    add(g,new THREE.PlaneGeometry(30*s,49*s),facade,x,25*s,z+24*s,-0.1);
+  }
   return g;
+}
+export function saudiRoadside(samples) {
+  const g=new THREE.Group(), pole=M(0xbcb9ab), bark=M(0x795130), leaf=M(0x537033);
+  const trunkGeo=cyl(.22,.48,10,6), frondGeo=new THREE.ConeGeometry(1.1,6,4);frondGeo.translate(0,3,0);
+  const trunks=new THREE.InstancedMesh(trunkGeo,bark,samples.length), crowns=new THREE.InstancedMesh(frondGeo,leaf,samples.length*7);
+  const mat=new THREE.Matrix4(),pos=new THREE.Vector3(),sc=new THREE.Vector3(1,1,1),q=new THREE.Quaternion(),e=new THREE.Euler();
+  const ft=TL.load('./racing/lm/saudi-flag.webp');ft.colorSpace=THREE.SRGBColorSpace;
+  const fm=new THREE.MeshBasicMaterial({map:ft,transparent:true,alphaTest:.3,side:THREE.DoubleSide});
+  samples.forEach((p,i)=>{pos.set(p.x,p.y,p.z);q.identity();mat.compose(pos,q,sc);trunks.setMatrixAt(i,mat);
+    for(let j=0;j<7;j++){pos.set(p.x,p.y+10,p.z);q.setFromEuler(e.set(1.05,j*Math.PI*2/7,0,'YXZ'));mat.compose(pos,q,sc);crowns.setMatrixAt(i*7+j,mat);}
+    if(i%2===0){add(g,cyl(.075,.1,13,5),pole,p.fx,p.y,p.fz);add(g,new THREE.PlaneGeometry(5.2,4.5),fm,p.fx+Math.cos(p.a)*2.4,p.y+10.4,p.fz-Math.sin(p.a)*2.4,p.a);}
+  });g.add(trunks,crowns);return g;
 }
 function kuwait() { // Kuwait Towers
   const g = new THREE.Group(); const blue = M(0x2f78c4, 0.4), stripe = M(0xf0f4f8, 0.5), shaft = M(0xe6ecf2, 0.4);

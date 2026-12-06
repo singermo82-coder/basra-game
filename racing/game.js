@@ -610,10 +610,16 @@ for (const id of CTRY_READY) { const [base, label] = COUNTRIES[id]; ENVS[id] = {
 let LMP = null, LMSEQ = 0;
 function placeLandmark() { // lazy: fetched after the track is up, never blocks Start
   const name = ENV.landmark; const seq = ++LMSEQ; if (!name) return;
-  (LMP ||= import('./landmarks.js?v=tab13')).then((L) => {
+  (LMP ||= import('./landmarks.js?v=tab14')).then((L) => {
     if (seq !== LMSEQ || ENV.landmark !== name) return; const g = L.build(name); if (!g) return;
     const i = (NN + 30) % NN, lat = 175; const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat; const [j, d] = nearest(x, z, -1);
     g.position.set(x, groundH(x, z, j, d) - 1.5, z); g.rotation.y = Math.atan2(-tz[i], tx[i]); trackGroup.add(g); window.__lm = g;
+    if (name === 'saudi') {
+      const samples=[];
+      for(let n=0;n<24;n++){const k=(NN+5+n*13)%NN,side=n%2?1:-1,lat=22*side,fl=16*side; const ax=px[k]+tz[k]*lat,az=pz[k]-tx[k]*lat;const [ni,nd]=nearest(ax,az,-1);samples.push({x:ax,z:az,y:groundH(ax,az,ni,nd),fx:px[k]+tz[k]*fl,fz:pz[k]-tx[k]*fl,a:Math.atan2(tx[k],tz[k])-.65});}
+      trackGroup.add(L.saudiRoadside(samples));
+    }
+
   }).catch((e) => console.warn('landmark', e));
 }
 let ENV = ENVS[S.env] || ENVS.forest, ENVR = null; const ENVCACHE = {};
