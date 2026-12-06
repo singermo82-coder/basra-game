@@ -817,7 +817,7 @@ class Car {
   }
   reset(idx, lat) {
     const f = trackFrame(idx); this.x = f.x + f.rx * lat; this.z = f.z + f.rz * lat; this.h = Math.atan2(f.tx, f.tz); this.vx = 0; this.vz = 0; this.idx = idx; this.hint = idx; this.lat = lat;
-    this.lap = idx > NN * 0.75 ? -1 : 0; this.prevIdx = idx; this.nitro = 35; this.boost = false; this.steer = 0; this.rawSteer = 0; this.brake = false; this.finished = false; this.fin = 0; this.speed = 0; this.slip = 0; this.y = f.y; this.roll = 0; this.pitch = 0; this.wrot = 0; this.dist = 0; this.bump = 0; this.prog = 0; this.target = 58; this.laneT = lat; this.laneGoal = lat; this.skidT = 0;
+    this.lap = idx > NN * 0.75 ? -1 : 0; this.clean = true; this.prevIdx = idx; this.nitro = 35; this.boost = false; this.steer = 0; this.rawSteer = 0; this.brake = false; this.finished = false; this.fin = 0; this.speed = 0; this.slip = 0; this.y = f.y; this.roll = 0; this.pitch = 0; this.wrot = 0; this.dist = 0; this.bump = 0; this.prog = 0; this.target = 58; this.laneT = lat; this.laneGoal = lat; this.skidT = 0;
   }
   get fwd() { return Math.sin(this.h) * this.vx + Math.cos(this.h) * this.vz; }
 }
@@ -1135,9 +1135,22 @@ let pendingStart = !!window.__earlyGo; window.__gameLoaded = true;
 $('#go').addEventListener('click', () => { if (busyN > 0 || !(window.__race && window.__race.ready)) { pendingStart = true; const go = $('#go'); go.dataset.t = go.dataset.t || (go.querySelector('span')||go).textContent; (go.querySelector('span')||go).textContent = 'جاري التجهيز… هيبدأ لوحده'; $('#busyMsg').textContent = 'بنجهّز السباق… هيبدأ أول ما يخلص'; $('#busy').classList.add('on'); return; } startGame(); }); $('#again').addEventListener('click', startGame); $('#toMenu').addEventListener('click', toMenu);
 function showResults() {
   state = 'finished'; const rk = cars.slice().sort((a, b) => (b.finished - a.finished) || (a.finished ? a.fin - b.fin : b.prog - a.prog));
-  const me = rk.indexOf(player) + 1; $('#resTitle').textContent = me === 1 ? '🏆 فزت بالسباق!' : me <= 3 ? `🥈 المركز ${me}` : `المركز ${me}`;
+  const me = rk.indexOf(player) + 1; $('#resTitle').textContent = me === 1 ? 'فزت بالسباق!' : me <= 3 ? `المركز ${me}` : `المركز ${me}`;
   $('#resList').innerHTML = rk.map((c, k) => `<li class="${c.human ? 'me' : ''}"><b>${k + 1}</b><span>${c.human ? 'أنت' : c.name}</span><em>${c.finished ? fmt(c.fin) : '—'}</em></li>`).join('');
   if (player.finished && (!S.best || player.fin < S.best) && S.laps === 3) { S.best = player.fin; saveS(); $('#resNote').textContent = '⭐ رقم قياسي جديد لسباق ٣ لفّات'; } else $('#resNote').textContent = player.best ? `أسرع لفة: ${fmt(player.best)}` : '';
+  const newBest = !!(player.finished && (!S.best || player.fin < S.best) && S.laps === 3);
+  const rows = []; let total = 0;
+  const base = me === 1 ? 500 : me === 2 ? 300 : me === 3 ? 200 : 100;
+  rows.push([me === 1 ? 'فوز بالسباق' : me <= 3 ? 'المركز ' + me : 'إكمال السباق', base]); total += base;
+  if (player.clean) { rows.push(['سباق نظيف بدون تصادم', 50]); total += 50; }
+  if (newBest) { rows.push(['أفضل زمن جديد', 100]); total += 100; }
+  const bank = stCoins() + total; stCoinsSet(bank);
+  let pay = document.getElementById('resPay');
+  if (!pay) { pay = document.createElement('div'); pay.id = 'resPay'; const note = document.getElementById('resNote'); if (note && note.parentNode) note.parentNode.insertBefore(pay, note.nextSibling); else document.getElementById('results').appendChild(pay); }
+  pay.style.cssText = 'direction:rtl;margin:10px auto 0;max-width:340px;font:600 15px/1.9 Cairo,sans-serif;color:#f2e6d2;text-align:right';
+  pay.innerHTML = rows.map((r) => '<div style="display:flex;justify-content:space-between;gap:14px"><span>' + r[0] + '</span><b style="color:#ffd27a">+' + r[1] + '</b></div>').join('')
+    + '<div style="display:flex;justify-content:space-between;gap:14px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,180,90,.35)"><span>إجمالي المكافأة</span><b style="color:#ffd27a">+' + total + '</b></div>'
+    + '<div style="margin-top:2px;font-size:13px;opacity:.75">رصيدك الآن: ' + bank.toLocaleString('en-US') + ' عملة</div>';
   $('#results').classList.add('on'); if (me === 1 && window.AQFX) { }
 }
 
@@ -1263,7 +1276,7 @@ async function boot() {
   resize(); addEventListener('resize', resize); applyQuality(); mmInit();
   vmodels.kart = buildKarts(CAR_HEX); useVeh(); buildMenu();
   $('#loading').classList.add('off'); // menu UI is usable immediately; assets stream in behind it
-  window.__renderer = renderer; window.__race = { camStep: (dt) => { updateCamera(dt); camera.updateMatrixWorld(); const v = new THREE.Vector3(player.x, player.y + 0.5, player.z).project(camera); return [v.x, v.y, camera.position.distanceTo(new THREE.Vector3(player.x, player.y, player.z))]; }, setCamMode: (m) => { camMode = m; }, get state() { return state; }, get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, ready: false };
+  window.__renderer = renderer; window.__race = { results: () => { if (player) { player.finished = player.fin = raceT || 61.5; } showResults(); }, camStep: (dt) => { updateCamera(dt); camera.updateMatrixWorld(); const v = new THREE.Vector3(player.x, player.y + 0.5, player.z).project(camera); return [v.x, v.y, camera.position.distanceTo(new THREE.Vector3(player.x, player.y, player.z))]; }, setCamMode: (m) => { camMode = m; }, get state() { return state; }, get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, ready: false };
   if (S.veh !== 'kart') ensureVeh(S.veh); /* car downloads in parallel with the environment */
   busy(1, 'جاري تحميل البيئة…');
   let ok = false; for (let a = 0; a < 2 && !ok; a++) { try { applyEnv(await prepEnv(S.env)); ok = true; } catch (e) { console.error('env', e); window.__err = String(e); } }
@@ -1377,7 +1390,7 @@ function stunCar(c, by, src) {
   if (by && (by.human || c.human)) { if (c.shield > 0) hitBanner(c.human ? `🛡️ درعك صدّ ضربة ${nm(by)}` : `🛡️ ${nm(c)} صدّ ضربتك`, 'sh'); else if (by.human) hitBanner(`🎯 أصبت ${nm(c)}`, 'ok'); else hitBanner(`💥 ${nm(by)} ضربك`, 'bad'); }
   if (c.shield > 0) { c.shield = 0; if (c.human) cm('shield'); return; }
   c.stun = 1.6; c.spin = 1.3; c.fly = { y: 0, vy: 17, t: 0 }; for (let j = 0; j < 70; j++) glow.emit(c.x, c.y + 0.8, c.z, (Math.random() - 0.5) * 26, Math.random() * 16, (Math.random() - 0.5) * 26, 0.7 + Math.random() * 0.7, 2.4, 0.3, 1, 0.5 + Math.random() * 0.3, 0.1, 1, 0.94); for (let j = 0; j < 30; j++) glow.emit(c.x, c.y + 1, c.z, (Math.random() - 0.5) * 10, 3 + Math.random() * 8, (Math.random() - 0.5) * 10, 1.2, 3, 5, 0.35, 0.33, 0.3, 0.7, 0.97); if (by && by.human || c.human) fx.flash = Math.max(fx.flash, 0.7);
-  if (Math.hypot(c.x - player.x, c.z - player.z) < 60) sfx('boom'); if (c.human) { fx.shake = Math.max(fx.shake, 1); cm('hurt', 1); } else if (by && by.human) cm('hit', 1);
+  if (Math.hypot(c.x - player.x, c.z - player.z) < 60) sfx('boom'); if (c.human) { c.clean = false; fx.shake = Math.max(fx.shake, 1); cm('hurt', 1); } else if (by && by.human) cm('hit', 1);
 }
 let _mid = 0; const netEv = (m) => { const o = window.__online && window.__online(); if (ONLINE && o) o.sendEvent(m); };
 function useItem(c, ev) {
