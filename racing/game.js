@@ -1155,6 +1155,52 @@ function startGame() { if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOA
 let lastCd = 4;
 let pendingStart = !!window.__earlyGo; window.__gameLoaded = true;
 $('#go').addEventListener('click', () => { if (busyN > 0 || !(window.__race && window.__race.ready)) { pendingStart = true; const go = $('#go'); go.dataset.t = go.dataset.t || (go.querySelector('span')||go).textContent; (go.querySelector('span')||go).textContent = 'جاري التجهيز… هيبدأ لوحده'; $('#busyMsg').textContent = 'بنجهّز السباق… هيبدأ أول ما يخلص'; $('#busy').classList.add('on'); return; } startGame(); }); $('#again').addEventListener('click', startGame); $('#toMenu').addEventListener('click', toMenu);
+
+/* ---------- results on his art ---------- */
+let resEl = null;
+function resFit() { const st = resEl; if (!st) return; const sc = Math.min(innerWidth / 1280, innerHeight / 801); st.style.transform = 'translate(-50%,-50%) scale(' + sc + ')'; }
+function buildResultsStage() {
+  if (resEl) return resEl;
+  const css = document.createElement('style');
+  css.textContent = '#resStage{position:absolute;left:50%;top:50%;width:1280px;height:801px;transform-origin:50% 50%}'
+    + '#resStage>img{position:absolute;inset:0;width:1280px;height:801px;display:block}'
+    + '#resStage .rt{position:absolute;display:flex;align-items:center;justify-content:center;font:800 26px/1 Cairo,sans-serif;color:#ffe6b0;text-shadow:0 0 14px rgba(255,140,40,.8)}'
+    + '#resStage .rb{position:absolute;display:flex;align-items:center;justify-content:flex-start;padding:0 40px 0 130px;font:700 19px/1 Cairo,sans-serif;color:#f3e7d2;text-shadow:0 1px 3px rgba(0,0,0,.8)}'
+    + '#resStage .rb b{color:#ffd27a;font-weight:800}'
+    + '#resStage .rpay{position:absolute;display:flex;align-items:center;justify-content:flex-start;padding:0 40px 0 0;font:800 24px/1 Cairo,sans-serif;color:#ffe08a;text-shadow:0 0 12px rgba(255,150,40,.85)}'
+    + '#resStage .rbtn{position:absolute;border:0;border-radius:16px;font:800 20px/1 Cairo,sans-serif;color:#fff;cursor:pointer}'
+    + '#resStage .rbtn.red{background:linear-gradient(180deg,#ff3d3d,#9c0b0b);box-shadow:0 0 22px rgba(255,50,50,.75)}'
+    + '#resStage .rbtn.dark{background:linear-gradient(180deg,#2a2b30,#141518);box-shadow:inset 0 0 0 2px rgba(255,70,70,.45)}';
+  document.head.appendChild(css);
+  resEl = document.createElement('div'); resEl.id = 'resStage';
+  const art = document.createElement('img'); art.src = 'racing/screens/results.jpg'; art.alt = ''; resEl.appendChild(art);
+  const mk = (tag, c, txt) => { const e = document.createElement(tag); e.style.cssText = 'position:absolute;' + c; if (txt) e.textContent = txt; resEl.appendChild(e); return e; };
+  mk('div', 'left:435px;top:20px;width:410px;height:60px').className = 'rt'; resEl.querySelector('.rt').id = 'rTitle';
+  const bars = [[300, 383, 675, 37], [300, 437, 675, 37], [300, 491, 675, 37]];
+  bars.forEach((b, i) => { const e = mk('div', 'left:' + b[0] + 'px;top:' + b[1] + 'px;width:' + b[2] + 'px;height:' + b[3] + 'px'); e.className = 'rb'; e.id = 'rBar' + i; e.innerHTML = '<span></span><b></b>'; });
+  const pay = mk('div', 'left:285px;top:560px;width:340px;height:60px'); pay.className = 'rpay'; pay.id = 'rPay';
+  const bal = mk('div', 'left:650px;top:560px;width:350px;height:60px'); bal.className = 'rpay'; bal.id = 'rBal';
+  const bMenu = mk('button', 'left:255px;top:660px;width:150px;height:75px', 'القائمة'); bMenu.className = 'rbtn dark'; bMenu.onclick = () => { sfx('click'); toMenu(); };
+  const bAgain = mk('button', 'left:465px;top:660px;width:355px;height:75px', 'سباق جديد'); bAgain.className = 'rbtn red'; bAgain.onclick = () => { sfx('click'); startGame(); };
+  const bStore = mk('button', 'left:850px;top:660px;width:150px;height:75px', 'المتجر'); bStore.className = 'rbtn dark'; bStore.onclick = () => { sfx('click'); openStore(); };
+  document.getElementById('results').appendChild(resEl);
+  const old = document.getElementById('resTitle'); const card = old && old.parentNode; if (card && card.id !== 'results') card.style.display = 'none';
+  addEventListener('resize', resFit);
+  return resEl;
+}
+function drawResults(rk, me, rows, total, bank, bestLap, raceTime) {
+  buildResultsStage();
+  const t = document.getElementById('rTitle'); if (t) t.textContent = me === 1 ? 'فزت بالسباق!' : 'المركز ' + me + ' من ' + rk.length;
+  const set = (i, k, v) => { const e = document.getElementById('rBar' + i); if (!e) return; e.textContent = k + ':  ' + v; };
+  set(0, 'مركزك', me + ' / ' + rk.length);
+  set(1, 'أفضل لفة', bestLap ? fmt(bestLap) : '—');
+  set(2, 'زمن السباق', raceTime ? fmt(raceTime) : '—');
+  const p = document.getElementById('rPay'); if (p) p.textContent = '+' + total.toLocaleString('en-US');
+  const bl = document.getElementById('rBal'); if (bl) bl.textContent = bank.toLocaleString('en-US');
+  const d = document.getElementById('resPay'); if (d) d.style.display = 'none';
+  resFit();
+}
+
 function showResults() {
   state = 'finished'; const rk = cars.slice().sort((a, b) => (b.finished - a.finished) || (a.finished ? a.fin - b.fin : b.prog - a.prog));
   const me = rk.indexOf(player) + 1; $('#resTitle').textContent = me === 1 ? 'فزت بالسباق!' : me <= 3 ? `المركز ${me}` : `المركز ${me}`;
@@ -1173,6 +1219,7 @@ function showResults() {
   pay.innerHTML = rows.map((r) => '<div style="display:flex;justify-content:space-between;gap:14px"><span>' + r[0] + '</span><b style="color:#ffd27a">+' + r[1] + '</b></div>').join('')
     + '<div style="display:flex;justify-content:space-between;gap:14px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,180,90,.35)"><span>إجمالي المكافأة</span><b style="color:#ffd27a">+' + total + '</b></div>'
     + '<div style="margin-top:2px;font-size:13px;opacity:.75">رصيدك الآن: ' + bank.toLocaleString('en-US') + ' عملة</div>';
+  drawResults(rk, me, rows, total, bank, player.best, raceT);
   $('#results').classList.add('on'); if (me === 1 && window.AQFX) { }
 }
 
