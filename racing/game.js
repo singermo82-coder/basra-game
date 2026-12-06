@@ -684,7 +684,7 @@ ENVS.saudi = { ...ENVS.saudi, bg: null, pano: 'saudi-pano.webp', panoRep: 2.0, p
 
 let LMP = null, LMSEQ = 0;
 function placeLandmark() { // lazy: fetched after the track is up, never blocks Start
-  const name = ENV.landmark; const seq = ++LMSEQ; if (!name) return;
+  const name = ENV.landmark; const seq = ++LMSEQ; if (!name || ENV.bgPhoto) return;   // his plate already carries the landmark; the block model only hurt
   (LMP ||= import('./landmarks.js?v=tab20')).then((L) => {
     if (seq !== LMSEQ || ENV.landmark !== name) return; const g = L.build(name); if (!g) return;
     const i = (NN + 30) % NN, lat = 175; const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat; const [j, d] = nearest(x, z, -1);
