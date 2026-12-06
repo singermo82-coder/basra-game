@@ -175,7 +175,7 @@ function buildTrack() {
   const rep = Math.round(LEN / 64);
   roadTex.repeat.set(1, 1);
   if (ENVR) {
-    const am = new THREE.MeshStandardMaterial({ map: ENVR.asph, normalMap: ENVR.asphN, roughnessMap: ENVR.asphR, roughness: 1, metalness: 0, color: 0xffffff, envMapIntensity: 0.5 }); am.normalScale.set(1.1, 1.1); if (ENV.wet) { am.roughness = 0.42; am.envMapIntensity = 1.5; }
+    const am = new THREE.MeshStandardMaterial({ map: ENVR.asph, normalMap: ENVR.asphN, roughnessMap: ENVR.asphR, roughness: 1, metalness: 0, color: ENV.roadCol || 0xffffff, envMapIntensity: 0.5 }); am.normalScale.set(1.1, 1.1); if (ENV.wet) { am.roughness = 0.42; am.envMapIntensity = 1.5; }
     trackGroup.add(ribbon(-ROAD, ROAD, 0.05, Math.round(LEN / 2), am, true));
     const dm = new THREE.MeshStandardMaterial({ map: ENVR.decal, transparent: true, depthWrite: false, roughness: 0.85, metalness: 0, envMapIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     trackGroup.add(ribbon(-ROAD, ROAD, 0.062, rep, dm, true));
@@ -183,7 +183,7 @@ function buildTrack() {
   const crep = Math.round(LEN / 4.8);
   for (const [a, b] of [[-CURB, -ROAD], [ROAD, CURB]]) trackGroup.add(ribbon(a, b, 0.07, crep, new THREE.MeshStandardMaterial({ map: curbTex, roughness: 0.8 }), true));
   const grep = Math.round(LEN / 8);
-  for (const [a, b] of [[-GRAV, -CURB], [CURB, GRAV]]) { const m = ribbon(a, b, 0.03, grep, new THREE.MeshStandardMaterial({ map: gravTex, roughness: 1 }), true); trackGroup.add(m); }
+  for (const [a, b] of [[-GRAV, -CURB], [CURB, GRAV]]) { const m = ribbon(a, b, 0.03, grep, new THREE.MeshStandardMaterial({ map: gravTex, roughness: 1, color: ENV.gravCol || 0xffffff }), true); trackGroup.add(m); }
   // barriers
   const nb = Math.floor(LEN / 4.6) * 2; const bg = new THREE.BoxGeometry(0.7, 1.15, 4.5); const bm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
   const bi = new THREE.InstancedMesh(bg, bm, nb); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
@@ -253,7 +253,7 @@ function buildTrack() {
     const i = Math.floor(fr * NN); const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 10), new THREE.MeshBasicMaterial({ map: padT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true }));
     const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat; m.position.set(x, py[i] + 0.11, z); m.quaternion.setFromEuler(e.set(-Math.PI / 2, 0, 0)); m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(tx[i], tz[i]))); trackGroup.add(m); pads.push({ x, z, i, m, cd: 0 });
   }
-  buildItemBoxes(); placeLandmark();
+  buildItemBoxes(); placeLandmark(); placePano();
   // tents decoration near the start (Kenney CC0)
   if (tentsModel) for (const [i, side] of [[NN - 40, 1], [34, -1], [Math.floor(NN * 0.5), 1]]) { const t = tentsModel.clone(true); const lat = 52; t.position.set(px[i] + tz[i] * lat * side, py[i] - 1.2, pz[i] - tx[i] * lat * side); t.scale.setScalar(4); t.rotation.y = Math.atan2(tx[i], tz[i]); t.traverse((c) => { if (c.isMesh) c.castShadow = c.receiveShadow = true; }); trackGroup.add(t); }
 }
@@ -308,7 +308,7 @@ function roadsideProps(q0, col) {
   // photo cut-out trees: crowns cut from CC0 Poly Haven 360 photo, bark-photo trunk
   {
     const forest = E === ENVS.forest, desert = E === ENVS.desert;
-    const NTr = Math.round(q0.trees * (desert ? 0.12 : 0.1 + 0.11 * E.dens) * (E.bld ? 0.6 : 1)); const plane = (w, h, ry, y) => { const g = new THREE.PlaneGeometry(w, h); g.rotateY(ry); g.translate(0, y, 0); return g; };
+    const NTr = E.pano ? 0 : Math.round(q0.trees * (desert ? 0.12 : 0.1 + 0.11 * E.dens) * (E.bld ? 0.6 : 1)); const plane = (w, h, ry, y) => { const g = new THREE.PlaneGeometry(w, h); g.rotateY(ry); g.translate(0, y, 0); return g; };
     const mkCrown = (ar, w, y) => mergeGeos([plane(w, w * ar, 0, y), plane(w, w * ar, 1.05, y), plane(w, w * ar, 2.1, y)]);
     const crownMats = [T.crown1, T.crown2].map((t) => new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.4, side: THREE.DoubleSide }));
     const trunkH = forest ? 9 : 5; const tg = new THREE.CylinderGeometry(0.3, 0.55, trunkH, 7); tg.translate(0, trunkH / 2, 0); withUV(tg, 2, 3);
@@ -607,18 +607,34 @@ const ENVS = {
 const COUNTRIES = { egypt: ['bright', '🇪🇬 مصر'], uae: ['sunset', '🇦🇪 الإمارات'], saudi: ['bright', '🇸🇦 السعودية'], kuwait: ['coast', '🇰🇼 الكويت'], qatar: ['desert', '🇶🇦 قطر'], jordan: ['mountain', '🇯🇴 الأردن'], morocco: ['highland', '🇲🇦 المغرب'] };
 const CTRY_READY = ['egypt', 'uae', 'saudi', 'kuwait', 'qatar', 'jordan', 'morocco']; // countries whose landmark is built
 for (const id of CTRY_READY) { const [base, label] = COUNTRIES[id]; ENVS[id] = { ...ENVS[base], label, landmark: id, th: base }; }
+ENVS.egypt = { ...ENVS.egypt, bg: null, pano: 'egypt-pano.webp', panoRep: 2.0, panoH: 689.2, panoFog: 0xb27d5a, panoSky: 0x6f8fae, fogN: 180, fogF: 880, exp: 1.0, sunI: 2.5, sunC: 0xffbd80, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.72, tint: 0xd6ae82, near: 0xc79e75, alt: 0xbc9066, far: 0x9c7d5c, roadCol: 0x9a8d84, gravCol: 0xbb9b73 };
+ENVS.saudi = { ...ENVS.saudi, bg: null, pano: 'saudi-pano.webp', panoRep: 3.0, panoH: 844.3, panoFog: 0xe0996c, panoSky: 0x6d85a5, fogN: 200, fogF: 950, sunI: 3.3, sunC: 0xffe6c4, hemiS: 0xbfd4f0, hemiG: 0xa8815a, hemiI: 0.78, tint: 0xcfae80, near: 0xc4a176, alt: 0xb8975f, far: 0x9c7f5c, roadCol: 0xa89a90, gravCol: 0xc2a479 };
+
 let LMP = null, LMSEQ = 0;
+let PANO = null, PANOSEQ = 0;
+function placePano() { // photo backdrop as a horizon cylinder: lazy, never blocks Start
+  const file = ENV.pano, seq = ++PANOSEQ;
+  if (PANO) { scene.remove(PANO); PANO.geometry.dispose(); if (PANO.material.map) PANO.material.map.dispose(); PANO.material.dispose(); PANO = null; }
+  if (!file) return;
+  new THREE.TextureLoader().load('./racing/env/' + file, (tex) => {
+    if (seq !== PANOSEQ || ENV.pano !== file) { tex.dispose(); return; }
+    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = Math.min(8, MAXANI); tex.repeat.set(ENV.panoRep || 3.5, 1);
+    tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true;
+    const RR = 1200, HH = ENV.panoH || 700;
+    const geo = new THREE.CylinderGeometry(RR, RR, HH, 96, 1, true); geo.translate(0, HH / 2, 0);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false });
+    PANO = new THREE.Mesh(geo, mat); PANO.renderOrder = -20; PANO.frustumCulled = false; PANO.userData.pano = 1; scene.add(PANO);
+    scene.fog.color.setHex(ENV.panoFog); scene.fog.near = ENV.fogN; scene.fog.far = ENV.fogF;
+    scene.background = new THREE.Color(ENV.panoSky);
+  }, undefined, (e) => console.warn('pano', e));
+}
 function placeLandmark() { // lazy: fetched after the track is up, never blocks Start
   const name = ENV.landmark; const seq = ++LMSEQ; if (!name) return;
-  (LMP ||= import('./landmarks.js?v=tab14')).then((L) => {
+  (LMP ||= import('./landmarks.js?v=tab24')).then((L) => {
     if (seq !== LMSEQ || ENV.landmark !== name) return; const g = L.build(name); if (!g) return;
     const i = (NN + 30) % NN, lat = 175; const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat; const [j, d] = nearest(x, z, -1);
     g.position.set(x, groundH(x, z, j, d) - 1.5, z); g.rotation.y = Math.atan2(-tz[i], tx[i]); trackGroup.add(g); window.__lm = g;
-    if (name === 'saudi') {
-      const samples=[];
-      for(let n=0;n<24;n++){const k=(NN+5+n*13)%NN,side=n%2?1:-1,lat=22*side,fl=16*side; const ax=px[k]+tz[k]*lat,az=pz[k]-tx[k]*lat;const [ni,nd]=nearest(ax,az,-1);samples.push({x:ax,z:az,y:groundH(ax,az,ni,nd),fx:px[k]+tz[k]*fl,fz:pz[k]-tx[k]*fl,a:Math.atan2(tx[k],tz[k])-.65});}
-      trackGroup.add(L.saudiRoadside(samples));
-    }
 
   }).catch((e) => console.warn('landmark', e));
 }
@@ -1026,6 +1042,7 @@ function frame(ts) {
   if (state === 'menu') { menuAng += dt * 0.35; if (menuCar) { const c = menuCar; const r = 10.5; camera.position.set(c.x + Math.sin(menuAng + c.h) * r, c.y + 2.6 + Math.sin(menuAng * 0.7) * 0.4, c.z + Math.cos(menuAng + c.h) * r); camera.lookAt(c.x, c.y - 1.6, c.z); camera.fov = 44; camera.updateProjectionMatrix(); menuCar.root.position.y = c.y; sun.position.set(c.x, 0, c.z).addScaledVector(SUNDIR, 120); sun.target.position.set(c.x, c.y, c.z); sun.target.updateMatrixWorld(); } else { const f = trackFrame(5); camera.position.set(f.x + 20, f.y + 8, f.z - 20); camera.lookAt(f.x, f.y + 1, f.z + 60); } }
   else updateCamera(dt);
   sky.position.copy(camera.position); sunSprite.position.copy(camera.position).addScaledVector(SUNDIR, 1500);
+  if (PANO) PANO.position.set(camera.position.x, camera.position.y - 70, camera.position.z);
   smoke.mat.uniforms.scale.value = glow.mat.uniforms.scale.value = renderer.domElement.height * 0.5 / Math.tan(camera.fov * Math.PI / 360) * 0.5;
   smoke.update(dt); glow.update(dt);
   for (const p of pads) p.m.material.opacity = 0.65 + 0.35 * Math.sin(tAll * 6 + p.i);
@@ -1097,7 +1114,7 @@ function updateCamera(dt0) {
   const la = camMode === 2 ? 30 : 7; camera.lookAt(c.x + Math.sin(camYaw) * la, c.y + (camMode === 2 ? 1.0 : 1.2), c.z + Math.cos(camYaw) * la);
   if (window.__lmView) { camera.position.copy(window.__lmView.p); camera.lookAt(window.__lmView.t); } // debug: landmark screenshots
   const base = camera.aspect < 0.8 ? 74 : 64; const ft = base + sp * 22 + (c.boost ? 18 : 0); fov += (ft - fov) * Math.min(1, dt * 4); camera.fov = fov; camera.updateProjectionMatrix();
-  { const far = camMode === 1; if (far !== _farMode) { _farMode = far; applyQuality(); if (sun && QSET[qLevel].shadow) sun.castShadow = !far; } if (ENV) { scene.fog.far = far ? Math.min(ENV.fogF, 520) : ENV.fogF; scene.fog.near = far ? Math.min(ENV.fogN, 90) : ENV.fogN; camera.far = far ? 700 : 2600; } }
+  { const far = camMode === 1 && !PANO; if (far !== _farMode) { _farMode = far; applyQuality(); if (sun && QSET[qLevel].shadow) sun.castShadow = !far; } if (ENV) { scene.fog.far = far ? Math.min(ENV.fogF, 520) : ENV.fogF; scene.fog.near = far ? Math.min(ENV.fogN, 90) : ENV.fogN; camera.far = far ? 700 : 2600; } }
   sun.position.set(c.x, c.y, c.z).addScaledVector(SUNDIR, 150); sun.target.position.set(c.x, c.y, c.z); sun.target.updateMatrixWorld();
   drawLines(sp, c.boost); fx.flash = Math.max(0, fx.flash - dt * 2.2); { const fo = (fx.flash * 0.35 + (c.boost ? 0.12 : 0)).toFixed(2); if (fo !== _fo) { _fo = fo; _flashEl.style.opacity = fo; } }
 }

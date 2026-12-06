@@ -21,23 +21,7 @@ const pyrMat = () => { // crisp block courses drawn in code over the photo crop 
   draw(null); const im = new Image(); im.onload = () => draw(im); im.src = './racing/lm/egypt-pyr.jpg';
   return new THREE.MeshLambertMaterial({ map: t, emissive: 0x4a3a22, emissiveMap: t, emissiveIntensity: 0.5 });
 };
-function egypt() {
-  const g = new THREE.Group(); const sand = pyrMat(), sand2 = M(0xd1a862), cap = M(0xe8cf92, 0.3), dark = M(0xb98a4c);
-  for (const [x, z, b, h] of [[-175, -20, 110, 72], [0, 0, 170, 112], [160, -10, 130, 84]]) {
-    add(g, pyr(b, h), sand, x, 0, z);
-    add(g, pyr(b * 0.14, h * 0.14), cap, x, h * 0.86, z).scale.set(1.01, 1.01, 1.01);
-  }
-  // Sphinx: cutout of the user's photo on a plane (sky removed, bottom faded into the sand)
-  const st = TL.load('./racing/lm/sphinx-cut.webp'); st.colorSpace = THREE.SRGBColorSpace; st.anisotropy = 4;
-  const S = new THREE.Mesh(new THREE.PlaneGeometry(50 * 352 / 391, 50), new THREE.MeshBasicMaterial({ map: st, transparent: true, alphaTest: 0.45, side: THREE.DoubleSide, color: 0xe6e0d8 }));
-  S.position.set(-55, 22, 100); S.userData.sph = 1; g.add(S);
-  S.rotation.y = 0.22;
-  // Cairo Tower: cutout of the user's photo (sky removed, base faded into the sand)
-  const ct = TL.load('./racing/lm/cairo-cut.webp'); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 4;
-  const C = new THREE.Mesh(new THREE.PlaneGeometry(240 * 90 / 645, 240), new THREE.MeshBasicMaterial({ map: ct, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, color: 0xe6e0d8 }));
-  C.position.set(215, 118, -45); C.rotation.y = -0.9; C.userData.cairo = 1; g.add(C);
-  return g;
-}
+function egypt() { return null; } // the photo backdrop carries the pyramids, Sphinx and towers
 function uae() { // Burj Khalifa
   const g = new THREE.Group(); const glass = M(0xaec8e6, 0.35), glass2 = M(0x8fb0d6, 0.35), steel = M(0xe8eef6, 0.5);
   add(g, cyl(9, 11, 120, 12), glass, 0, 0, 0);
@@ -47,20 +31,7 @@ function uae() { // Burj Khalifa
   for (const [x, z, h] of [[-70, 25, 40], [60, 30, 28], [-45, 70, 22], [85, -10, 34]]) add(g, box(22, h, 20), M(0xd8c8a8, 0.15), x, h / 2, z);
   return g;
 }
-function saudi() {
-  const g = new THREE.Group();
-  const cut = (file, w, h, x, z, ry=-0.9) => { const t=TL.load('./racing/lm/saudi-'+file+'.webp'); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; const p=add(g,new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:0.25,side:THREE.DoubleSide}),x,h/2-2,z,ry); return p; };
-  cut('kingdom',88,232,165,-15);
-  cut('clock',103,151,-20,-55);
-  cut('arch',60,70,125,85,-0.65);
-  const rock=stone('./racing/lm/saudi-rock.jpg',2,2,0xd7ab78);
-  const facade=stone('./racing/lm/saudi-facade.jpg',1,1,0xffffff);
-  for (const [x,z,s] of [[-75,65,1],[-145,5,0.8]]) {
-    const r=add(g,new THREE.DodecahedronGeometry(38,0),rock,x,22*s,z);r.scale.set(s,1.15*s,.65*s);
-    add(g,new THREE.PlaneGeometry(30*s,49*s),facade,x,25*s,z+24*s,-0.1);
-  }
-  return g;
-}
+function saudi() { return null; } // the photo backdrop carries the skyline; no flat cards
 export function saudiRoadside(samples) {
   const g=new THREE.Group(), pole=M(0xbcb9ab), bark=M(0x795130), leaf=M(0x537033);
   const trunkGeo=cyl(.22,.48,10,6), frondGeo=new THREE.ConeGeometry(1.1,6,4);frondGeo.translate(0,3,0);
