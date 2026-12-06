@@ -71,7 +71,7 @@ function drawBackdrop(dt) { // place the photo so its horizon row sits on the ga
   const vFov = cam.fov * Math.PI / 180;
   const photoAng = (ENV.bgFov || 50) * Math.PI / 180;    // angular width the photo represents
   const ndcPerRadY = 1 / (vFov / 2), ndcPerRadX = 1 / (Math.tan(vFov / 2) * cam.aspect);
-  const wNdc = Math.max(2.6, photoAng * ndcPerRadX) * (ENV.bgZoom || 1);   // zoom his plate up so the city reads large
+  const wNdc = Math.max(2.6, photoAng * ndcPerRadX) * (ENV.bgZoom || 1.35);   // zoom his plate up so the city reads large
   const hNdc = wNdc * cam.aspect / ar;   // photo keeps its true aspect in NDC
   // vertical: photo horizon (fraction from top) must land at horY
   const centreY = horY + hNdc * (horizonRow - 0.5);   // photo horizon row lands exactly on the game horizon
@@ -1271,7 +1271,7 @@ function updateCamera(dt0) {
   const [ni, nd] = nearest(camPos.x, camPos.z, c.hint); const gh = groundH(camPos.x, camPos.z, ni, nd); const rh = Math.abs(((camPos.x - px[ni]) * tz[ni] + (camPos.z - pz[ni]) * -tx[ni])) < GRAV ? py[ni] : gh; { const ty = Math.max(camPos.y, rh + 0.9); if (OLD || _camY === null || Math.abs(ty - _camY) > 8) _camY = ty; else _camY += (ty - _camY) * ex(12); camPos.y = _camY; }
   const sh = (REDUCED ? 0 : 1) * (fx.shake * 0.5 + (c.boost ? 0.1 : 0) + (sp > 0.7 ? 0.03 : 0) + (OLD && c.speed > 50 ? 0.015 : 0)); fx.shake *= Math.pow(0.02, dt0);
   camera.position.copy(camPos); camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh;
-  const la = camMode === 2 ? 30 : 7; camera.lookAt(c.x + Math.sin(camYaw) * la, c.y + (camMode === 2 ? 1.0 : 1.2), c.z + Math.cos(camYaw) * la);
+  const la = camMode === 2 ? 30 : 7; camera.lookAt(c.x + Math.sin(camYaw) * la, c.y + (camMode === 2 ? 1.0 : 2.2), c.z + Math.cos(camYaw) * la);
   if (window.__lmView) { camera.position.copy(window.__lmView.p); camera.lookAt(window.__lmView.t); } // debug: landmark screenshots
   const base = camera.aspect < 0.8 ? 74 : 64; const ft = base + sp * 22 + (c.boost ? 18 : 0); fov += (ft - fov) * Math.min(1, dt * 4); camera.fov = fov; camera.updateProjectionMatrix();
   { const far = camMode === 1 && !PANO; if (far !== _farMode) { _farMode = far; applyQuality(); if (sun && QSET[qLevel].shadow) sun.castShadow = !far; } if (ENV) { scene.fog.far = far ? Math.min(ENV.fogF, 520) : ENV.fogF; scene.fog.near = far ? Math.min(ENV.fogN, 90) : ENV.fogN; camera.far = far ? 700 : 2600; } }
