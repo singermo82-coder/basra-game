@@ -1585,7 +1585,7 @@ function bestSet(c, t) { const a = bestAll(); if (!a[c] || t < a[c]) a[c] = t; l
 function claimAll() { try { return JSON.parse(localStorage.getItem('ar-claim') || '[]') || []; } catch (e) { return []; } }
 let scrEl = null;
 function scrClose() { if (scrEl) { scrEl.remove(); scrEl = null; } }
-function scrStage(art, w, h, title) {
+function scrStage(art, w, h, title, noX) {
   scrClose();
   scrEl = document.createElement('div'); scrEl.id = 'scr2';
   const css = document.createElement('style');
@@ -1609,6 +1609,7 @@ function scrStage(art, w, h, title) {
   addEventListener('resize', fit); fit();
   const mk = (tag, cssTxt, txt) => { const e = document.createElement(tag); e.style.cssText = 'position:absolute;' + cssTxt; if (txt != null) e.textContent = txt; st.appendChild(e); return e; };
   if (title) mk('div', 'left:390px;top:40px;width:500px;height:58px;display:flex;align-items:center;justify-content:center;font:800 26px/1 Cairo,sans-serif;color:#ffdf9a;text-shadow:0 0 16px rgba(255,140,40,.65);pointer-events:none', title);
+  if (noX) return { st: st, mk: mk, fit: fit };
   const x = mk('button', 'left:22px;top:20px;width:56px;height:56px;border-radius:50%;background:rgba(10,10,12,.85);box-shadow:inset 0 0 0 2px rgba(255,190,90,.45)');
   x.className = 'bb'; x.setAttribute('aria-label', 'رجوع');
   x.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ffd27a" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -1673,6 +1674,41 @@ function openBoard() {
     s.mk('div', 'left:460px;top:' + top + 'px;width:372px;height:46px;justify-content:flex-end;font:700 16px/46px Cairo,sans-serif;color:' + (c === S.env ? '#fff' : '#f4e6cd'), CLBL[c] + (c === S.env ? ' · عربيتك' : '')).className = 'ln';
     s.mk('div', 'left:846px;top:' + top + 'px;width:146px;height:46px;justify-content:center;font:800 15px/46px Cairo,sans-serif;color:' + (v == null ? '#8d8377' : '#ffd27a'), v == null ? '—' : (boardTab === 'lap' ? fmt(v) : String(v) + ' فوز')).className = 'ln';
   }
+}
+
+/* ---------- cars screen: his garage stage, his cars, real selection ---------- */
+const CARLIST = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'palestine', 'morocco', 'jordan', 'lebanon'];
+let carIdx = 0;
+function openCars() {
+  const L = CARLIST;
+  carIdx = Math.max(0, L.indexOf(S.env));
+  const s = scrStage('racing/screens/garage.jpg', 1280, 720, '', true);
+  const id = L[carIdx], best = bestAll()[id];
+  const pic = s.mk('img', 'left:398px;top:288px;width:484px;height:280px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 16px 22px rgba(0,0,0,.8))');
+  pic.src = 'racing/env/cars/' + id + '.webp'; pic.alt = '';
+  s.mk('div', 'left:395px;top:580px;width:478px;height:36px;justify-content:center;font:800 27px/36px Cairo,sans-serif;color:#ffe0a6;text-shadow:0 2px 10px #000', CLBL[id]).className = 'ln';
+  s.mk('div', 'left:395px;top:618px;width:360px;height:24px;justify-content:flex-start;direction:ltr;font:600 14px/24px Cairo,sans-serif;color:#c9b89c', (carIdx + 1) + ' / 9').className = 'ln';
+  s.mk('div', 'left:513px;top:618px;width:360px;height:24px;justify-content:flex-end;font:600 14px/24px Cairo,sans-serif;color:#c9b89c', best == null ? 'لم تسابق بعد' : 'أفضل زمن ' + fmt(best)).className = 'ln';
+  s.mk('div', 'left:1096px;top:24px;width:148px;height:52px;justify-content:flex-end;direction:ltr;font:800 19px/52px Cairo,sans-serif;color:#ffd27a', stCoins().toLocaleString('en-US')).className = 'ln';
+  const arrow = (left, dir, path) => {
+    const b = s.mk('button', 'left:' + left + 'px;top:410px;width:66px;height:66px;border-radius:50%;background:rgba(10,10,12,.85);box-shadow:inset 0 0 0 2px rgba(255,190,90,.5),0 0 18px rgba(255,60,60,.35)');
+    b.className = 'bb';
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#ffd27a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="' + path + '"/></svg>';
+    b.onclick = () => { sfx('click'); carIdx = (carIdx + dir + 9) % 9; scrClose(); openCars(); };
+  };
+  arrow(362, 1, 'M9 5l7 7-7 7');
+  arrow(926, -1, 'M15 5l-7 7 7 7');
+  const pick = s.mk('button', 'left:895px;top:586px;width:290px;height:64px');
+  pick.className = 'bb ' + (id === S.env ? 'dark' : 'red');
+  pick.textContent = id === S.env ? 'عربيتك الحالية' : 'اختر هذه العربية';
+  pick.onclick = () => {
+    sfx('click'); audioInit();
+    if (id === S.env) { scrClose(); return; }
+    S.env = id; saveS(); buildMenu(); if (APPLIED !== id) setEnv(id);
+    scrClose();
+  };
+  const back = s.mk('button', 'left:36px;top:14px;width:104px;height:82px;background:transparent;border:0;cursor:pointer');
+  back.setAttribute('aria-label', 'رجوع'); back.onclick = () => { sfx('click'); scrClose(); };
 }
 /* ---------- settings: his art, real controls, saved ---------- */
 const SET_DEF = { sfx: 70, music: 55, assist: 1, quality: 'auto', units: 0 };
@@ -1742,7 +1778,7 @@ function closeSettings() { if (setEl) setEl.classList.remove('on'); }
   const ax = $('#advX'); if (ax) ax.onclick = () => { adv.classList.remove('on'); sb.setAttribute('aria-expanded', 'false'); sfx('click'); };
   const SCREEN_ART = { 'الجراج': 'racing/screens/garage.jpg', 'السيارات': 'racing/screens/garage.jpg', 'التحديات': 'racing/screens/challenges.jpg', 'التحديات اليومية': 'racing/screens/challenges.jpg', 'الترتيب': 'racing/screens/leaderboard.jpg', 'المتجر': 'racing/screens/store.jpg', 'طور القصة': 'racing/screens/challenges.jpg', 'الإعدادات': 'racing/screens/settings.jpg' };
   const stubOpen = (t) => { const s = $('#scrT'); if (s) s.textContent = t; const el = $('#scr'); if (el) { const a = SCREEN_ART[t]; el.style.backgroundImage = a ? 'url(' + a + ')' : 'none'; el.classList.add('on'); } };
-  document.querySelectorAll('#menu [data-st]').forEach((el) => { el.addEventListener('click', () => { const t = el.getAttribute('data-st'); if (!t) return; sfx('click'); audioInit(); if (t === 'المتجر') { openStore(); return; } if (t === 'التحديات' || t === 'التحديات اليومية' || t === 'طور القصة') { openChallenges(); return; } if (t === 'الترتيب') { openBoard(); return; } stubOpen(t); }); });
+  document.querySelectorAll('#menu [data-st]').forEach((el) => { el.addEventListener('click', () => { const t = el.getAttribute('data-st'); if (!t) return; sfx('click'); audioInit(); if (t === 'المتجر') { openStore(); return; } if (t === 'التحديات' || t === 'التحديات اليومية' || t === 'طور القصة') { openChallenges(); return; } if (t === 'الترتيب') { openBoard(); return; } if (t === 'السيارات') { openCars(); return; } stubOpen(t); }); });
 const UPGR = [['tyres','الإطارات',[400,900,1800,3200]],['engine','المحرك',[500,1100,2200,4000]],['nitro','النيترو',[350,800,1600,2800]],['brakes','الفرامل',[300,700,1400,2400]],['chassis','الشاسيه',[450,1000,2000,3600]]];
 function upgAll() { try { return JSON.parse(localStorage.getItem('ar-upg') || '{}') || {}; } catch (e) { return {}; } }
 function upgGet(k) { const a = upgAll(); return (a[S.env] && a[S.env][k]) || 0; }
@@ -1768,7 +1804,7 @@ function buildGarage() {
     const gbk = $('#garBack'); if (gbk) gbk.onclick = () => { sfx('click'); $('#gar').classList.remove('on'); };
     const gbuy = $('#garBuy'); if (gbuy) gbuy.onclick = () => { const cur = UPGR.find((u) => u[0] === garSel) || UPGR[0]; const lv = upgGet(cur[0]); const price = cur[2][lv]; if (price === undefined || coinsGet() < price) return; coinsSet(coinsGet() - price); upgSet(cur[0], lv + 1); statAdd('upg'); sfx('click'); buildGarage(); };
     const sx = $('#scrX'); if (sx) sx.onclick = () => { sfx('click'); $('#scr').classList.remove('on'); };
-    const nc = $('#navCars'); if (nc) nc.addEventListener('click', () => { sfx('click'); audioInit(); stubOpen('السيارات'); }); }
+    const nc = $('#navCars'); if (nc) nc.addEventListener('click', () => { sfx('click'); audioInit(); openCars(); }); }
   if (matchMedia('(pointer:fine)').matches && innerWidth >= 700) { const hn = $('#hint'); if (hn) hn.innerHTML = 'الأسهم ← → للتوجيه · Space نيترو · E سلاح · C كاميرا'; }
   addEventListener('keydown', (e) => { if ((e.code === 'KeyE' || e.code === 'ControlLeft') && player && state === 'race') useItem(player); });
 }
