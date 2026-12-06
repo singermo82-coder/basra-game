@@ -31,13 +31,56 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- renderer / scene ---------- */
 const canvas = $('#gl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: QSET[qLevel].aa, powerPreference: 'high-performance', preserveDrawingBuffer: !!Q.get('shot') });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: QSET[qLevel].aa, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!Q.get('shot') });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(66, 1, 0.5, 2600);
+/* ---------- screen-space backdrop (arcade style): his photo fills the view behind the world ---------- */
+const bgScene = new THREE.Scene(); const bgCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 10); bgCam.position.z = 1;
+const bgMat = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, transparent: true, toneMapped: false });
+const bgQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bgMat); bgScene.add(bgQuad);
+let BG = null, BGSEQ = 0, bgTex = null;
+const bgState = { ready: false, pan: 0, lift: 0 }; window.__bg = bgState; window.__bgDraw = () => { renderer.autoClear = true; renderer.render(bgScene, bgCam); return renderer.info.render.calls; }; window.__bgInfo = () => ({ ready: bgState.ready, sx: bgQuad.scale.x, sy: bgQuad.scale.y, py: bgQuad.position.y, px: bgQuad.position.x, map: !!bgMat.map, vis: bgMat.visible, op: bgMat.opacity, img: bgMat.map && bgMat.map.image ? [bgMat.map.image.width, bgMat.map.image.height] : null, asp: camera.aspect, fov: camera.fov, hor: bgState.horY });
+function placeBackdrop() { // lazy: photo becomes the whole background, never blocks Start
+  const file = ENV.bgPhoto, seq = ++BGSEQ;
+  if (!file) { bgState.ready = false; bgMat.map = null; bgMat.visible = false; return; }
+  new THREE.TextureLoader().load('./racing/env/' + file, (tex) => {
+    if (seq !== BGSEQ || ENV.bgPhoto !== file) { tex.dispose(); return; }
+    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.anisotropy = 1;
+    bgTex = tex; bgMat.map = tex; bgMat.needsUpdate = true; bgMat.visible = true; bgState.ready = true;
+    scene.background = null;   // the photo is the background now: drop the HDR sky that would paint over it
+  }, undefined, (e) => console.warn('bgphoto', e));
+}
+const _bgV = new THREE.Vector3();
+function drawBackdrop(dt) { // place the photo so its horizon row sits on the game's horizon, pan with heading
+  if (!bgState.ready || !bgMat.map) return;
+  const img = bgMat.map.image; if (!img) return;
+  const cam = camera;
+  // horizon screen y: project a far ground-level point ahead of the camera
+  const fwd = new THREE.Vector3(Math.sin(camYaw), 0, Math.cos(camYaw));
+  const far = _bgV.set(cam.position.x + fwd.x * 20000, player ? player.y : 0, cam.position.z + fwd.z * 20000).project(cam);
+  const horY = far.y;                                   // NDC (-1..1)
+  const ar = img.width / img.height;
+  const horizonRow = ENV.bgHorizon || 0.5;              // photo horizon as a fraction from the top
+  // screen height (NDC) that the full photo must have so its horizon row lands on horY,
+  // given we anchor the photo's horizon at the game horizon: use the vertical fov to keep scale physical
+  const vFov = cam.fov * Math.PI / 180;
+  const photoAng = (ENV.bgFov || 50) * Math.PI / 180;    // angular width the photo represents
+  const ndcPerRadY = 1 / (vFov / 2), ndcPerRadX = 1 / (Math.tan(vFov / 2) * cam.aspect);
+  const wNdc = Math.max(2.6, photoAng * ndcPerRadX);    // photo fills the view, no edge on screen
+  const hNdc = wNdc * cam.aspect / ar;   // photo keeps its true aspect in NDC
+  // vertical: photo horizon (fraction from top) must land at horY
+  const centreY = horY + hNdc * (horizonRow - 0.5);   // photo horizon row lands exactly on the game horizon
+  if (bgState.yaw0 === undefined) bgState.yaw0 = camYaw;   // photo centre = the heading at first draw
+  const pan = Math.max(-0.30, Math.min(0.30, -(camYaw - bgState.yaw0) * ndcPerRadX)); // slide with heading, clamped so no edge shows
+  bgQuad.scale.set(wNdc / 2, hNdc / 2, 1);
+  bgQuad.position.set(pan, centreY + (bgState.lift || 0), 0);
+  bgQuad.material.opacity = 1; bgState.horY = horY;
+}
 const FOG = new THREE.Color(0xf0b58a);
 scene.fog = new THREE.Fog(FOG, 140, 1150);
 scene.background = FOG;
@@ -253,7 +296,7 @@ function buildTrack() {
     const i = Math.floor(fr * NN); const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 10), new THREE.MeshBasicMaterial({ map: padT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true }));
     const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat; m.position.set(x, py[i] + 0.11, z); m.quaternion.setFromEuler(e.set(-Math.PI / 2, 0, 0)); m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(tx[i], tz[i]))); trackGroup.add(m); pads.push({ x, z, i, m, cd: 0 });
   }
-  buildItemBoxes(); placeLandmark(); placePano();
+  buildItemBoxes(); placeLandmark(); placePano(); placeBackdrop();
   // tents decoration near the start (Kenney CC0)
   if (tentsModel) for (const [i, side] of [[NN - 40, 1], [34, -1], [Math.floor(NN * 0.5), 1]]) { const t = tentsModel.clone(true); const lat = 52; t.position.set(px[i] + tz[i] * lat * side, py[i] - 1.2, pz[i] - tx[i] * lat * side); t.scale.setScalar(4); t.rotation.y = Math.atan2(tx[i], tz[i]); t.traverse((c) => { if (c.isMesh) c.castShadow = c.receiveShadow = true; }); trackGroup.add(t); }
 }
@@ -607,36 +650,44 @@ const ENVS = {
 const COUNTRIES = { egypt: ['bright', '🇪🇬 مصر'], uae: ['sunset', '🇦🇪 الإمارات'], saudi: ['bright', '🇸🇦 السعودية'], kuwait: ['coast', '🇰🇼 الكويت'], qatar: ['desert', '🇶🇦 قطر'], jordan: ['mountain', '🇯🇴 الأردن'], morocco: ['highland', '🇲🇦 المغرب'] };
 const CTRY_READY = ['egypt', 'uae', 'saudi', 'kuwait', 'qatar', 'jordan', 'morocco']; // countries whose landmark is built
 for (const id of CTRY_READY) { const [base, label] = COUNTRIES[id]; ENVS[id] = { ...ENVS[base], label, landmark: id, th: base }; }
-ENVS.egypt = { ...ENVS.egypt, bg: null, pano: 'egypt-pano.webp', panoRep: 2.0, panoH: 689.2, panoFog: 0xb27d5a, panoSky: 0x6f8fae, fogN: 180, fogF: 880, exp: 1.0, sunI: 2.5, sunC: 0xffbd80, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.72, tint: 0xd6ae82, near: 0xc79e75, alt: 0xbc9066, far: 0x9c7d5c, roadCol: 0x9a8d84, gravCol: 0xbb9b73 };
+ENVS.egypt = { ...ENVS.egypt, bg: null, pano: null, panoSkyTex: null, bgPhoto: 'eg-photo.webp', bgHorizon: 0.918, bgFov: 50, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279, alt: 0xbc9066, far: 0x9c7d5c, roadCol: 0x9a8d84, gravCol: 0xbb9b73 };
 ENVS.saudi = { ...ENVS.saudi, bg: null, pano: 'saudi-pano.webp', panoRep: 2.0, panoH: 942.5, panoFog: 0xaf7e62, panoSky: 0x6d85a5, fogN: 200, fogF: 880, sunI: 3.3, sunC: 0xffe6c4, hemiS: 0xbfd4f0, hemiG: 0xa8815a, hemiI: 0.78, tint: 0xcfae80, near: 0xc4a176, alt: 0xb8975f, far: 0x9c7f5c, roadCol: 0xa89a90, gravCol: 0xc2a479 };
 
 let LMP = null, LMSEQ = 0;
-let PANO = null, PANOSEQ = 0;
-function placePano() { // photo backdrop as a horizon cylinder: lazy, never blocks Start
-  const file = ENV.pano, seq = ++PANOSEQ;
-  if (PANO) { scene.remove(PANO); PANO.geometry.dispose(); if (PANO.material.map) PANO.material.map.dispose(); PANO.material.dispose(); PANO = null; }
-  if (!file) return;
-  new THREE.TextureLoader().load('./racing/env/' + file, (tex) => {
-    if (seq !== PANOSEQ || ENV.pano !== file) { tex.dispose(); return; }
-    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.anisotropy = Math.min(8, MAXANI); tex.repeat.set(ENV.panoRep || 3.5, 1);
-    tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true;
-    const RR = 1200, HH = ENV.panoH || 700;
-    const geo = new THREE.CylinderGeometry(RR, RR, HH, 96, 1, true); geo.translate(0, HH / 2, 0);
-    const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false });
-    PANO = new THREE.Mesh(geo, mat); PANO.renderOrder = -20; PANO.frustumCulled = false; PANO.userData.pano = 1; scene.add(PANO);
-    scene.fog.color.setHex(ENV.panoFog); scene.fog.near = ENV.fogN; scene.fog.far = ENV.fogF;
-    scene.background = new THREE.Color(ENV.panoSky);
-  }, undefined, (e) => console.warn('pano', e));
-}
 function placeLandmark() { // lazy: fetched after the track is up, never blocks Start
   const name = ENV.landmark; const seq = ++LMSEQ; if (!name) return;
-  (LMP ||= import('./landmarks.js?v=tab24')).then((L) => {
+  (LMP ||= import('./landmarks.js?v=tab20')).then((L) => {
     if (seq !== LMSEQ || ENV.landmark !== name) return; const g = L.build(name); if (!g) return;
     const i = (NN + 30) % NN, lat = 175; const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat; const [j, d] = nearest(x, z, -1);
     g.position.set(x, groundH(x, z, j, d) - 1.5, z); g.rotation.y = Math.atan2(-tz[i], tx[i]); trackGroup.add(g); window.__lm = g;
-
   }).catch((e) => console.warn('landmark', e));
+}
+let PANO = null, PANOSEQ = 0, SKY = null;
+function placePano() { // photo arc (one copy) + procedural sky: lazy, never blocks Start
+  const band = ENV.pano, seq = ++PANOSEQ;
+  const drop = (o) => { if (!o) return; scene.remove(o); o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); };
+  drop(PANO); drop(SKY); PANO = null; SKY = null;
+  if (!band) return;
+  const R = 1400, HH = ENV.panoH || 450, ARC = (ENV.panoArc || 50) * Math.PI / 180;
+  let cx = 0, cz = 0, n = 0; for (let i = 0; i < NN; i += 7) { cx += px[i]; cz += pz[i]; n++; }
+  cx /= n; cz /= n;
+  const a0 = Math.atan2(tx[0], tz[0]); // centred on the start straight, the direction he drives
+  new THREE.TextureLoader().load('./racing/env/' + band, (tex) => {
+    if (seq !== PANOSEQ) { tex.dispose(); return; }
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(8, MAXANI);
+    const geo = new THREE.CylinderGeometry(R, R, HH, 96, 1, true, a0 - ARC / 2, ARC); geo.translate(0, HH / 2, 0);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, transparent: true, fog: false, depthWrite: false });
+    PANO = new THREE.Mesh(geo, mat); const [ni, nd] = nearest(cx, cz, -1);
+    PANO.position.set(cx, groundH(cx, cz, ni, nd) - 2, cz); PANO.frustumCulled = false; PANO.renderOrder = -30; scene.add(PANO);
+  }, undefined, (e) => console.warn('pano', e));
+  if (ENV.panoSkyTex) new THREE.TextureLoader().load('./racing/env/' + ENV.panoSkyTex, (tex) => {
+    if (seq !== PANOSEQ) { tex.dispose(); return; }
+    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping;
+    const geo = new THREE.CylinderGeometry(2000, 2000, 2400, 72, 1, true); geo.translate(0, 1150, 0);
+    SKY = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
+    SKY.renderOrder = -40; SKY.frustumCulled = false; scene.add(SKY);
+    scene.background = new THREE.Color(ENV.panoSky || 0x8fa6bd);
+  }, undefined, () => { });
 }
 let ENV = ENVS[S.env] || ENVS.forest, ENVR = null; const ENVCACHE = {};
 const CACHE_V = 'nk-v4';
@@ -699,7 +750,7 @@ async function prepEnv(name) {
 }
 function applyEnv(R) {
   ENVR = R; ENV = ENVS[R.name]; roadTex = R.roadTex; gravTex = R.gravTex;
-  scene.background = R.sky; scene.environment = R.envTex; scene.backgroundIntensity = 1; sky.visible = false; sunSprite.visible = false;
+  scene.background = ENV.bgPhoto ? null : R.sky; scene.environment = R.envTex; scene.backgroundIntensity = 1; sky.visible = false; sunSprite.visible = false;
   SUNDIR.copy(R.sunDir); sun.color.setHex(ENV.sunC); sun.intensity = ENV.sunI; hemi.color.setHex(ENV.hemiS); hemi.groundColor.setHex(ENV.hemiG); hemi.intensity = ENV.hemiI;
   scene.fog.color.copy(R.fog); scene.fog.near = ENV.fogN; scene.fog.far = ENV.fogF; renderer.toneMappingExposure = ENV.exp;
 }
@@ -1042,11 +1093,13 @@ function frame(ts) {
   if (state === 'menu') { menuAng += dt * 0.35; if (menuCar) { const c = menuCar; const r = 10.5; camera.position.set(c.x + Math.sin(menuAng + c.h) * r, c.y + 2.6 + Math.sin(menuAng * 0.7) * 0.4, c.z + Math.cos(menuAng + c.h) * r); camera.lookAt(c.x, c.y - 1.6, c.z); camera.fov = 44; camera.updateProjectionMatrix(); menuCar.root.position.y = c.y; sun.position.set(c.x, 0, c.z).addScaledVector(SUNDIR, 120); sun.target.position.set(c.x, c.y, c.z); sun.target.updateMatrixWorld(); } else { const f = trackFrame(5); camera.position.set(f.x + 20, f.y + 8, f.z - 20); camera.lookAt(f.x, f.y + 1, f.z + 60); } }
   else updateCamera(dt);
   sky.position.copy(camera.position); sunSprite.position.copy(camera.position).addScaledVector(SUNDIR, 1500);
-  if (PANO) PANO.position.set(camera.position.x, camera.position.y - 70, camera.position.z);
+  if (SKY && !bgState.ready) { SKY.position.copy(camera.position); if (SKY.material.map) SKY.material.map.offset.x -= dt * 0.0015; }
   smoke.mat.uniforms.scale.value = glow.mat.uniforms.scale.value = renderer.domElement.height * 0.5 / Math.tan(camera.fov * Math.PI / 360) * 0.5;
   smoke.update(dt); glow.update(dt);
   for (const p of pads) p.m.material.opacity = 0.65 + 0.35 * Math.sin(tAll * 6 + p.i);
-  audioUpdate(); lockUpdate(); glareUpdate(); renderer.render(scene, camera);
+  audioUpdate(); lockUpdate(); glareUpdate();
+  drawBackdrop(realDt);
+  if (bgState.ready) { renderer.autoClear = true; renderer.render(bgScene, bgCam); renderer.autoClear = false; renderer.render(scene, camera); renderer.autoClear = true; } else renderer.render(scene, camera);
   // perf governor
   fpsAcc += realDt; fpsN++; if (fpsN >= 60) { const ms = (fpsAcc / fpsN) * 1000; fpsShow = 1000 / ms; if (DEBUG) hud.msg.textContent = `${fpsShow.toFixed(0)} fps · q${qLevel}`, hud.msg.classList.add('on'); window.__fps = fpsShow; fpsAcc = 0; fpsN = 0; if (state === 'race' && S.quality === 'auto' && ms > 27 && qLevel > 0 && tAll - autoDown > 4) { qLevel--; autoDown = tAll; applyQuality(); } }
 }

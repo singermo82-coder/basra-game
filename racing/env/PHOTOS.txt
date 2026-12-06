@@ -1,0 +1,9 @@
+User AI backdrop images (all 1280x720 except Saudi/Egypt noted), stored in /downloads:
+- egypt      /downloads/image-a9787fe6.jpg   (in use: eg-photo.webp, horizon row 468, crop 0..510)
+- saudi      /downloads/image-e67b8042.jpg   (1280x853, horizon row 640) - approved, not yet rebuilt on screen-space
+- uae        /downloads/image-611d5d5b.jpg   HOLD - do not build until Egypt+Saudi approved
+- kuwait     /downloads/image-265a7bf2.jpg   HOLD
+- jerusalem  /downloads/image-ab317928.jpg   HOLD - its own country (Dome of the Rock, old city). NOT Jordan, do not label Jordan.
+- qatar      /downloads/image-901334d1.jpg   HOLD
+- morocco    /downloads/image-852531b0.jpg   HOLD
+All are AI-generated and approved by the user for in-game use.
