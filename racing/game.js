@@ -1162,7 +1162,7 @@ function resFit() { const st = resEl; if (!st) return; const sc = Math.min(inner
 function buildResultsStage() {
   if (resEl) return resEl;
   const css = document.createElement('style');
-  css.textContent = '#resStage{position:absolute;left:50%;top:50%;width:1280px;height:801px;transform-origin:50% 50%}'
+  css.textContent = '#resStage{position:absolute;left:50%;top:50%;width:1280px;height:801px;transform-origin:50% 50%;z-index:1}'
     + '#resStage>img{position:absolute;inset:0;width:1280px;height:801px;display:block}'
     + '#resStage .rt{position:absolute;display:flex;align-items:center;justify-content:center;font:800 24px/1 Cairo,sans-serif;color:#ffe6b0;text-shadow:0 0 14px rgba(255,140,40,.8)}'
     + '#resStage .rb{position:absolute;display:flex;align-items:center;justify-content:flex-start;padding:0 40px 0 130px;font:700 19px/1 Cairo,sans-serif;color:#f3e7d2;text-shadow:0 1px 3px rgba(0,0,0,.8)}'
@@ -1183,7 +1183,7 @@ function buildResultsStage() {
   const bMenu = mk('button', 'left:255px;top:660px;width:150px;height:75px', 'القائمة'); bMenu.className = 'rbtn dark'; bMenu.onclick = () => { sfx('click'); toMenu(); };
   const bAgain = mk('button', 'left:465px;top:660px;width:355px;height:75px', 'سباق جديد'); bAgain.className = 'rbtn red'; bAgain.onclick = () => { sfx('click'); startGame(); };
   const bStore = mk('button', 'left:850px;top:660px;width:150px;height:75px', 'المتجر'); bStore.className = 'rbtn dark'; bStore.onclick = () => { sfx('click'); openStore(); };
-  document.getElementById('results').appendChild(resEl);
+  const resWrap = document.getElementById('results'); resWrap.appendChild(resEl); bgFill(resWrap, 'racing/screens/results.jpg');
   const old = document.getElementById('resTitle'); const card = old && old.parentNode; if (card && card.id !== 'results') card.style.display = 'none';
   addEventListener('resize', resFit);
   return resEl;
@@ -1532,11 +1532,11 @@ function openStore() {
   if (!storeEl) {
     const css = document.createElement('style');
     css.textContent = '#store{position:fixed;inset:0;z-index:70;display:none;background:#050508;direction:rtl}#store.on{display:block}'
-      + '#storeStage{position:absolute;left:50%;top:50%;width:1280px;height:801px;transform-origin:50% 50%}'
+      + '#storeStage{position:absolute;left:50%;top:50%;width:1280px;height:801px;transform-origin:50% 50%;z-index:1}'
       + '#storeStage>img{position:absolute;inset:0;width:1280px;height:801px;display:block}'
       + '#storeStage .sx{position:absolute;border:0;border-radius:14px;font:800 17px/1 Cairo,sans-serif;color:#fff;background:linear-gradient(180deg,#ff3d3d,#9c0b0b);box-shadow:0 0 16px rgba(255,50,50,.6);cursor:pointer}'
       + '#storeStage .sx[disabled]{background:linear-gradient(180deg,#3a3a3e,#1d1d20);color:#8d939a;box-shadow:none;cursor:default}'
-      + '#storeStage .stab{position:absolute;border:0;background:transparent;cursor:pointer}'
+      + '#storeStage .stab{position:absolute;border:0;background:transparent;cursor:pointer;backdrop-filter:none;-webkit-backdrop-filter:none}'
       + '#storeStage .stab.on{box-shadow:0 0 0 3px rgba(255,60,60,.95) inset,0 0 22px rgba(255,50,50,.55);border-radius:22px}'
       + '#storeStage .stbar{position:absolute;left:370px;top:26px;width:540px;height:48px;display:flex;align-items:center;justify-content:center;font:700 20px/1 Cairo,sans-serif;color:#ffd9a0;text-shadow:0 0 12px rgba(255,120,40,.7)}'
       + '#storeStage .stx{position:absolute;left:1195px;top:16px;width:64px;height:64px;border:0;background:transparent;cursor:pointer}';
@@ -1553,7 +1553,7 @@ function openStore() {
     STORE_TABS.forEach((t, i) => { const b = mk('button', 'left:' + tabX[i][0] + 'px;top:130px;width:' + tabX[i][1] + 'px;height:76px'); b.className = 'stab' + (i === storeTab ? ' on' : ''); b.setAttribute('aria-label', t.name); b.onclick = () => { storeTab = i; sfx('click'); openStore(); }; });
     const bx = [[262, 193], [545, 200], [835, 200]], by = [412, 652];
     for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { const i = r * 3 + c; const b = mk('button', 'left:' + bx[c][0] + 'px;top:' + by[r] + 'px;width:' + bx[c][1] + 'px;height:38px'); b.dataset.i = i; b.className = 'sx'; b.onclick = () => buyStore(i, b); }
-    storeEl.appendChild(st); document.body.appendChild(storeEl);
+    storeEl.appendChild(st); bgFill(storeEl, 'racing/screens/store.jpg'); document.body.appendChild(storeEl);
     addEventListener('resize', () => storeFit());
   }
   storeEl.classList.add('on'); storeFit(); drawStore();
@@ -1590,13 +1590,18 @@ function getChamp() { try { return Object.assign({ round: 0, paid: false }, JSON
 function setChamp(c) { localStorage.setItem('ar-champ', JSON.stringify(c)); }
 let champRace = false, champRoundAt = 0;
 let scrEl = null;
+function bgFill(el, src) {
+  const im = document.createElement('img'); im.src = src; im.alt = '';
+  im.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(30px) brightness(.42) saturate(1.06);pointer-events:none;z-index:0';
+  el.appendChild(im); return im;
+}
 function scrClose() { if (scrEl) { scrEl.remove(); scrEl = null; } }
 function scrStage(art, w, h, title, noX) {
   scrClose();
   scrEl = document.createElement('div'); scrEl.id = 'scr2';
   const css = document.createElement('style');
   css.textContent = '#scr2{position:fixed;inset:0;z-index:68;background:#050508;direction:rtl;overflow:hidden}'
-    + '#scr2 .st{position:absolute;left:50%;top:50%;transform-origin:50% 50%}'
+    + '#scr2 .st{position:absolute;left:50%;top:50%;transform-origin:50% 50%;z-index:1}'
     + '#scr2 .st>img{position:absolute;left:0;top:0;display:block}'
     + '#scr2 .bb{position:absolute;border:0;border-radius:14px;font:800 17px/1 Cairo,sans-serif;cursor:pointer;padding:0}'
     + '#scr2 .bb.red{background:linear-gradient(180deg,#ff3d3d,#9c0b0b);color:#fff;box-shadow:0 0 18px rgba(255,50,50,.6)}'
@@ -1606,12 +1611,13 @@ function scrStage(art, w, h, title, noX) {
     + '#scr2 .track{position:absolute;border-radius:8px;background:#170f10;box-shadow:inset 0 0 8px rgba(0,0,0,.9);overflow:hidden}'
     + '#scr2 .fill{position:absolute;left:0;top:0;height:100%;background:linear-gradient(90deg,#ff3a3a,#ff8a3a)}'
     + '#scr2 .coin{position:absolute;border-radius:50%;background:radial-gradient(circle at 38% 32%,#2a1c07,#0d0903 70%);box-shadow:inset 0 0 0 2px rgba(255,190,90,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Cairo,sans-serif;color:#ffd27a}'
-    + '#scr2 .ln{position:absolute;font-family:Cairo,sans-serif;display:flex;align-items:center}';
+    + '#scr2 .ln{position:absolute;font-family:Cairo,sans-serif;display:flex;align-items:center}'
+    + '#scr2 button{appearance:none;-webkit-appearance:none;background:transparent;border:0;backdrop-filter:none;-webkit-backdrop-filter:none}';
   document.head.appendChild(css);
   const st = document.createElement('div'); st.className = 'st'; st.style.width = w + 'px'; st.style.height = h + 'px';
   const img = document.createElement('img'); img.src = art; img.alt = ''; img.width = w; img.height = h; st.appendChild(img);
-  scrEl.appendChild(st); document.body.appendChild(scrEl);
-  const fit = () => { const sc = Math.min(innerWidth / w, innerHeight / h); st.style.transform = 'translate(-50%,-50%) scale(' + sc + ')'; };
+  scrEl.appendChild(st); bgFill(scrEl, art); document.body.appendChild(scrEl);
+  const fit = () => { const sc = Math.min(innerWidth / w, innerHeight / h); st.style.transform = 'translate(-50%,-50%)'; st.style.zoom = String(sc); };
   addEventListener('resize', fit); fit();
   const mk = (tag, cssTxt, txt) => { const e = document.createElement(tag); e.style.cssText = 'position:absolute;' + cssTxt; if (txt != null) e.textContent = txt; st.appendChild(e); return e; };
   if (title) mk('div', 'left:390px;top:40px;width:500px;height:58px;display:flex;align-items:center;justify-content:center;font:800 26px/1 Cairo,sans-serif;color:#ffdf9a;text-shadow:0 0 16px rgba(255,140,40,.65);pointer-events:none', title);
@@ -1726,7 +1732,8 @@ function openChamp() {
     const y0 = 192 + 96 * i;
     s.mk('div', 'left:420px;top:' + (y0 - 44) + 'px;width:356px;height:20px;justify-content:flex-end;font:700 15px/20px Cairo,sans-serif;color:#f4e3c6', nm).className = 'ln';
     const pct = state === 'done' ? 100 : state === 'now' ? 15 : 0;
-    s.mk('div', 'left:470px;top:' + (y0 - 20) + 'px;width:300px;height:15px;justify-content:flex-start;direction:ltr;font:600 12px/15px Cairo,sans-serif;color:#c9b89c', state === 'done' ? 'مكتملة' : state === 'now' ? 'الجولة الحالية' : 'مقفولة').className = 'ln';
+    const stxt = state === 'done' ? 'مكتملة' : state === 'now' ? 'الجولة الحالية' : state === 'reset' ? 'يعيد من الجولة الأولى' : 'مقفولة';
+    s.mk('div', 'left:470px;top:' + (y0 - 20) + 'px;width:300px;height:15px;justify-content:flex-start;font:600 12px/15px Cairo,sans-serif;color:#c9b89c', stxt).className = 'ln';
     const tr = s.mk('div', 'left:468px;top:' + (y0 + 4) + 'px;width:302px;height:16px'); tr.className = 'track';
     const fl = document.createElement('div'); fl.className = 'fill'; fl.style.width = pct + '%'; tr.appendChild(fl);
     const co = s.mk('div', 'left:797px;top:' + (y0 - 33) + 'px;width:66px;height:66px'); co.className = 'coin';
@@ -1753,11 +1760,67 @@ function openChamp() {
     b.textContent = c.paid ? 'تم' : allDone ? 'استلم' : 'مقفول';
     b.onclick = () => { if (!allDone || c.paid) return; sfx('click'); c.paid = true; setChamp(c); stCoinsSet(stCoins() + 2000); scrClose(); openChamp(); };
   }
-  { const b = rowUi(4, 'ابدأ البطولة من جديد', null, c.round === 0 && !c.paid ? 'locked' : 'now');
+  { const b = rowUi(4, 'ابدأ البطولة من جديد', null, 'reset');
     b.className = 'bb ' + (c.round === 0 && !c.paid ? 'off' : 'dark');
     b.textContent = 'إعادة';
     b.onclick = () => { if (c.round === 0 && !c.paid) return; sfx('click'); setChamp({ round: 0, paid: false }); scrClose(); openChamp(); };
   }
+}
+
+const UPGR = [['tyres','الإطارات',[400,900,1800,3200]],['engine','المحرك',[500,1100,2200,4000]],['nitro','النيترو',[350,800,1600,2800]],['brakes','الفرامل',[300,700,1400,2400]],['chassis','الشاسيه',[450,1000,2000,3600]]];
+function upgAll() { try { return JSON.parse(localStorage.getItem('ar-upg') || '{}') || {}; } catch (e) { return {}; } }
+function upgGet(k) { const a = upgAll(); return (a[S.env] && a[S.env][k]) || 0; }
+function upgSet(k, v) { const a = upgAll(); a[S.env] = a[S.env] || {}; a[S.env][k] = v; localStorage.setItem('ar-upg', JSON.stringify(a)); }
+function coinsGet() { return +(localStorage.getItem('ar-coins') || 12750); }
+function coinsSet(v) { localStorage.setItem('ar-coins', String(v)); const cv = $('#coinV'); if (cv) cv.textContent = v.toLocaleString('en-US'); const gg = $('#garCoins'); if (gg) gg.textContent = v.toLocaleString('en-US'); }
+let garSel = 'tyres';
+function buildGarage() {
+  const box = $('#garSlots'); if (!box) return; box.innerHTML = '';
+  UPGR.forEach(([k, nm, pr]) => { const lv = upgGet(k); const b = document.createElement('button'); b.className = 'gslot' + (k === garSel ? ' sel' : ''); b.dataset.s = k;
+    for (let i2 = 0; i2 < 4; i2++) { const d = document.createElement('i'); d.className = 'p' + (i2 < lv ? ' on' : ''); b.appendChild(d); }
+    b.onclick = () => { garSel = k; sfx('click'); buildGarage(); }; box.appendChild(b); });
+  const cur = UPGR.find((u) => u[0] === garSel) || UPGR[0]; const lv = upgGet(cur[0]); const price = cur[2][lv];
+  const nm = $('#garName'), lvl = $('#garLvl'), pv = $('#garPrice'), buy = $('#garBuy'), cc = $('#garCoins'), car = $('#garCar');
+  if (nm) nm.textContent = cur[1];
+  if (lvl) lvl.textContent = 'المستوى ' + lv + ' / 4';
+  if (pv) pv.textContent = price === undefined ? '—' : price.toLocaleString('en-US');
+  if (cc) cc.textContent = coinsGet().toLocaleString('en-US');
+  if (buy) { const can = price !== undefined && coinsGet() >= price; buy.disabled = !can; buy.textContent = price === undefined ? 'أقصى مستوى' : 'تطوير'; }
+  if (car) car.src = 'racing/env/cars/' + S.env + '.webp';
+}
+/* ---------- garage on his art stage: slots, pips, price, upgrade ---------- */
+function openGarage() {
+  const s = scrStage('racing/screens/garage.jpg', 1280, 720, '', true);
+  const ROWY = [190, 280, 370, 460, 550];
+  const price = (k) => { const u = UPGR.find((x) => x[0] === k); const lv = upgGet(k); return u ? u[2][lv] : undefined; };
+  UPGR.forEach((u, i) => {
+    const k = u[0], y = ROWY[i], lv = upgGet(k);
+    const ring = s.mk('div', 'left:72px;top:' + (y - 34) + 'px;width:282px;height:68px;border-radius:20px;pointer-events:none;' + (k === garSel ? 'box-shadow:0 0 0 2px rgba(255,196,80,.9),0 0 26px rgba(255,170,40,.45) inset' : ''));
+    const cover = s.mk('div', 'left:182px;top:' + (y - 18) + 'px;width:172px;height:36px;border-radius:18px;background:linear-gradient(90deg,rgba(8,6,6,0),#0b0908 12%,#0b0908 88%,rgba(8,6,6,0))');
+    for (let j = 0; j < 4; j++) {
+      s.mk('div', 'left:' + (186 + j * 45) + 'px;top:' + (y - 14) + 'px;width:28px;height:28px;border-radius:50%;' + (j < lv ? 'background:radial-gradient(circle at 40% 35%,#ffe9a8,#c9921c);box-shadow:0 0 10px rgba(255,200,80,.9)' : 'background:rgba(0,0,0,.5);box-shadow:inset 0 0 0 2px #6d5c2c'));
+    }
+    const b = s.mk('button', 'left:72px;top:' + (y - 34) + 'px;width:282px;height:68px;background:transparent;border:0;cursor:pointer');
+    b.setAttribute('aria-label', u[1]);
+    b.onclick = () => { if (garSel === k) return; garSel = k; sfx('click'); scrClose(); openGarage(); };
+  });
+  const cur = UPGR.find((x) => x[0] === garSel) || UPGR[0], lv = upgGet(cur[0]), pr = price(cur[0]);
+  const car = s.mk('img', 'left:430px;top:318px;width:420px;height:250px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 18px 26px rgba(0,0,0,.75))');
+  car.src = 'racing/env/cars/' + S.env + '.webp'; car.alt = '';
+  s.mk('div', 'left:560px;top:584px;width:306px;height:32px;justify-content:flex-end;font:800 24px/32px Cairo,sans-serif;color:#fff;text-shadow:0 2px 6px #000', cur[1]).className = 'ln';
+  s.mk('div', 'left:560px;top:616px;width:306px;height:22px;justify-content:flex-end;font:700 14px/22px Cairo,sans-serif;color:#cfcbc2;text-shadow:0 2px 6px #000', 'المستوى ' + lv + ' / 4').className = 'ln';
+  s.mk('div', 'left:415px;top:594px;width:130px;height:36px;justify-content:flex-end;direction:ltr;font:900 19px/36px Cairo,sans-serif;color:#f6dfa0;text-shadow:0 2px 6px #000', pr === undefined ? '—' : pr.toLocaleString('en-US')).className = 'ln';
+  s.mk('div', 'left:1096px;top:24px;width:148px;height:52px;justify-content:flex-end;direction:ltr;font:800 19px/52px Cairo,sans-serif;color:#ffd27a', stCoins().toLocaleString('en-US')).className = 'ln';
+  const buy = s.mk('button', 'left:894px;top:588px;width:300px;height:62px');
+  const can = pr !== undefined && stCoins() >= pr;
+  buy.className = 'bb ' + (pr === undefined ? 'off' : can ? 'red' : 'dark');
+  buy.textContent = pr === undefined ? 'أقصى مستوى' : 'تطوير';
+  buy.onclick = () => {
+    if (pr === undefined || stCoins() < pr) return;
+    coinsSet(stCoins() - pr); upgSet(cur[0], lv + 1); statAdd('upg'); sfx('click'); scrClose(); openGarage();
+  };
+  const back = s.mk('button', 'left:36px;top:14px;width:104px;height:82px;background:transparent;border:0;cursor:pointer');
+  back.setAttribute('aria-label', 'رجوع'); back.onclick = () => { sfx('click'); scrClose(); };
 }
 /* ---------- settings: his art, real controls, saved ---------- */
 const SET_DEF = { sfx: 70, music: 55, assist: 1, quality: 'auto', units: 0 };
@@ -1771,9 +1834,9 @@ function openSettings() {
     setEl = document.createElement('div'); setEl.id = 'set';
     const css = document.createElement('style');
     css.textContent = '#set{position:fixed;inset:0;z-index:70;display:none;background:#050508;direction:rtl}'
-      + '#set.on{display:block}#setStage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:50% 50%}'
+      + '#set.on{display:block}#setStage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:50% 50%;z-index:1}'
       + '#setStage>img{position:absolute;inset:0;width:1280px;height:720px;display:block}'
-      + '#setStage .hs{position:absolute;cursor:pointer;background:transparent;border:0;padding:0}'
+      + '#setStage .hs{position:absolute;cursor:pointer;background:transparent;border:0;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}'
       + '#setStage input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:34px;margin:0;position:absolute;cursor:pointer}'
       + '#setStage input[type=range]::-webkit-slider-runnable-track{height:9px;border-radius:6px;background:linear-gradient(90deg,#ff3a3a,#b80d0d)}'
       + '#setStage input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-8.5px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff,#c3cad2 55%,#6f7883);box-shadow:0 0 12px rgba(255,60,60,.85)}'
@@ -1813,7 +1876,7 @@ function openSettings() {
     const rst = mk('button', 'left:665px;top:562px;width:285px;height:56px', 'الافتراضي'); rst.className = 'bb dark';
     rst.onclick = () => { SET = Object.assign({}, SET_DEF); setAudio(); S.quality = SET.quality; applyQuality(); setSave(); sfx('click'); closeSettings(); openSettings(); };
     drawTg();
-    setEl.appendChild(st); document.body.appendChild(setEl);
+    setEl.appendChild(st); bgFill(setEl, 'racing/screens/settings.jpg'); document.body.appendChild(setEl);
     addEventListener('resize', setFit);
   }
   setAudio(); setEl.classList.add('on'); setFit();
@@ -1828,28 +1891,7 @@ function closeSettings() { if (setEl) setEl.classList.remove('on'); }
   const SCREEN_ART = { 'الجراج': 'racing/screens/garage.jpg', 'السيارات': 'racing/screens/garage.jpg', 'التحديات': 'racing/screens/challenges.jpg', 'التحديات اليومية': 'racing/screens/challenges.jpg', 'الترتيب': 'racing/screens/leaderboard.jpg', 'المتجر': 'racing/screens/store.jpg', 'طور القصة': 'racing/screens/challenges.jpg', 'الإعدادات': 'racing/screens/settings.jpg' };
   const stubOpen = (t) => { const s = $('#scrT'); if (s) s.textContent = t; const el = $('#scr'); if (el) { const a = SCREEN_ART[t]; el.style.backgroundImage = a ? 'url(' + a + ')' : 'none'; el.classList.add('on'); } };
   document.querySelectorAll('#menu [data-st]').forEach((el) => { el.addEventListener('click', () => { const t = el.getAttribute('data-st'); if (!t) return; sfx('click'); audioInit(); if (t === 'المتجر') { openStore(); return; } if (t === 'التحديات' || t === 'التحديات اليومية') { openChallenges(); return; } if (t === 'الترتيب') { openBoard(); return; } if (t === 'السيارات') { openCars(); return; } if (t === 'طور القصة') { openChamp(); return; } stubOpen(t); }); });
-const UPGR = [['tyres','الإطارات',[400,900,1800,3200]],['engine','المحرك',[500,1100,2200,4000]],['nitro','النيترو',[350,800,1600,2800]],['brakes','الفرامل',[300,700,1400,2400]],['chassis','الشاسيه',[450,1000,2000,3600]]];
-function upgAll() { try { return JSON.parse(localStorage.getItem('ar-upg') || '{}') || {}; } catch (e) { return {}; } }
-function upgGet(k) { const a = upgAll(); return (a[S.env] && a[S.env][k]) || 0; }
-function upgSet(k, v) { const a = upgAll(); a[S.env] = a[S.env] || {}; a[S.env][k] = v; localStorage.setItem('ar-upg', JSON.stringify(a)); }
-function coinsGet() { return +(localStorage.getItem('ar-coins') || 12750); }
-function coinsSet(v) { localStorage.setItem('ar-coins', String(v)); const cv = $('#coinV'); if (cv) cv.textContent = v.toLocaleString('en-US'); const gg = $('#garCoins'); if (gg) gg.textContent = v.toLocaleString('en-US'); }
-let garSel = 'tyres';
-function buildGarage() {
-  const box = $('#garSlots'); if (!box) return; box.innerHTML = '';
-  UPGR.forEach(([k, nm, pr]) => { const lv = upgGet(k); const b = document.createElement('button'); b.className = 'gslot' + (k === garSel ? ' sel' : ''); b.dataset.s = k;
-    for (let i2 = 0; i2 < 4; i2++) { const d = document.createElement('i'); d.className = 'p' + (i2 < lv ? ' on' : ''); b.appendChild(d); }
-    b.onclick = () => { garSel = k; sfx('click'); buildGarage(); }; box.appendChild(b); });
-  const cur = UPGR.find((u) => u[0] === garSel) || UPGR[0]; const lv = upgGet(cur[0]); const price = cur[2][lv];
-  const nm = $('#garName'), lvl = $('#garLvl'), pv = $('#garPrice'), buy = $('#garBuy'), cc = $('#garCoins'), car = $('#garCar');
-  if (nm) nm.textContent = cur[1];
-  if (lvl) lvl.textContent = 'المستوى ' + lv + ' / 4';
-  if (pv) pv.textContent = price === undefined ? '—' : price.toLocaleString('en-US');
-  if (cc) cc.textContent = coinsGet().toLocaleString('en-US');
-  if (buy) { const can = price !== undefined && coinsGet() >= price; buy.disabled = !can; buy.textContent = price === undefined ? 'أقصى مستوى' : 'تطوير'; }
-  if (car) car.src = 'racing/env/cars/' + S.env + '.webp';
-}
-  { const gb = $('#garageBtn'); if (gb) gb.addEventListener('click', () => { sfx('click'); audioInit(); buildGarage(); $('#gar').classList.add('on'); });
+  { const gb = $('#garageBtn'); if (gb) gb.addEventListener('click', () => { sfx('click'); audioInit(); openGarage(); });
     const gbk = $('#garBack'); if (gbk) gbk.onclick = () => { sfx('click'); $('#gar').classList.remove('on'); };
     const gbuy = $('#garBuy'); if (gbuy) gbuy.onclick = () => { const cur = UPGR.find((u) => u[0] === garSel) || UPGR[0]; const lv = upgGet(cur[0]); const price = cur[2][lv]; if (price === undefined || coinsGet() < price) return; coinsSet(coinsGet() - price); upgSet(cur[0], lv + 1); statAdd('upg'); sfx('click'); buildGarage(); };
     const sx = $('#scrX'); if (sx) sx.onclick = () => { sfx('click'); $('#scr').classList.remove('on'); };
