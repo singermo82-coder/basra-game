@@ -813,7 +813,7 @@ const PLATE_TINT = {
   uae:       { flag: 'ae', kerbCol: 0x2f8f4e, barrCol: 0xf4f1e8, barrCol2: 0xc1272d, roadCol: 0xded9d4, gravCol: 0xe7d2b6, terr1: 0xb6a075, terr2: 0xcab286, terr3: 0x9a8a66, terr4: 0xae9569, bgZoom: 1 },
   qatar:     { flag: 'qa', kerbCol: 0x8a1538, barrCol: 0xf6f2ea, barrCol2: 0x8a1538, roadCol: 0xe2dbd4, gravCol: 0xe9d2b0, terr1: 0xb9a173, terr2: 0xccb184, terr3: 0x9d8b64, terr4: 0xb0946a, bgZoom: 1 },
   kuwait:    { flag: 'kw', kerbCol: 0x1f7a3f, barrCol: 0xf1ece1, barrCol2: 0x1f7a3f, roadCol: 0xe6ded4, gravCol: 0xe8d1ae, terr1: 0xb7a072, terr2: 0xcbb083, terr3: 0x9b8963, terr4: 0xae9268, bgZoom: 1 },
-  palestine: { flag: 'ps', kerbCol: 0x1f7a3f, barrCol: 0xf2efe6, barrCol2: 0x1f7a3f, roadCol: 0xe3dcd3, gravCol: 0xe7d0af, terr1: 0xb8a173, terr2: 0xcbaf83, terr3: 0x9c8a64, terr4: 0xaf9369, bgZoom: 1.62 },
+  palestine: { flag: 'ps', kerbCol: 0x1f7a3f, barrCol: 0xf2efe6, barrCol2: 0x1f7a3f, roadCol: 0xe3dcd3, gravCol: 0xe7d0af, terr1: 0xb8a173, terr2: 0xcbaf83, terr3: 0x9c8a64, terr4: 0xaf9369, bgZoom: 1 },
   morocco:   { flag: 'ma', kerbCol: 0xc1272d, barrCol: 0xf4f0e6, barrCol2: 0xc1272d, roadCol: 0xe1d9d1, gravCol: 0xe6cda9, terr1: 0xb59c6d, terr2: 0xc9ad7e, terr3: 0x99865e, terr4: 0xac8f63, bgZoom: 1 },
   jordan:    { flag: 'jo', kerbCol: 0x1f7a3f, barrCol: 0xefeae0, barrCol2: 0x2a2a2a, roadCol: 0xe5ddd3, gravCol: 0xe9d2ae, terr1: 0xb9a274, terr2: 0xcdb285, terr3: 0x9d8b65, terr4: 0xb0946a, bgZoom: 1 },
   lebanon:   { flag: 'lb', kerbCol: 0xd21f2c, barrCol: 0xf5f2ea, barrCol2: 0xd21f2c, roadCol: 0xe0dad3, gravCol: 0xe7d0ae, terr1: 0xb7a072, terr2: 0xcbb083, terr3: 0x9b8963, terr4: 0xaf9368, bgZoom: 1 },
@@ -823,6 +823,8 @@ const PHOTO_PRESET = { bg: null, pano: null, panoSkyTex: null, trees: [], rocks:
 for (const id of Object.keys(PLATE_FILE)) { ENVS[id] = { ...ENVS[id], ...PHOTO_PRESET, ...(PLATE_TINT[id] || {}), bgPhoto: 'src/' + id + '-sky.webp', bgHorizon: 0.60 }; }
 ENVS.saudi = { ...ENVS.saudi, ...PHOTO_PRESET, ...PLATE_TINT.saudi, pano: null, bgPhoto: 'src/saudi-sky.webp', bgHorizon: 0.599 };
 ENVS.egypt = { ...ENVS.egypt, ...PLATE_TINT.egypt, bg: null, pano: null, panoSkyTex: null, bgPhoto: 'src/egypt-sky.webp', bgHorizon: 0.563, bgFov: 96, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279, alt: 0xbc9066, far: 0x9c7d5c, roadCol: 0x9a8d84, gravCol: 0xbb9b73 };
+// match Egypt's panorama scale and horizon so the two tracks read as one game
+ENVS.palestine = { ...ENVS.palestine, bgZoom: 1, bgHorizon: 0.563 };
 ENVS.saudi = { ...ENVS.saudi, bg: null, pano: null, panoRep: 2.0, panoH: 942.5, panoFog: 0xaf7e62, panoSky: 0x6d85a5, fogN: 200, fogF: 880, sunI: 3.3, sunC: 0xffe6c4, hemiS: 0xbfd4f0, hemiG: 0xa8815a, hemiI: 0.78, tint: 0xcfae80, near: 0xc4a176, alt: 0xb8975f, far: 0x9c7f5c, roadCol: 0xa89a90, gravCol: 0xc2a479 };
 
 let LMP = null, LMSEQ = 0;
