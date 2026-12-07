@@ -276,6 +276,7 @@ function asphFor(id) {
 const FLAG_TEX = {};
 function flagTex(cc) { if (FLAG_TEX[cc]) return FLAG_TEX[cc]; const t = new THREE.TextureLoader().load('./racing/flags/' + cc + '.png'); t.colorSpace = THREE.SRGBColorSpace; return (FLAG_TEX[cc] = t); }
 const tx_of = (f) => f.tx, tz_of = (f) => f.tz;
+const crowd = [];
 function buildTrack() {
   trackGroup.clear(); if (terrain) { terrain.geometry.dispose(); }
   const rep = Math.round(LEN / 64);
@@ -592,7 +593,7 @@ function roadSigns(E) {
   if (E.guard) { const rg = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.34, SP * 1.05), new THREE.MeshStandardMaterial({ color: 0xc9ced4, metalness: 0.7, roughness: 0.35 }), NN * 2); let rn = 0; for (let i = 0; i < NN; i++) for (const sd of [-1, 1]) { const lat = (BARR + 0.6) * sd; v.set(px[i] + tz[i] * lat, py[i] + 0.7, pz[i] - tx[i] * lat); q.setFromEuler(e.set(0, Math.atan2(tx[i], tz[i]), 0)); m4.compose(v, q, s1); rg.setMatrixAt(rn++, m4); } rg.count = rn; rg.frustumCulled = false; trackGroup.add(rg); }
   /* his crowd art: spectators behind the barriers on both sides, one cutout per country */
   { const FAN = { egypt: 'eg', saudi: 'sa', uae: 'ae', qatar: 'qa', kuwait: 'kw', jordan: 'jo', morocco: 'ma', palestine: 'ps', lebanon: 'lb' };
-    const code = FAN[({ eg: 'egypt', sa: 'saudi', ae: 'uae', qa: 'qatar', kw: 'kuwait', jo: 'jordan', ma: 'morocco', ps: 'palestine', lb: 'lebanon' })[ENV.flag]] || null;
+    const code = FAN[ENV.flag === undefined ? S.env : (({ eg: 'egypt', sa: 'saudi', ae: 'uae', qa: 'qatar', kw: 'kuwait', jo: 'jordan', ma: 'morocco', ps: 'palestine', lb: 'lebanon' })[ENV.flag] || S.env)] || null;
     crowd.length = 0;
     if (code) {
       const ft = new THREE.TextureLoader().load('./racing/fx/fans/' + code + '.webp'); ft.colorSpace = THREE.SRGBColorSpace;
@@ -617,7 +618,6 @@ function mergeGeos(list) {
   const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); m.setIndex(idx); m.computeVertexNormals(); return m;
 }
 const pads = [];
-const crowd = [];
 window.__crowdInfo = () => crowd.slice(0, 6).map((f) => [+f.s.position.x.toFixed(3), +f.s.position.y.toFixed(3), +f.s.scale.y.toFixed(3)]);
 function updateCrowd(t) { // idle life in the stands: each sprite on its own phase, feet stay planted
   for (const f of crowd) {
