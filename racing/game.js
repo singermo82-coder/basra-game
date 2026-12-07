@@ -1010,7 +1010,7 @@ function aiInput(c, dt, base) {
 let state = 'menu', raceT = 0, cdT = 0, lapStart = 0, laps = 3; let finishOrder = [];
 const keys = {}; const touch = { s: 0, n: false, b: false, g: false, k: false, l: false, r: false };
 const TUI = (matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window || !!Q.get('touch')) && Math.min(screen.width, screen.height, innerWidth, innerHeight) >= 600; /* tablets only; phones keep the one-finger dial */ if (TUI) document.documentElement.classList.add('tui');
-let camMode = 0, camYaw = 0, camPos = new THREE.Vector3(), camInit = false, fov = 66;
+let camMode = 0, camYaw = 0, camPos = new THREE.Vector3(), camInit = false, _camSnap = false, fov = 66;
 let menuAng = 0;
 
 let ONLINE = null;
@@ -1386,9 +1386,10 @@ function updateCamera(dt0) {
   const OLD = Q.get('oldcam'); _cdt += (Math.min(dt0, 0.05) - _cdt) * 0.15; const dt = dt0; const KP = +(Q.get('kp') || 0) || 0; const ex = (k) => OLD ? Math.min(1, dt * k) : 1 - Math.exp(-k * dt);
   const c = player; if (!c) return; const sp = clamp(c.speed / (MAXV * 1.2), 0, 1.15);
   const velAng = c.speed > 6 ? Math.atan2(c.vx, c.vz) : c.h; const tgtYaw = lerpAngle(c.h, velAng, 0.35);
-  if (!camInit) { camYaw = c.h; camInit = true; const sd = [9.6, 14.5, 0][camMode] * CK, sh0 = [2.5, 6.0, 1.15][camMode] * (S.veh === 'kart' ? 0.78 : 0.85); camPos.set(c.x - Math.sin(camYaw) * sd, c.y + sh0, c.z - Math.cos(camYaw) * sd); _camY = null; }
+  if (!camInit) { camYaw = c.h; camInit = true; _camSnap = true; }
   camYaw = lerpAngle(camYaw, tgtYaw, ex(5));
   const CK = S.veh === 'kart' ? 0.56 : 0.82; const dist = ([9.6, 14.5, 0][camMode] + (camMode < 2 ? sp * 1.2 : 0)) * CK, height = [2.5, 6.0, 1.15][camMode] * (S.veh === 'kart' ? 0.78 : 0.85);
+  if (_camSnap) { _camSnap = false; camPos.set(c.x - Math.sin(camYaw) * dist, c.y + height, c.z - Math.cos(camYaw) * dist); _camY = null; }
   const bx = c.x - Math.sin(camYaw) * dist, bz = c.z - Math.cos(camYaw) * dist; let by = c.y + height; if (camMode === 2) { camPos.set(c.x + Math.sin(c.h) * 1.1, by, c.z + Math.cos(c.h) * 1.1); } else { camPos.lerp(new THREE.Vector3(bx, by, bz), camMode === 0 ? ex(KP || 9) : ex(KP || 7)); if (camPos.distanceTo(new THREE.Vector3(c.x, c.y, c.z)) > 25) camPos.set(bx, by, bz); }
   const [ni, nd] = nearest(camPos.x, camPos.z, c.hint); const gh = groundH(camPos.x, camPos.z, ni, nd); const rh = Math.abs(((camPos.x - px[ni]) * tz[ni] + (camPos.z - pz[ni]) * -tx[ni])) < GRAV ? py[ni] : gh; { const ty = Math.max(camPos.y, rh + 0.9); if (OLD || _camY === null || Math.abs(ty - _camY) > 8) _camY = ty; else _camY += (ty - _camY) * ex(12); camPos.y = _camY; }
   const sh = (REDUCED ? 0 : 1) * (fx.shake * 0.5 + (c.boost ? 0.1 : 0) + (sp > 0.7 ? 0.03 : 0) + (OLD && c.speed > 50 ? 0.015 : 0)); fx.shake *= Math.pow(0.02, dt0);
