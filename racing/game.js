@@ -1425,7 +1425,7 @@ function autoRes(ts) {
   const d = window.__dynRes || 1; const coarse = matchMedia('(pointer:coarse)').matches;
   if (fps < 38) {
     if (qLevel > 0) { qLevel--; applyQuality(); _dcool = ts + 3000; }
-    else { const floor = 0.75; if (d > floor) { window.__dynRes = Math.max(floor, d - 0.1); applyQuality(); _dcool = ts + 3000; } }
+    else { const floor = 1; if (d > floor) { window.__dynRes = Math.max(floor, d - 0.1); applyQuality(); _dcool = ts + 3000; } }
   }
 }
 const _dts = [0, 0, 0, 0, 0, 0]; let _dti = 0;
@@ -2405,7 +2405,7 @@ function openGarage() {
   });
   const cur = LIST.find((x) => x[0] === garSel) || LIST[0], lv = garLevel(cur[0]), pr = price(cur[0]);
   s.mk('div', 'left:392px;top:584px;width:492px;height:62px;border-radius:18px;background:rgba(9,8,7,.78);box-shadow:inset 0 0 0 2px rgba(255,196,80,.22)');
-  const car = s.mk('img', 'left:561px;top:262px;width:420px;height:244px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 18px 26px rgba(0,0,0,.75))');
+  const car = s.mk('img', 'left:522px;top:262px;width:420px;height:244px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 18px 26px rgba(0,0,0,.75))');
   car.src = 'racing/env/cars/' + S.env + '.webp'; car.alt = '';
   // idle turn on the turntable: a slow sweep of the photo, since the garage stage is his art plus a car picture
   if (!document.getElementById('garTurnCss')) { const gs = document.createElement('style'); gs.id = 'garTurnCss'; gs.textContent = '@keyframes garTurn{0%,100%{transform:perspective(1200px) rotateY(-9deg)}50%{transform:perspective(1200px) rotateY(9deg)}}'; document.head.appendChild(gs); }
