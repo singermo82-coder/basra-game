@@ -1016,8 +1016,10 @@ function stepCar(c, dt, inp, race) {
   // nitro
   const wantN = inp.nitro && c.nitro > 4 && !c.finishedAuto; if (wantN && c.human && !c._nOn) { c._nOn = 1; statAdd('nitro'); } if (!wantN) c._nOn = 0; c.boost = wantN || c.padBoost > 0; if (c.padBoost > 0) c.padBoost -= dt;
   if (wantN) c.nitro = Math.max(0, c.nitro - 26 * dt); else if (!c.boost) c.nitro = Math.min(100, c.nitro + 2.2 * dt);
+  if (c.oil > 0) c.oil -= dt;
+  if (c.punct > 0) c.punct -= dt;
   let cornerMul = 1; if (c.human && !Q.get('autopilot') && !c.finishedAuto) { let km = 0; for (let k = 0; k <= 22; k += 2) km = Math.max(km, cv[(i + k) % NN]); cornerMul = clamp(Math.sqrt(36 / Math.max(km, 1e-4)) * 1.0 / MAXV, 0.5, 1); }
-  const cap = MAXV * (c.boost ? 1.38 : 1) * (c.speedMul || 1) * cornerMul * (1 - rough);
+  const cap = MAXV * (c.boost ? 1.38 : 1) * (c.speedMul || 1) * cornerMul * (1 - rough) * (c.punct > 0 ? 0.58 : 1);
   let acc = inp.throttle ? 38 * clamp(1.15 - vf / cap, -0.6, 1.15) : 0; if (c.boost) acc += 42;
   if (vf > cap) acc -= (vf - cap) * 1.4;
   vf += acc * dt;
@@ -1049,6 +1051,8 @@ function stepCar(c, dt, inp, race) {
   const nfx = Math.sin(c.h), nfz = Math.cos(c.h), nrx = Math.cos(c.h), nrz = -Math.sin(c.h);
   c.vx = nfx * vf + nrx * vl; c.vz = nfz * vf + nrz * vl;
   }
+  if (c.oil > 0) { c.h += Math.sin(tAll * 9 + c.x * 0.7) * 2.1 * dt * clamp(Math.abs(vf) / 25, 0, 1); const ko = 1 - 0.45 * dt; c.vx *= ko; c.vz *= ko; }
+  if (c.punct > 0) { const kp = 1 - 1.1 * dt; c.vx *= kp; c.vz *= kp; }
   c.slip = Math.abs(vl);
   if (c.slip > 5 && Math.abs(vf) > 20) c.nitro = Math.min(100, c.nitro + (c.human ? 14 : 8) * dt);
   if (c.human) { if (c.slip > 5 && Math.abs(vf) > 20) { c.driftT = (c.driftT || 0) + dt; if (c.driftT >= 3) { c.driftT -= 3; c.drifts = (c.drifts || 0) + 1; } } else c.driftT = 0; }
@@ -1658,7 +1662,7 @@ function musicInit() {
 
 
 /* ---------- items: boxes, rocket, mine, shield, turbo (CTR style) ---------- */
-const itemBoxes = [], projectiles = [], mines = [];
+const itemBoxes = [], projectiles = [], mines = [], hazards = [];
 let itemBtn = null;
 function buildItemBoxes() {
   itemBoxes.length = 0;
@@ -1679,11 +1683,11 @@ const ITEM_ICON = {
   oil: '<svg viewBox="0 0 48 48"><defs><radialGradient id="icOl" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#6b5599"/><stop offset=".5" stop-color="#1d1730"/><stop offset="1" stop-color="#06050a"/></radialGradient></defs><ellipse cx="24" cy="34.5" rx="18" ry="9" fill="url(#icOl)" stroke="#05040a" stroke-width="2.2"/><ellipse cx="24" cy="34.5" rx="10.5" ry="4.8" fill="none" stroke="#8b74c9" stroke-width="2" opacity=".7"/><path d="M24 3.5c5.8 8 8.6 12.4 8.6 16.2A8.6 8.6 0 0 1 15.4 19.7C15.4 15.9 18.2 11.5 24 3.5z" fill="#141120" stroke="#05040a" stroke-width="2.4"/><path d="M21 12.4c-1.7 2.8-2.6 4.9-2.6 6.9" stroke="#9a86d8" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".9"/></svg>',
   caltrops: '<svg viewBox="0 0 48 48"><defs><linearGradient id="icCa" x1=".1" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#f4f7fc"/><stop offset=".5" stop-color="#aab6c8"/><stop offset="1" stop-color="#596475"/></linearGradient></defs><g fill="url(#icCa)" stroke="#151a21" stroke-width="2.4" stroke-linejoin="round"><path d="M24 3.5 28.4 21.6 24 26.4 19.6 21.6z"/><path d="M24 44.5 19.6 26.4 24 21.6 28.4 26.4z"/><path d="M3.5 24 21.6 19.6 26.4 24 21.6 28.4z"/><path d="M44.5 24 26.4 28.4 21.6 24 26.4 19.6z"/></g><circle cx="24" cy="24" r="4.2" fill="#39424f" stroke="#151a21" stroke-width="2.2"/></svg>'
 };
-function resetItems() { for (const p of projectiles) scene.remove(p.m); for (const m of mines) scene.remove(m.m); projectiles.length = 0; mines.length = 0; for (const b of itemBoxes) { b.t = 0; b.m.visible = true; } for (const c of cars) { c.item = null; c.itemT = 0; c.stun = 0; c.shield = 0; c.spin = 0; } updItemBtn(); }
-const ITEM_NAME = { rocket: 'صاروخ', mine: 'لغم', shield: 'درع', turbo: 'تيربو' };
+function resetItems() { for (const p of projectiles) scene.remove(p.m); for (const m of mines) scene.remove(m.m); for (const hz of hazards) scene.remove(hz.m); projectiles.length = 0; mines.length = 0; hazards.length = 0; for (const b of itemBoxes) { b.t = 0; b.m.visible = true; } for (const c of cars) { c.item = null; c.itemT = 0; c.stun = 0; c.shield = 0; c.spin = 0; c.oil = 0; c.punct = 0; } updItemBtn(); }
+const ITEM_NAME = { rocket: 'صاروخ', mine: 'لغم', shield: 'درع', turbo: 'تيربو', oil: 'زيت', caltrops: 'مسامير' };
 function updItemBtn() { if (!itemBtn) return; const it = player && player.item; itemBtn.innerHTML = it ? ITEM_ICON[it] : '';   /* the icon alone: he does not want the weapon named in words */ itemBtn.classList.toggle('has', !!it); itemBtn.style.display = it ? 'grid' : 'none'; itemBtn.setAttribute('aria-label', it ? ('السلاح: ' + (ITEM_NAME[it] || '')) : 'السلاح'); }
 function giveItem(c) {
-  if (c.item) return; const pool = ['rocket', 'rocket', 'mine', 'shield', 'turbo'];
+  if (c.item) return; const pool = ONLINE ? ['rocket', 'rocket', 'mine', 'shield', 'turbo'] : ['rocket', 'rocket', 'mine', 'shield', 'turbo', 'oil', 'caltrops'];
   c.item = pool[Math.floor(Math.random() * pool.length)]; c.itemT = 2.5 + Math.random() * 5; if (c.human) { sfx('pick'); updItemBtn(); }
 }
 function hitBanner(t, cls) { let b = $('#hitb'); if (!b) { b = document.createElement('div'); b.id = 'hitb'; document.getElementById('hud').appendChild(b); } b.textContent = t; b.className = cls + ' on'; clearTimeout(hitBanner._t); hitBanner._t = setTimeout(() => { b.className = ''; }, 2600); }
@@ -1699,6 +1703,29 @@ function useItem(c, ev) {
   if (!ev && (!c.item || state !== 'race')) return; const it = ev ? ev.it : c.item; if (!ev) { c.item = null; if (c.human) updItemBtn(); }
   if (it === 'shield') { c.shield = 7; }
   else if (it === 'turbo') { c.padBoost = 2.2; if (c.human) { fx.flash = 0.5; sfx('nitro'); } }
+  else if (it === 'oil' || it === 'caltrops') {
+    const isOil = it === 'oil', rr = isOil ? 3.3 : 2.7;
+    const x = ev ? ev.x : c.x - Math.sin(c.h) * 3.6, z = ev ? ev.z : c.z - Math.cos(c.h) * 3.6;
+    const grp = new THREE.Group();
+    if (isOil) {
+      const slick = new THREE.Mesh(new THREE.CircleGeometry(rr, 26), new THREE.MeshBasicMaterial({ color: 0x05050b, transparent: true, opacity: 0.94, depthWrite: false }));
+      slick.rotation.x = -Math.PI / 2; grp.add(slick);
+      const sheen = new THREE.Mesh(new THREE.RingGeometry(rr * 0.42, rr * 0.72, 26), new THREE.MeshBasicMaterial({ color: 0x7d5bd6, transparent: true, opacity: 0.5, depthWrite: false }));
+      sheen.rotation.x = -Math.PI / 2; sheen.position.y = 0.012; grp.add(sheen);
+      const edge = new THREE.Mesh(new THREE.RingGeometry(rr * 0.9, rr, 26), new THREE.MeshBasicMaterial({ color: 0xb49bff, transparent: true, opacity: 0.55, depthWrite: false }));
+      edge.rotation.x = -Math.PI / 2; edge.position.y = 0.014; grp.add(edge);
+    } else {
+      const mat = new THREE.MeshStandardMaterial({ color: 0xe4ecf8, metalness: 0.9, roughness: 0.22, emissive: 0x2a3550, emissiveIntensity: 0.55 });
+      for (let k = 0; k < 12; k++) {
+        const sp = new THREE.Group(); const a = k / 12 * Math.PI * 2, rad = k === 0 ? 0 : rr * (0.3 + Math.random() * 0.6);
+        for (const ax of [0, 1, 2]) { const spike = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.95, 5), mat); spike.position.y = 0.45; spike.rotation.set(ax === 0 ? 0 : (ax === 1 ? Math.PI / 2 : 0), 0, ax === 2 ? Math.PI / 2 : 0); sp.add(spike); }
+        sp.position.set(Math.cos(a) * rad, 0, Math.sin(a) * rad); grp.add(sp);
+      }
+    }
+    grp.position.set(x, c.y + 0.05, z); scene.add(grp);
+    hazards.push({ type: it, m: grp, x, z, r: rr, owner: c, t: 0, life: isOil ? 16 : 22 });
+    if (c.human) { sfx(isOil ? 'pass' : 'pop'); }
+  }
   else if (it === 'mine') {
     const m = new THREE.Group(); const b = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), new THREE.MeshStandardMaterial({ color: 0x1a1a1e, roughness: 0.5, metalness: 0.6 })); m.add(b);
     for (let k = 0; k < 8; k++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 6), b.material); const a = k / 8 * Math.PI * 2; sp.position.set(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55); sp.rotation.z = -Math.cos(a) * 1.57; sp.rotation.x = Math.sin(a) * 1.57; m.add(sp); }
@@ -1762,6 +1789,17 @@ function itemsUpdate(dt) {
     g.position.x += Math.sin(p.h) * p.sp * dt; g.position.z += Math.cos(p.h) * p.sp * dt; g.rotation.y = p.h; glow.emit(g.position.x, g.position.y, g.position.z, 0, 0.5, 0, 0.35, 1.8, 0.4, 1, 0.7, 0.2, 1, 0.94); glow.emit(g.position.x, g.position.y, g.position.z, 0, 0.8, 0, 1.1, 1.2, 3.2, 0.75, 0.75, 0.72, 0.75, 0.97);
     if (done) { scene.remove(g); projectiles.splice(k, 1); }
   }
+  for (let k = hazards.length - 1; k >= 0; k--) {
+    const hz = hazards[k]; hz.t += dt;
+    if (hz.t > hz.life) { scene.remove(hz.m); hazards.splice(k, 1); continue; }
+    for (const c of cars) {
+      if (c.finished || c.left || c.dnf) continue;
+      if (ONLINE && !c.human) continue;
+      if (Math.hypot(c.x - hz.x, c.z - hz.z) > hz.r) continue;
+      if (hz.type === 'oil') { if (!(c.oil > 0)) { c.oil = 1.7; if (c.human) { fx.shake = Math.max(fx.shake, 0.35); sfx('pass'); } } }
+      else if (!(c.punct > 0)) { c.punct = 2.6; for (let j = 0; j < 12; j++) sparkFx.emit(c.x, c.y + 0.35, c.z, (Math.random() - 0.5) * 11, 2 + Math.random() * 6, (Math.random() - 0.5) * 11, 0.45, 1.5, 0.35, 1, 0.86, 0.3, 1, 0.95); if (c.human) { fx.shake = Math.max(fx.shake, 0.7); sfx('boom'); } }
+    }
+  }
   for (let k = mines.length - 1; k >= 0; k--) {
     const m = mines[k]; m.t += dt; m.gl.material.opacity = 0.5 + 0.5 * Math.sin(tAll * 8); let hitc = null;
     for (const c of cars) if (!c.finished && (!ONLINE || c.human) && (c !== m.owner || m.t > m.arm) && Math.hypot(c.x - m.x, c.z - m.z) < 2.4) { hitc = c; break; }
@@ -1773,7 +1811,7 @@ function itemsUpdate(dt) {
   const fire = (e) => { e.preventDefault(); e.stopPropagation(); if (player) useItem(player); };
   b.addEventListener('pointerdown', fire); b.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
   if (window.__race) window.__race.giveItem = (it) => { player.item = it; updItemBtn(); };
-  window.__items = { give: (it) => { player.item = it; updItemBtn(); }, use: () => useItem(player), boxes: itemBoxes, mines, projectiles };
+  window.__items = { give: (it) => { player.item = it; updItemBtn(); }, use: () => useItem(player), boxes: itemBoxes, mines, projectiles, hazards };
 })();
 
 
