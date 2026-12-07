@@ -1654,7 +1654,8 @@ async function ensureVeh(v) {
 async function boot() {
   walletApply(); resize(); addEventListener('resize', resize); applyQuality(); mmInit();
   vmodels.kart = buildKarts(CAR_HEX); useVeh(); buildMenu();
-  $('#loading').classList.add('off'); // menu UI is usable immediately; assets stream in behind it
+  // the splash stays up until he taps his own start button; the menu is already usable behind it
+  if (window.__splashReady) window.__splashReady(); else $('#loading').classList.add('off');
   window.__greyAudit = () => { const out = []; const v = new THREE.Vector3();
     scene.traverse((o) => { if (!o.isMesh && !o.isInstancedMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
       for (const m of ms) { if (!m) continue; if (m.map) continue;

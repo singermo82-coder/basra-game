@@ -103,8 +103,11 @@ button:active{transform:scale(.96)}
 #resList li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.07)}
 #resList li.me{background:rgba(244,197,111,.28);border:1px solid var(--gold);font-weight:900}#resList em{font-style:normal;direction:ltr;color:#ffe7bd}
 #resNote{font-size:13px;color:#ffe7bd;min-height:16px}
-#loading{position:fixed;inset:0;background:#1b1230;display:grid;place-items:center;text-align:center;z-index:9;transition:opacity .4s}#loading.off{opacity:0;pointer-events:none}
-#loading b{font-size:30px;color:var(--gold)}
+#loading{position:fixed;inset:0;background:#08060c;z-index:9;transition:opacity .45s}#loading.off{opacity:0;pointer-events:none}
+#loading.ready{cursor:pointer}
+#splashArt{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#splashBar{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.12)}
+#splashFill{display:block;height:100%;width:4%;background:linear-gradient(90deg,#ff3b30,#ffd45a);transition:width .25s linear}
 @media (max-height:520px){.speed{bottom:6px}#spd{font-size:40px}.ctl{bottom:10px}}
 @font-face{font-family:Lalezar;src:url(racing/fonts/lalezar-ar.woff2) format('woff2');font-display:swap;unicode-range:U+0600-06FF,U+FB50-FDFF,U+FE70-FEFC}
 @font-face{font-family:Cairo;font-weight:900;src:url(racing/fonts/cairo900-ar.woff2) format('woff2');font-display:swap;unicode-range:U+0600-06FF,U+FB50-FDFF,U+FE70-FEFC}
@@ -514,7 +517,14 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 </div></div>
 <div id="results" class="ov"><div class="box"><h2 id="resTitle"></h2><ul id="resList"></ul><div id="resNote"></div><button class="go" id="again" style="min-height:50px;font-size:18px">سباق جديد</button><button id="toMenu">القائمة</button></div></div>
 <div id="busy"><i></i><span id="busyMsg"></span></div>
-<div id="loading"><div><b id="loadName">ARAB RUSH</b><p id="loadMsg">جاري التحميل…</p></div></div>
+<div id="loading"><img id="splashArt" src="./racing/fx/splash.webp" alt="Arab Drift"><div id="splashBar"><i id="splashFill"></i></div></div>
+<script>
+(function(){var L=document.getElementById('loading'),F=document.getElementById('splashFill'),p=0.05,rdy=false;
+function tick(){if(rdy)return;var n=performance.getEntriesByType('resource').length,t=Math.min(0.92,0.05+n/60);if(t>p)p=t;F.style.width=(p*100).toFixed(1)+'%';requestAnimationFrame(tick)}
+window.__splashReady=function(){rdy=true;F.style.width='100%';L.classList.add('ready')};
+L.addEventListener('click',function(){if(!rdy)return;L.classList.add('off');setTimeout(function(){L.style.display='none'},500);var g=document.getElementById('go');if(g)g.click()});
+tick();})();
+</script>
 <script type="module" src="./racing/game.js?v=tab22"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('./racing-sw.js?v=1',{scope:'./racing.html'}).catch(function(){})})</script>
 </body>
