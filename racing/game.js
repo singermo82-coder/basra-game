@@ -342,7 +342,7 @@ function buildTrack() {
     q.setFromEuler(e.set(0, rnd() * 6.28, 0)); m4.compose(new THREE.Vector3(x, y - 0.2, z), q, sc); trees.setMatrixAt(tc, m4); const PR = PROPS[S.env] || PROPS.saudi; trees.setColorAt(tc, col.setHSL(PR.hue[0] + rnd() * (PR.hue[1] - PR.hue[0]), PR.sat[0] + rnd() * (PR.sat[1] - PR.sat[0]), PR.lit[0] + rnd() * (PR.lit[1] - PR.lit[0]))); tc++;
   }
   trees.count = tc; trees.castShadow = q0.shadow > 0; trees.frustumCulled = false; trackGroup.add(trees);
-  const rk = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.6, 0), new THREE.MeshLambertMaterial({ color: 0x8a8478, flatShading: true }), 140); let rc = 0;
+  const rk = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.6, 0), new THREE.MeshLambertMaterial({ color: new THREE.Color(ENV.gravCol || 0x8a8478).multiplyScalar(0.82), flatShading: true }), 140); let rc = 0;
   for (let t = 0; t < 400 && rc < 140; t++) {
     const i = (rnd() * NN) | 0; const side = rnd() < 0.5 ? -1 : 1; const lat = 15 + rnd() * 70; const x = px[i] + tz[i] * lat * side, z = pz[i] - tx[i] * lat * side; const [ni, d] = nearest(x, z, -1); if (d < 15) continue;
     const s = 0.5 + rnd() * 1.8; q.setFromEuler(e.set(rnd() * 3, rnd() * 3, rnd() * 3)); m4.compose(new THREE.Vector3(x, groundH(x, z, ni, d) + s * 0.3, z), q, new THREE.Vector3(s * 1.3, s * 0.8, s)); rk.setMatrixAt(rc++, m4);
@@ -896,7 +896,7 @@ async function setEnv(name) {
   try { await loadEnv(name); } catch (e) { console.error('env', e); window.__err = String(e); busyErr('تعذّر تحميل البيئة، جرّب تاني'); }
   busy(-1);
 }
-const MATCOL = (nm, E, rnd2) => { const pick = (a) => a[(rnd2 * a.length) | 0]; if (/woodBark/.test(nm)) return E.bark; if (/woodBirch/.test(nm)) return 0xd8d0be; if (/woodInner/.test(nm)) return 0xc8a878; if (/leafsDark/.test(nm)) return pick(E.leafDark); if (/leafsFall/.test(nm)) return pick([0xd88a2a, 0xc86a20, 0xe0a030]); if (/leafs/.test(nm)) return pick(E.leaf); if (/dirt|stone|default/i.test(nm)) return E.rockC || 0x8a8478; if (/grass/.test(nm)) return E.leaf[0]; return 0x888888; };
+const MATCOL = (nm, E, rnd2) => { const pick = (a) => a[(rnd2 * a.length) | 0]; if (/woodBark/.test(nm)) return E.bark; if (/woodBirch/.test(nm)) return 0xd8d0be; if (/woodInner/.test(nm)) return 0xc8a878; if (/leafsDark/.test(nm)) return pick(E.leafDark); if (/leafsFall/.test(nm)) return pick([0xd88a2a, 0xc86a20, 0xe0a030]); if (/leafs/.test(nm)) return pick(E.leaf); if (/dirt|stone|default/i.test(nm)) return E.rockC || (ENV && ENV.gravCol ? new THREE.Color(ENV.gravCol).multiplyScalar(0.78) : 0x8a8478); if (/grass/.test(nm)) return E.leaf[0]; return 0x888888; };
 const matCache = {};
 function envMat(nm, E, v) { const key = E.label + nm + v; return (matCache[key] ||= new THREE.MeshLambertMaterial({ color: MATCOL(nm, E, v / 3), flatShading: false })); }
 const AINAMES = ['زكي', 'حودة', 'أبو سريع', 'سمسم', 'الريس'];
@@ -1455,6 +1455,7 @@ async function boot() {
   walletApply(); resize(); addEventListener('resize', resize); applyQuality(); mmInit();
   vmodels.kart = buildKarts(CAR_HEX); useVeh(); buildMenu();
   $('#loading').classList.add('off'); // menu UI is usable immediately; assets stream in behind it
+  window.__greyAudit = () => { const out = []; scene.traverse((o) => { if (!o.isMesh && !o.isInstancedMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { if (!m) continue; if (m.map) continue; const c = m.color; const grey = c ? (Math.abs(c.r - c.g) < 0.09 && Math.abs(c.g - c.b) < 0.09) : false; const col = c ? '#' + c.getHexString() : 'none'; out.push({ name: o.name || (o.parent && o.parent.name) || '?', geo: o.geometry && o.geometry.type, col, grey, lambert: m.type, verts: o.geometry ? (o.geometry.attributes.position ? o.geometry.attributes.position.count : 0) : 0, pos: [Math.round(o.position.x), Math.round(o.position.y), Math.round(o.position.z)] }); } }); return out; };
   window.__renderer = renderer; window.__race = { results: () => { if (player) { player.finished = player.fin = raceT || 61.5; } showResults(); }, camStep: (dt) => { updateCamera(dt); camera.updateMatrixWorld(); const v = new THREE.Vector3(player.x, player.y + 0.5, player.z).project(camera); return [v.x, v.y, camera.position.distanceTo(new THREE.Vector3(player.x, player.y, player.z))]; }, setCamMode: (m) => { camMode = m; }, get state() { return state; }, get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, ready: false };
   if (S.veh !== 'kart') ensureVeh(S.veh); /* car downloads in parallel with the environment */
   busy(1, 'جاري تحميل البيئة…');
