@@ -1321,6 +1321,8 @@ function toMenu() { champRace = false; { const nt = document.getElementById('nea
 function startGame() { if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.add('off');
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
   if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
+  // far camera is the default at the start of every race; a mid-race choice is not carried over
+  camMode = 1; camInit = false; _camSnap = true;
 }
 let lastCd = 4;
 let pendingStart = !!window.__earlyGo; window.__gameLoaded = true;
