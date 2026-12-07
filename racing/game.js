@@ -60,13 +60,6 @@ function nearTint(img) { // carry his photo's own ground colour down over the ne
   } catch (e) { el.dataset.ready = ''; }
 }
 const PLATE_SKY = { egypt: 0x914b3c, saudi: 0x906149, uae: 0x8b584b, qatar: 0x925950, kuwait: 0x8e584c, palestine: 0x925946, morocco: 0x904d46, jordan: 0x8e5142, lebanon: 0xad6657 };
-const PLATE_ALL = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'palestine', 'morocco', 'jordan', 'lebanon'];
-let _prefetched = false;
-function prefetchPlates() { // warm the other eight while he is still in the menu
-  if (_prefetched) return; _prefetched = true;
-  const L = new THREE.TextureLoader();
-  for (const id of PLATE_ALL) L.load('./racing/env/src/' + id + '-sky.webp', (t) => { t.dispose(); }, undefined, () => { });
-}
 function placeBackdrop() { // lazy: photo becomes the whole background, never blocks Start
   const file = ENV.bgPhoto, seq = ++BGSEQ;
   if (!file) { bgState.ready = false; bgMat.map = null; bgMat.visible = false; return; }
@@ -1685,7 +1678,7 @@ async function boot() {
   busy(1, 'جاري تحميل البيئة…');
   let ok = false; for (let a = 0; a < 2 && !ok; a++) { try { applyEnv(await prepEnv(S.env)); ok = true; } catch (e) { console.error('env', e); window.__err = String(e); } }
   if (!ok) { busyErr('تعذّر تحميل البيئة'); S.env = 'forest'; try { applyEnv(await prepEnv('forest')); ok = true; } catch (e) { } }
-  if (ok) { buildTrack(); useVeh(); showMenuCar(); prefetchPlates(); window.__race.ready = true; window.__err = ''; }
+  if (ok) { buildTrack(); useVeh(); showMenuCar(); window.__race.ready = true; window.__err = ''; }
   busy(-1); frame();
   loadGLB('./racing/models/decoration-tents.glb', 1).then((t) => { tentsModel = t; }).catch(() => { });
   if (Q.get('demo')) { startGame(); }
