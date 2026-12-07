@@ -527,7 +527,7 @@ tr=0.06+n/55,tt=0.10+0.82*(1-Math.exp(-el/4.5)),t=Math.min(0.93,Math.max(tr,tt))
 if(t>p)p=t;F.style.width=(p*100).toFixed(1)+'%';requestAnimationFrame(tick)}
 window.__splashReady=function(){rdy=true;F.style.width='100%';L.classList.add('ready')};
 function hide(){L.classList.add('off');setTimeout(function(){L.style.display='none'},500)}
-L.addEventListener('click',function(){if(!rdy)return;hide();var g=document.getElementById('go');if(g)g.click()});
+L.addEventListener('click',function(){if(!rdy)return;hide()});
 var art=document.getElementById('splashArt'),hs=document.getElementById('splashSet');
 function placeHs(){if(!art||!hs)return;var nw=art.naturalWidth||900,nh=art.naturalHeight||507,r=art.getBoundingClientRect();if(!r.width||!r.height)return;
 var sc=Math.min(r.width/nw,r.height/nh),w=nw*sc,h=nh*sc,x=r.left+(r.width-w)/2,y=r.top+(r.height-h)/2;
