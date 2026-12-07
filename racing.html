@@ -106,7 +106,9 @@ button:active{transform:scale(.96)}
 #loading{position:fixed;inset:0;background:#08060c;z-index:9;transition:opacity .45s}#loading.off{opacity:0;pointer-events:none}
 #loading.ready{cursor:pointer}
 #splashArt{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
-#splashBar{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.12)}
+#splashBar{position:absolute;left:calc(10px + var(--sal));right:calc(10px + var(--sar));bottom:calc(10px + var(--sab));height:5px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.splashHs{position:absolute;display:none;background:transparent;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#loading.ready .splashHs{display:block}
 #splashFill{display:block;height:100%;width:4%;background:linear-gradient(90deg,#ff3b30,#ffd45a);transition:width .25s linear}
 @media (max-height:520px){.speed{bottom:6px}#spd{font-size:40px}.ctl{bottom:10px}}
 @font-face{font-family:Lalezar;src:url(racing/fonts/lalezar-ar.woff2) format('woff2');font-display:swap;unicode-range:U+0600-06FF,U+FB50-FDFF,U+FE70-FEFC}
@@ -517,12 +519,19 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 </div></div>
 <div id="results" class="ov"><div class="box"><h2 id="resTitle"></h2><ul id="resList"></ul><div id="resNote"></div><button class="go" id="again" style="min-height:50px;font-size:18px">سباق جديد</button><button id="toMenu">القائمة</button></div></div>
 <div id="busy"><i></i><span id="busyMsg"></span></div>
-<div id="loading"><img id="splashArt" src="./racing/fx/splash.webp" alt="Arab Drift"><div id="splashBar"><i id="splashFill"></i></div></div>
+<div id="loading"><img id="splashArt" src="./racing/fx/splash.webp" alt="Arab Drift"><button id="splashSet" class="splashHs" aria-label="الإعدادات"></button><div id="splashBar"><i id="splashFill"></i></div></div>
 <script>
 (function(){var L=document.getElementById('loading'),F=document.getElementById('splashFill'),p=0.05,rdy=false;
 function tick(){if(rdy)return;var n=performance.getEntriesByType('resource').length,t=Math.min(0.92,0.05+n/60);if(t>p)p=t;F.style.width=(p*100).toFixed(1)+'%';requestAnimationFrame(tick)}
 window.__splashReady=function(){rdy=true;F.style.width='100%';L.classList.add('ready')};
 L.addEventListener('click',function(){if(!rdy)return;L.classList.add('off');setTimeout(function(){L.style.display='none'},500);var g=document.getElementById('go');if(g)g.click()});
+var art=document.getElementById('splashArt'),hs=document.getElementById('splashSet');
+function placeHs(){if(!art||!hs)return;var nw=art.naturalWidth||900,nh=art.naturalHeight||507,r=art.getBoundingClientRect();if(!r.width||!r.height)return;
+var sc=Math.min(r.width/nw,r.height/nh),w=nw*sc,h=nh*sc,x=r.left+(r.width-w)/2,y=r.top+(r.height-h)/2;
+hs.style.left=(x+w*0.236)+'px';hs.style.top=(y+h*0.859)+'px';hs.style.width=(w*0.120)+'px';hs.style.height=(h*0.068)+'px'}
+if(art){if(art.complete)placeHs();else art.addEventListener('load',placeHs)}
+addEventListener('resize',placeHs);
+if(hs)hs.addEventListener('click',function(e){e.stopPropagation();if(!rdy)return;L.classList.add('off');setTimeout(function(){L.style.display='none'},500);var sb=document.getElementById('setBtn');if(sb)sb.click()});
 tick();})();
 </script>
 <script type="module" src="./racing/game.js?v=tab23"></script>
