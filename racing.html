@@ -183,6 +183,32 @@ html,body,button{font-family:Cairo,Tahoma,Arial,sans-serif}
 .lrow{display:flex;gap:8px}.lrow button{flex:1;font-weight:900}#privP{display:none;gap:8px}.lbox,.lbox *{min-width:0}#privP .lrow{flex-wrap:wrap}#privP input{flex:1 1 90px}#privP.on{display:grid}#privOut{text-align:center;font-weight:900;font-size:26px;letter-spacing:6px;color:#ffd45a;direction:ltr;min-height:30px}
 #glare{position:fixed;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;pointer-events:none;opacity:0;mix-blend-mode:screen;background:radial-gradient(circle,rgba(255,255,255,.75) 0,var(--gc,#ffd9a0) 1.2%,rgba(255,200,140,.28) 5%,rgba(255,190,120,.10) 14%,rgba(255,190,120,0) 38%);will-change:opacity,left,top}
 #lobPick{display:none}#lobby.pick #lobPick{display:block}#lobby.pick #slots,#lobby.pick .lcount,#lobby.pick .lbar,#lobby.pick #lobNote,#lobby.pick .lmock,#lobby.pick #lobPriv,#lobby.pick #privP,#lobby.pick #lobLeave,#lobPriv{display:none!important}
+/* phone: room code and join controls on first paint, nothing clipped */
+@media (max-height:600px),(max-width:520px){
+  #lobby .lbox>*{order:5}
+  #lobby .lbox>h2{order:0}
+  #lobby .lbox>.lname{order:1}
+  #lobby .lbox>#privP{order:2}
+  #lobby .lbox>#slots{order:3}
+  #lobby .lbox>.lrow{order:6}
+  #lobby .lbox>.lcount{order:7}
+  #lobby .lbox>.lbar{order:8}
+  #lobby .lbox>.lnote{order:9}
+  #lobby .lbox>.lmock{order:10}
+  #privOut{font-size:22px;letter-spacing:4px;min-height:24px}
+}
+@media (max-height:600px){
+  #lobby .lbox{padding:10px 12px;gap:6px;margin:6px auto 10px;border-radius:18px}
+  #lobby .lbox>h2{font-size:26px;line-height:1.15}
+  #lobby .lbox>.lname input{min-height:38px}
+  #lobby .lbox>#privP{gap:6px}
+  #lobby .lbox>#slots{gap:5px}
+  #lobby .lbox>#slots .sl{min-height:40px;padding:3px 8px;grid-template-columns:32px 1fr auto}
+  #lobby .lbox>#slots .sl .av{width:32px;height:32px;font-size:15px}
+  #lobby .lbox>.lrow button{min-height:40px;font-size:15px}
+  #lobby .lbox>.lcount b{font-size:24px}
+  #lobby .lbox>.lnote,#lobby .lbox>.lmock{font-size:10px}
+}
 /* touch controls (tablet/phone): steer left, gas/brake/nitro right */
 #tctl{direction:ltr;display:none;position:absolute;inset:0;pointer-events:none;z-index:3}
 html.tui #tctl{display:block}html.tui #dial,html.tui #nitroBtn,html.tui #hint{display:none!important}
@@ -299,6 +325,33 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 #menu .floorWash{position:absolute;left:0;bottom:0;width:64%;height:34%;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(6,6,9,0) 0,rgba(6,6,9,.35) 40%,rgba(6,6,9,.55) 100%);-webkit-mask-image:linear-gradient(90deg,#000 0,#000 50%,rgba(0,0,0,0) 96%);mask-image:linear-gradient(90deg,#000 0,#000 50%,rgba(0,0,0,0) 96%)}
 #menu .fg{display:none!important}
 @media (max-height:560px){#menu #floorArt{width:44%}#menu #logoArt{width:calc(var(--u)*31);right:calc(var(--u)*2.6)}}
+/* phone portrait: panels fit the width, logo above them, car scaled down */
+@media (orientation:portrait) and (max-width:600px){
+  body.skinned #menu{--u:calc(100vw / 49)}
+  #menu #logoArt{width:calc(var(--u)*30);right:calc(var(--u)*3);top:calc(var(--u)*1.2)}
+  #menu .lcol{left:calc(var(--u)*2);width:calc(var(--u)*18.6);top:calc(var(--u)*15.4)}
+  #menu .cpan{left:calc(var(--u)*21.6);width:calc(var(--u)*24.4);top:calc(var(--u)*15.2)}
+  #menu .lcol button{font-size:calc(var(--u)*1.62)}
+  #menu .lcol button.go{font-size:calc(var(--u)*1.9)}
+  #menu #heroWrap{width:calc(var(--u)*38)!important;right:calc(var(--u)*2)!important;top:92%}
+  #menu #roadBand{width:100%}
+  #menu #floorArt{width:72%}
+}
+/* phone portrait: two-row top bar so every control is reachable */
+@media (orientation:portrait) and (max-width:600px){
+  #menu .top{flex-wrap:wrap;height:auto;row-gap:calc(var(--u)*.4);padding-top:calc(env(safe-area-inset-top) + calc(var(--u)*.6));padding-bottom:calc(var(--u)*.7)}
+  #menu .pl{width:auto;margin-right:auto}
+  #menu .sp{display:none}
+  #menu .nav{order:3;flex:1 0 100%;justify-content:center;margin:calc(var(--u)*.5) 0 0;gap:calc(var(--u)*.45)}
+  #menu .nav button{min-width:calc(var(--u)*6.2);height:calc(var(--u)*5.4);padding:0 calc(var(--u)*.4)}
+  #menu .nav button span{display:none}
+  #menu .nav button svg{width:calc(var(--u)*2.4);height:calc(var(--u)*2.4)}
+  #menu .chip{height:calc(var(--u)*3.6);font-size:calc(var(--u)*1.35);margin-right:calc(var(--u)*.5)}
+  #menu .chip svg{width:calc(var(--u)*2);height:calc(var(--u)*2)}
+  #menu .gear{width:calc(var(--u)*3.8);height:calc(var(--u)*3.8);margin-left:calc(var(--u)*.5)}
+  #menu .gear svg{width:calc(var(--u)*2.6);height:calc(var(--u)*2.6)}
+  #menu .stage{top:calc(var(--u)*11.6 + env(safe-area-inset-top))}
+}
 /* stub screens: title in the art's ribbon, close top-left, note at the foot */
 #scr .sin{position:absolute;inset:0;display:block;padding:0}
 #scr .shd{position:absolute;left:0;right:0;top:max(2.2vh,env(safe-area-inset-top));display:flex;justify-content:center;align-items:center;pointer-events:none}
