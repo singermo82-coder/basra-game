@@ -1683,7 +1683,7 @@ function resetItems() { for (const p of projectiles) scene.remove(p.m); for (con
 const ITEM_NAME = { rocket: 'صاروخ', mine: 'لغم', shield: 'درع', turbo: 'تيربو' };
 function updItemBtn() { if (!itemBtn) return; const it = player && player.item; itemBtn.innerHTML = it ? ITEM_ICON[it] : '';   /* the icon alone: he does not want the weapon named in words */ itemBtn.classList.toggle('has', !!it); itemBtn.style.display = it ? 'grid' : 'none'; itemBtn.setAttribute('aria-label', it ? ('السلاح: ' + (ITEM_NAME[it] || '')) : 'السلاح'); }
 function giveItem(c) {
-  if (c.item) return; const first = rankOf(c) === 1; const pool = first ? ['mine', 'shield', 'turbo'] : ['rocket', 'rocket', 'mine', 'shield', 'turbo'];
+  if (c.item) return; const pool = ['rocket', 'rocket', 'mine', 'shield', 'turbo'];
   c.item = pool[Math.floor(Math.random() * pool.length)]; c.itemT = 2.5 + Math.random() * 5; if (c.human) { sfx('pick'); updItemBtn(); }
 }
 function hitBanner(t, cls) { let b = $('#hitb'); if (!b) { b = document.createElement('div'); b.id = 'hitb'; document.getElementById('hud').appendChild(b); } b.textContent = t; b.className = cls + ' on'; clearTimeout(hitBanner._t); hitBanner._t = setTimeout(() => { b.className = ''; }, 2600); }
@@ -1716,10 +1716,19 @@ function useItem(c, ev) {
       if (ahead < 0.25) continue;
       if (d < bd) { bd = d; tg = o; }
     }
+    if (!tg) for (const o of cars) {
+      // nothing ahead: the leader's rocket turns round and takes the nearest car behind
+      if (o === c || o.finished || o.left) continue;
+      const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz);
+      if (d < 1 || d > 900) continue;
+      const behind = -(Math.sin(c.h) * dx + Math.cos(c.h) * dz) / d;
+      if (behind < 0.25) continue;
+      if (d < bd) { bd = d; tg = o; }
+    }
     const g = new THREE.Group(); const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.2, 10), new THREE.MeshStandardMaterial({ color: 0xe8e8ee, metalness: 0.5, roughness: 0.3 })); body.rotation.x = Math.PI / 2; g.add(body);
     const nose = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 10), new THREE.MeshStandardMaterial({ color: 0xe02020 })); nose.rotation.x = Math.PI / 2; nose.position.z = 0.8; g.add(nose);
     const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,200,80,1)', 'rgba(255,100,20,.6)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); fl.scale.set(3.2, 3.2, 1); fl.position.z = -1.0; g.add(fl);
-    g.scale.setScalar(2.4); g.position.set(c.x + Math.sin(c.h) * 3, c.y + 1.1, c.z + Math.cos(c.h) * 3); const hh = ev ? ev.h : c.h, spd = ev ? ev.sp : Math.max(c.speed, 40) + 26; g.rotation.y = hh; scene.add(g); projectiles.push({ m: g, tg, owner: c, t: 0, h: hh, sp: spd }); sfx('rocket'); if (ONLINE && !ev) netEv({ e: 'rkt', h: +hh.toFixed(3), sp: +spd.toFixed(1), tg: tg ? tg.pid : null });
+    g.scale.setScalar(2.4); const hh = ev ? ev.h : (tg ? Math.atan2(tg.x - c.x, tg.z - c.z) : c.h), spd = ev ? ev.sp : Math.max(c.speed, 40) + 26; g.position.set(c.x + Math.sin(hh) * 3, c.y + 1.1, c.z + Math.cos(hh) * 3); g.rotation.y = hh; scene.add(g); projectiles.push({ m: g, tg, owner: c, t: 0, h: hh, sp: spd }); sfx('rocket'); if (ONLINE && !ev) netEv({ e: 'rkt', h: +hh.toFixed(3), sp: +spd.toFixed(1), tg: tg ? tg.pid : null });
   }
 }
 function itemsUpdate(dt) {
