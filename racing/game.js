@@ -39,6 +39,8 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(66, 1, 0.5, 2600);
 const HORIZ_FRAC = 0.56;   // where the true horizon sits, as a fraction of screen height from the top: his photo owns everything above it
+let HORIZ_FAR = 0.38;   // far camera: horizon higher up the frame so his landmarks read at a distance and his plate is drawn smaller
+window.__hfFar = (v) => { HORIZ_FAR = v; };
 /* ---------- screen-space backdrop (arcade style): his photo fills the view behind the world ---------- */
 const bgScene = new THREE.Scene(); const bgCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 10); bgCam.position.z = 1;
 const bgMat = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, transparent: true, toneMapped: false });
@@ -95,15 +97,15 @@ function drawBackdrop(dt) { // place the photo so its horizon row sits on the ga
   const vFov = cam.fov * Math.PI / 180;
   const photoAng = (ENV.bgFov || 50) * Math.PI / 180;    // angular width the photo represents
   const ndcPerRadY = 1 / (vFov / 2), ndcPerRadX = 1 / (Math.tan(vFov / 2) * cam.aspect);
-  let wNdc = Math.max(2.6, photoAng * ndcPerRadX) * (ENV.bgZoom || 1.35);   // zoom his plate up so the city reads large
+  let wNdc = Math.max(2.2, photoAng * ndcPerRadX * (ENV.bgZoom || 1.35));   // floor is 2 plus the pan clamp either side, so his plate is drawn as small as it can be without an edge
   let hNdc = wNdc * cam.aspect / ar;   // photo keeps its true aspect in NDC
   // never leave a band without picture: grow the photo until it covers the frame top and bottom whatever its aspect is
-  const hMin = Math.max((1 - horY) / Math.max(0.05, horizonRow), (1 + horY) / Math.max(0.05, 1 - horizonRow));
+  const hMin = (1 - horY) / Math.max(0.05, horizonRow);   // cover the frame top only: the ground already fills everything below the horizon
   if (hNdc < hMin) { const k = hMin / hNdc; hNdc = hMin; wNdc *= k; }
   // vertical: photo horizon (fraction from top) must land at horY
   const centreY = horY + hNdc * (horizonRow - 0.5);   // photo horizon row lands exactly on the game horizon
   if (bgState.yaw0 === undefined) bgState.yaw0 = camYaw;   // photo centre = the heading at first draw
-  const pan = Math.max(-0.30, Math.min(0.30, -(camYaw - bgState.yaw0) * ndcPerRadX)); // slide with heading, clamped so no edge shows
+  const pan = Math.max(-0.10, Math.min(0.10, -(camYaw - bgState.yaw0) * ndcPerRadX)); // slide with heading, clamped so no edge shows
   bgQuad.scale.set(wNdc / 2, hNdc / 2, 1);
   bgQuad.position.set(pan, centreY + (bgState.lift || 0) + (ENV.bgLift || 0), 0);
   bgQuad.material.opacity = 1; bgState.horY = horY;
@@ -1628,11 +1630,11 @@ function updateCamera(dt0) {
   const sh = (REDUCED ? 0 : 1) * (fx.shake * 0.5 + (c.boost ? 0.1 : 0) + (sp > 0.7 ? 0.03 : 0) + (OLD && c.speed > 50 ? 0.015 : 0)); fx.shake *= Math.pow(0.02, dt0);
   camera.position.copy(camPos); camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh;
   const la = camMode === 2 ? 30 : 7; let tgtY = c.y + (camMode === 2 ? 1.0 : 2.2);
-  if (camMode !== 2) { const th = Math.tan(fov * Math.PI / 360); tgtY = camPos.y + (HORIZ_FRAC * 2 - 1) * th * (dist + la); }
+  if (camMode !== 2) { const th = Math.tan(fov * Math.PI / 360); const hf = camMode === 1 ? HORIZ_FAR : HORIZ_FRAC; tgtY = camPos.y + (hf * 2 - 1) * th * (dist + la); }
   camera.lookAt(c.x + Math.sin(camYaw) * la, tgtY, c.z + Math.cos(camYaw) * la);
   if (window.__lmView) { camera.position.copy(window.__lmView.p); camera.lookAt(window.__lmView.t); } // debug: landmark screenshots
   const base = camera.aspect < 0.8 ? 74 : 64; const ft = base + sp * 22 + (c.boost ? 18 : 0); fov += (ft - fov) * Math.min(1, dt * 4); camera.fov = fov; camera.updateProjectionMatrix();
-  { const far = camMode === 1 && !PANO; if (far !== _farMode) { _farMode = far; applyQuality(); if (sun && QSET[qLevel].shadow) sun.castShadow = !far; } if (ENV) { scene.fog.far = far ? Math.min(ENV.fogF, 520) : ENV.fogF; scene.fog.near = far ? Math.min(ENV.fogN, 90) : ENV.fogN; camera.far = far ? 700 : 2600; } }
+  { const far = camMode === 1 && !PANO; if (far !== _farMode) { _farMode = far; applyQuality(); const nte = document.getElementById('nearTint'); if (nte) nte.style.setProperty('--nf-top', ((far ? HORIZ_FAR : HORIZ_FRAC) * 100).toFixed(1) + '%'); if (sun && QSET[qLevel].shadow) sun.castShadow = !far; } if (ENV) { scene.fog.far = far ? Math.min(ENV.fogF, 520) : ENV.fogF; scene.fog.near = far ? Math.min(ENV.fogN, 90) : ENV.fogN; camera.far = far ? 700 : 2600; } }
   { const nt = document.getElementById('nearTint'); if (nt && nt.dataset.ready) nt.style.opacity = '1'; }
   sun.position.set(c.x, c.y, c.z).addScaledVector(SUNDIR, 150); sun.target.position.set(c.x, c.y, c.z); sun.target.updateMatrixWorld();
   drawLines(sp, c.boost); fx.flash = Math.max(0, fx.flash - dt * 2.2); { const fo = (fx.flash * 0.35 + (c.boost ? 0.12 : 0)).toFixed(2); if (fo !== _fo) { _fo = fo; _flashEl.style.opacity = fo; } }
