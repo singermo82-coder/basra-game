@@ -1701,7 +1701,17 @@ function useItem(c, ev) {
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,50,30,1)', 'rgba(255,30,20,.5)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); gl.scale.set(1.6, 1.6, 1); gl.position.y = 0.75; m.add(gl);
     const x = ev ? ev.x : c.x - Math.sin(c.h) * 3.4, z = ev ? ev.z : c.z - Math.cos(c.h) * 3.4; const id = ev ? ev.id : (c.pid || 'l') + '-' + (++_mid); m.position.set(x, c.y + 0.6, z); scene.add(m); mines.push({ m, gl, x, z, owner: c, t: 0, arm: 0.8, id }); if (ONLINE && !ev) netEv({ e: 'mine', x: +x.toFixed(2), z: +z.toFixed(2), id });
   } else if (it === 'rocket') {
-    let tg = null, bd = 1e9; if (ev) tg = cars.find((o) => o.pid === ev.tg) || null; else for (const o of cars) { if (o === c) continue; const d = (o.prog - c.prog) * SP; if (d > 0 && d < bd) { bd = d; tg = o; } }
+    let tg = null, bd = 1e9;
+    if (ev) tg = cars.find((o) => o.pid === ev.tg) || null;
+    else for (const o of cars) {
+      // lock the nearest car physically ahead in the firing cone; lap accounting is not used
+      if (o === c || o.finished || o.left) continue;
+      const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz);
+      if (d < 1 || d > 900) continue;
+      const ahead = (Math.sin(c.h) * dx + Math.cos(c.h) * dz) / d;
+      if (ahead < 0.25) continue;
+      if (d < bd) { bd = d; tg = o; }
+    }
     const g = new THREE.Group(); const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.2, 10), new THREE.MeshStandardMaterial({ color: 0xe8e8ee, metalness: 0.5, roughness: 0.3 })); body.rotation.x = Math.PI / 2; g.add(body);
     const nose = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 10), new THREE.MeshStandardMaterial({ color: 0xe02020 })); nose.rotation.x = Math.PI / 2; nose.position.z = 0.8; g.add(nose);
     const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,200,80,1)', 'rgba(255,100,20,.6)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); fl.scale.set(3.2, 3.2, 1); fl.position.z = -1.0; g.add(fl);
@@ -1717,8 +1727,25 @@ function itemsUpdate(dt) {
     c.shieldSp.visible = c.shield > 0;
   }
   for (let k = projectiles.length - 1; k >= 0; k--) {
-    const p = projectiles[k]; p.t += dt; const g = p.m; let done = p.t > 4;
-    if (p.tg) { const dx = p.tg.x - g.position.x, dz = p.tg.z - g.position.z, d = Math.hypot(dx, dz) || 1; const th = Math.atan2(dx, dz); p.h += clamp(((th - p.h + Math.PI * 3) % (Math.PI * 2)) - Math.PI, -6 * dt, 6 * dt); if (d < 3) { if (!ONLINE || p.owner.human) { stunCar(p.tg, p.owner); if (ONLINE && p.tg.pid) netEv({ e: 'hit', to: p.tg.pid }); } done = true; } }
+    const p = projectiles[k]; p.t += dt; const g = p.m; let done = p.t > 20;
+    // homing: keep the lock, retarget if the target is gone, never expire short of a car ahead
+    if (p.tg && (p.tg.finished || p.tg.dnf)) p.tg = null;
+    if (!p.tg) {
+      let bd = 1e9;
+      for (const o of cars) {
+        if (o === p.owner || o.finished || o.left || o.dnf) continue;
+        const dd = Math.hypot(o.x - g.position.x, o.z - g.position.z);
+        if (dd < bd && dd < 900) { bd = dd; p.tg = o; }
+      }
+      if (!p.tg) done = true;
+    }
+    if (p.tg) {
+      p.sp = Math.max(p.sp, (p.tg.speed || 0) + 30);
+      const dx = p.tg.x - g.position.x, dz = p.tg.z - g.position.z, d = Math.hypot(dx, dz) || 1;
+      const th = Math.atan2(dx, dz);
+      p.h += clamp(((th - p.h + Math.PI * 3) % (Math.PI * 2)) - Math.PI, -9 * dt, 9 * dt);
+      if (d < 3) { if (!ONLINE || p.owner.human) { stunCar(p.tg, p.owner); if (ONLINE && p.tg.pid) netEv({ e: 'hit', to: p.tg.pid }); } done = true; }
+    }
     g.position.x += Math.sin(p.h) * p.sp * dt; g.position.z += Math.cos(p.h) * p.sp * dt; g.rotation.y = p.h; glow.emit(g.position.x, g.position.y, g.position.z, 0, 0.5, 0, 0.35, 1.8, 0.4, 1, 0.7, 0.2, 1, 0.94); glow.emit(g.position.x, g.position.y, g.position.z, 0, 0.8, 0, 1.1, 1.2, 3.2, 0.75, 0.75, 0.72, 0.75, 0.97);
     if (done) { scene.remove(g); projectiles.splice(k, 1); }
   }
@@ -2395,7 +2422,7 @@ function closeSettings() { if (setEl) setEl.classList.remove('on'); }
 
 /* ---------- rocket lock marker on the car ahead ---------- */
 let lockEl = null; const _lv = new THREE.Vector3();
-function lockTarget() { if (!player || !player.item || player.item !== 'rocket') return null; let tg = null, bd = 1e9; for (const o of cars) { if (o === player) continue; const d = (o.prog - player.prog) * SP; if (d > 0 && d < bd) { bd = d; tg = o; } } return bd < 220 ? tg : null; }
+function lockTarget() { if (!player || !player.item || player.item !== 'rocket') return null; let tg = null, bd = 1e9; for (const o of cars) { if (o === player || o.finished || o.left) continue; const dx = o.x - player.x, dz = o.z - player.z, d = Math.hypot(dx, dz); if (d < 1 || d > 900) continue; const ahead = (Math.sin(player.h) * dx + Math.cos(player.h) * dz) / d; if (ahead < 0.25) continue; if (d < bd) { bd = d; tg = o; } } return bd < 900 ? tg : null; }
 function lockUpdate() {
   if (!lockEl) { lockEl = document.createElement('div'); lockEl.id = 'lock'; lockEl.innerHTML = '<b></b><i></i>'; document.body.appendChild(lockEl); }
   const tg = state === 'race' ? lockTarget() : null; if (!tg) { lockEl.style.display = 'none'; return; }
