@@ -59,9 +59,24 @@ function nearTint(img) { // carry his photo's own ground colour down over the ne
     el.dataset.ready = '1';
   } catch (e) { el.dataset.ready = ''; }
 }
+const PLATE_SKY = { egypt: 0x914b3c, saudi: 0x906149, uae: 0x8b584b, qatar: 0x925950, kuwait: 0x8e584c, palestine: 0x925946, morocco: 0x904d46, jordan: 0x8e5142, lebanon: 0xad6657 };
+const PLATE_ALL = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'palestine', 'morocco', 'jordan', 'lebanon'];
+let _prefetched = false;
+function prefetchPlates() { // warm the other eight while he is still in the menu
+  if (_prefetched) return; _prefetched = true;
+  const L = new THREE.TextureLoader();
+  for (const id of PLATE_ALL) L.load('./racing/env/src/' + id + '-sky.webp', (t) => { t.dispose(); }, undefined, () => { });
+}
 function placeBackdrop() { // lazy: photo becomes the whole background, never blocks Start
   const file = ENV.bgPhoto, seq = ++BGSEQ;
   if (!file) { bgState.ready = false; bgMat.map = null; bgMat.visible = false; return; }
+  { // flat sky in the plate's own average colour, so no frame can ever catch a band with no picture
+    const c = document.createElement('canvas'); c.width = 1280; c.height = 801; const g = c.getContext('2d');
+    g.fillStyle = '#' + (PLATE_SKY[S.env] || 0x8e584c).toString(16).padStart(6, '0'); g.fillRect(0, 0, 1280, 801);
+    const ft = new THREE.CanvasTexture(c); ft.colorSpace = THREE.SRGBColorSpace;
+    if (bgTex) bgTex.dispose();
+    bgTex = ft; bgMat.map = ft; bgMat.needsUpdate = true; bgMat.visible = true; bgState.ready = true;
+  }
   new THREE.TextureLoader().load('./racing/env/' + file, (tex) => {
     if (seq !== BGSEQ || ENV.bgPhoto !== file) { tex.dispose(); return; }
     tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -87,8 +102,11 @@ function drawBackdrop(dt) { // place the photo so its horizon row sits on the ga
   const vFov = cam.fov * Math.PI / 180;
   const photoAng = (ENV.bgFov || 50) * Math.PI / 180;    // angular width the photo represents
   const ndcPerRadY = 1 / (vFov / 2), ndcPerRadX = 1 / (Math.tan(vFov / 2) * cam.aspect);
-  const wNdc = Math.max(2.6, photoAng * ndcPerRadX) * (ENV.bgZoom || 1.35);   // zoom his plate up so the city reads large
-  const hNdc = wNdc * cam.aspect / ar;   // photo keeps its true aspect in NDC
+  let wNdc = Math.max(2.6, photoAng * ndcPerRadX) * (ENV.bgZoom || 1.35);   // zoom his plate up so the city reads large
+  let hNdc = wNdc * cam.aspect / ar;   // photo keeps its true aspect in NDC
+  // never leave a band without picture: grow the photo until it covers the frame top and bottom whatever its aspect is
+  const hMin = Math.max((1 - horY) / Math.max(0.05, horizonRow), (1 + horY) / Math.max(0.05, 1 - horizonRow));
+  if (hNdc < hMin) { const k = hMin / hNdc; hNdc = hMin; wNdc *= k; }
   // vertical: photo horizon (fraction from top) must land at horY
   const centreY = horY + hNdc * (horizonRow - 0.5);   // photo horizon row lands exactly on the game horizon
   if (bgState.yaw0 === undefined) bgState.yaw0 = camYaw;   // photo centre = the heading at first draw
@@ -1410,7 +1428,7 @@ async function boot() {
   busy(1, 'جاري تحميل البيئة…');
   let ok = false; for (let a = 0; a < 2 && !ok; a++) { try { applyEnv(await prepEnv(S.env)); ok = true; } catch (e) { console.error('env', e); window.__err = String(e); } }
   if (!ok) { busyErr('تعذّر تحميل البيئة'); S.env = 'forest'; try { applyEnv(await prepEnv('forest')); ok = true; } catch (e) { } }
-  if (ok) { buildTrack(); useVeh(); showMenuCar(); window.__race.ready = true; window.__err = ''; }
+  if (ok) { buildTrack(); useVeh(); showMenuCar(); prefetchPlates(); window.__race.ready = true; window.__err = ''; }
   busy(-1); frame();
   loadGLB('./racing/models/decoration-tents.glb', 1).then((t) => { tentsModel = t; }).catch(() => { });
   if (Q.get('demo')) { startGame(); }
