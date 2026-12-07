@@ -591,18 +591,23 @@ function roadSigns(E) {
   poles.count = spots.length; poles.frustumCulled = false; trackGroup.add(poles); mats.forEach((m, k) => { m.count = cnt[k]; m.frustumCulled = false; trackGroup.add(m); });
   if (E.guard) { const rg = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.34, SP * 1.05), new THREE.MeshStandardMaterial({ color: 0xc9ced4, metalness: 0.7, roughness: 0.35 }), NN * 2); let rn = 0; for (let i = 0; i < NN; i++) for (const sd of [-1, 1]) { const lat = (BARR + 0.6) * sd; v.set(px[i] + tz[i] * lat, py[i] + 0.7, pz[i] - tx[i] * lat); q.setFromEuler(e.set(0, Math.atan2(tx[i], tz[i]), 0)); m4.compose(v, q, s1); rg.setMatrixAt(rn++, m4); } rg.count = rn; rg.frustumCulled = false; trackGroup.add(rg); }
   /* his crowd art: spectators behind the barriers on both sides, one cutout per country */
-  { const FAN = { egypt: 'eg', saudi: 'sa', uae: 'ae', qatar: 'qa', kuwait: 'kw', jordan: 'jo', morocco: 'ma' };
-    const code = FAN[({ eg: 'egypt', sa: 'saudi', ae: 'uae', qa: 'qatar', kw: 'kuwait', jo: 'jordan', ma: 'morocco' })[ENV.flag]] || null;
+  { const FAN = { egypt: 'eg', saudi: 'sa', uae: 'ae', qatar: 'qa', kuwait: 'kw', jordan: 'jo', morocco: 'ma', palestine: 'ps', lebanon: 'lb' };
+    const code = FAN[({ eg: 'egypt', sa: 'saudi', ae: 'uae', qa: 'qatar', kw: 'kuwait', jo: 'jordan', ma: 'morocco', ps: 'palestine', lb: 'lebanon' })[ENV.flag]] || null;
+    crowd.length = 0;
     if (code) {
       const ft = new THREE.TextureLoader().load('./racing/fx/fans/' + code + '.webp'); ft.colorSpace = THREE.SRGBColorSpace;
       const fm = new THREE.SpriteMaterial({ map: ft, transparent: true, depthWrite: false });
-      const step = 17, gap = Math.max(1, Math.round(step / (LEN / NN)));
+      const wide = (code === 'ps' || code === 'lb');
+      const fw = wide ? 13.6 : 4.6, fh = wide ? 3.3 : 4.1;
+      const step = wide ? 14 : 17, gap = Math.max(1, Math.round(step / (LEN / NN)));
       for (let sd = -1; sd <= 1; sd += 2) for (let i = 0; i < NN; i += gap) {
         const lat = (BARR + 2.4) * sd;
         const sp2 = new THREE.Sprite(fm);
-        sp2.scale.set(4.6, 4.1, 1);
-        sp2.position.set(px[i] + tz[i] * lat, py[i] + 1.9, pz[i] - tx[i] * lat);
+        sp2.scale.set(fw, fh, 1);
+        const bx = px[i] + tz[i] * lat, bz = pz[i] - tx[i] * lat, by = py[i] + fh / 2 - 0.1;
+        sp2.position.set(bx, by, bz);
         sp2.renderOrder = 3; trackGroup.add(sp2);
+        crowd.push({ s: sp2, bx, by, bz, ph: Math.random() * 6.283, amp: 0.55 + Math.random() * 0.45, sway: 0.5 + Math.random() * 0.5, sx: fw, sy: fh });
       }
     } }
 }
@@ -612,6 +617,16 @@ function mergeGeos(list) {
   const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); m.setIndex(idx); m.computeVertexNormals(); return m;
 }
 const pads = [];
+const crowd = [];
+window.__crowdInfo = () => crowd.slice(0, 6).map((f) => [+f.s.position.x.toFixed(3), +f.s.position.y.toFixed(3), +f.s.scale.y.toFixed(3)]);
+function updateCrowd(t) { // idle life in the stands: each sprite on its own phase, feet stay planted
+  for (const f of crowd) {
+    const w = Math.sin(t * 1.7 + f.ph);
+    f.s.position.y = f.by + w * 0.05 * f.amp;
+    f.s.position.x = f.bx + Math.sin(t * 0.9 + f.ph * 1.7) * 0.06 * f.sway;
+    f.s.scale.y = f.sy * (1 + 0.014 * Math.sin(t * 2.6 + f.ph));
+  }
+}
 
 /* ---------- particles ---------- */
 class Particles {
@@ -1439,6 +1454,7 @@ function frame(ts) {
   autoRes(ts || performance.now());
   let dt = Math.min(clock.getDelta(), 0.05); const realDt = dt; { _dts[_dti++ % 6] = dt; if (_dti > 6) { let a = 0; for (let i = 0; i < 6; i++) a += _dts[i]; const m = a / 6; if (Math.abs(dt - m) < m * 0.6 + 0.004) dt = m * 0.5 + dt * 0.5; } } if (Q.get("fixed")) dt = 1 / 30; tAll += dt;
   advance(dt);
+  if (state === 'race') updateCrowd(tAll);
   if (state === 'menu') { menuAng += dt * 0.35; if (menuCar) { const c = menuCar; const r = 10.5; camera.position.set(c.x + Math.sin(menuAng + c.h) * r, c.y + 2.6 + Math.sin(menuAng * 0.7) * 0.4, c.z + Math.cos(menuAng + c.h) * r); camera.lookAt(c.x, c.y - 1.6, c.z); camera.fov = 44; camera.updateProjectionMatrix(); menuCar.root.position.y = c.y; sun.position.set(c.x, 0, c.z).addScaledVector(SUNDIR, 120); sun.target.position.set(c.x, c.y, c.z); sun.target.updateMatrixWorld(); } else { const f = trackFrame(5); camera.position.set(f.x + 20, f.y + 8, f.z - 20); camera.lookAt(f.x, f.y + 1, f.z + 60); } }
   else updateCamera(dt);
   sky.position.copy(camera.position); sunSprite.position.copy(camera.position).addScaledVector(SUNDIR, 1500);
