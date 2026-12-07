@@ -912,8 +912,8 @@ ENVS.saudi = { ...ENVS.saudi, bg: null, pano: null, panoRep: 2.0, panoH: 942.5, 
 // per-country horizon rows measured off the 2560x1440 plate re-cuts (egypt keeps its own 0.563)
 const PLATE_HZ = { saudi: 0.5165, jordan: 0.5399, lebanon: 0.5122, qatar: 0.5058, uae: 0.5154, kuwait: 0.5090, palestine: 0.5058, morocco: 0.5143 };
 for (const id of Object.keys(PLATE_HZ)) if (ENVS[id]) ENVS[id] = { ...ENVS[id], bgHorizon: PLATE_HZ[id] };
-const PLATE_LIFT = { saudi: 0.40, jordan: 0.40, lebanon: 0, uae: 0.40, kuwait: 0.40, qatar: 0.40, palestine: 0.40, morocco: 0.40 }; // plates whose lower half is empty ground: raise the picture so his landmarks stay in frame
-for (const id of Object.keys(PLATE_LIFT)) if (ENVS[id]) ENVS[id] = { ...ENVS[id], bgLift: PLATE_LIFT[id] };
+// no plate lift: translating the plate up pushed his landmarks off the top edge and uncovered a band of the plate's own sand above the horizon
+
 
 let LMP = null, LMSEQ = 0;
 function placeLandmark() { // lazy: fetched after the track is up, never blocks Start
