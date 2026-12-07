@@ -1054,18 +1054,21 @@ const AINAMES = ['زكي', 'حودة', 'أبو سريع', 'سمسم', 'الري�
 const PHOTO_TEX = {};
 function photoTex(url, cb) {
   let e = PHOTO_TEX[url];
-  if (!e) { e = PHOTO_TEX[url] = { wait: [cb] }; new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, MAXANI); e.tex = t; e.wait.forEach((f) => f(t)); e.wait = []; }, undefined, (err) => { console.warn('car photo', url, err); }); }
+  if (!e) { e = PHOTO_TEX[url] = { wait: [cb] }; new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, MAXANI); e.tex = t; e.wait.forEach((f) => f(t)); e.wait = []; }, undefined, (err) => { console.warn('car photo', url, err); const w = e.wait; delete PHOTO_TEX[url]; e.wait = []; w.forEach((f) => { try { f(null); } catch (x) {} }); }); }
   else if (e.tex) cb(e.tex); else e.wait.push(cb);
 }
 function photoCar(c, id) {
   if (!c || !id) return;
-  c.m.visible = false;                                     // the generic 3D model is replaced; the ground shadow stays
   if (c.blob) c.blob.scale.set(1.5, 0.95, 1);
   const mat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false });
-  const sp = new THREE.Sprite(mat); sp.renderOrder = 4; c.tilt.add(sp); c.photo = sp;
+  const sp = new THREE.Sprite(mat); sp.renderOrder = 4; sp.visible = false; c.tilt.add(sp); c.photo = sp;
   const fit = (img) => { const ar = (img && img.width) ? img.height / img.width : 0.58; const H = 1.875, W = Math.max(2.4, Math.min(3.6, H / ar)); sp.scale.set(W, H, 1); sp.position.set(0, H * 0.5 - 0.12, 0); };
   fit(null);
-  photoTex('racing/env/cars/' + id + '.webp', (t) => { mat.map = t; mat.needsUpdate = true; fit(t.image); });
+  photoTex('racing/env/cars/' + id + '.webp', (t) => {
+    if (!t) return;                                        // photo failed to load: the 3D model stays, never a white quad
+    mat.map = t; mat.needsUpdate = true; fit(t.image);
+    sp.visible = true; c.m.visible = false;                 // hide the model only once the photo is really there
+  });
 }
 function photoRival(c, id) {
   if (!c || !id) return;
@@ -1073,7 +1076,7 @@ function photoRival(c, id) {
   const sp = new THREE.Sprite(mat); sp.renderOrder = 4; sp.visible = false; c.tilt.add(sp); c.photo = sp;
   const fit = (img) => { const ar = (img && img.width) ? img.height / img.width : 0.58; const H = 1.875, W = Math.max(2.4, Math.min(3.6, H / ar)); sp.scale.set(W, H, 1); sp.position.set(0, H * 0.5 - 0.12, 0); };
   fit(null);
-  photoTex('racing/env/cars/' + id + '.webp', (t) => { mat.map = t; mat.needsUpdate = true; fit(t.image); });
+  photoTex('racing/env/cars/' + id + '.webp', (t) => { if (!t) return; mat.map = t; mat.needsUpdate = true; fit(t.image); });
 }
 class Car {
   constructor(model, human, name) {
@@ -1538,7 +1541,7 @@ function frame(ts) {
   smoke.update(dt); glow.update(dt); nitroFx.update(dt); sparkFx.update(dt); dustFx.update(dt);
   for (const p of pads) p.m.material.opacity = 0.65 + 0.35 * Math.sin(tAll * 6 + p.i);
   audioUpdate(); lockUpdate(); glareUpdate();
-  for (const c of cars) { if (!c.photo || c === player) continue; const dx = camera.position.x - c.x, dz = camera.position.z - c.z; const l = Math.hypot(dx, dz) || 1; const behind = -(Math.sin(c.h) * dx + Math.cos(c.h) * dz) / l; const rear = behind > 0.42; if (c.photo.visible !== rear) { c.photo.visible = rear; c.m.visible = !rear; } }
+  for (const c of cars) { if (!c.photo || c === player) continue; const dx = camera.position.x - c.x, dz = camera.position.z - c.z; const l = Math.hypot(dx, dz) || 1; const behind = -(Math.sin(c.h) * dx + Math.cos(c.h) * dz) / l; const rear = behind > 0.42 && !!(c.photo.material && c.photo.material.map); if (c.photo.visible !== rear) { c.photo.visible = rear; c.m.visible = !rear; } }
   drawBackdrop(realDt);
   if (bgState.ready) { renderer.autoClear = true; renderer.render(bgScene, bgCam); renderer.autoClear = false; renderer.render(scene, camera); renderer.autoClear = true; } else renderer.render(scene, camera);
   // perf governor
