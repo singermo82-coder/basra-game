@@ -584,24 +584,29 @@ function nightProps(q0, col) {
 function chevTex(dir) { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#1f7a3a'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#ffd400'; g.fillRect(8, 8, 240, 112); g.strokeStyle = '#111'; g.lineWidth = 14; g.lineJoin = 'miter'; for (const ox of [-34, 34]) { g.beginPath(); g.moveTo(128 + ox - dir * 26, 24); g.lineTo(128 + ox + dir * 26, 64); g.lineTo(128 + ox - dir * 26, 104); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 function buildCrowd() {
   const FAN = { egypt: 'eg', saudi: 'sa', uae: 'ae', qatar: 'qa', kuwait: 'kw', jordan: 'jo', morocco: 'ma', palestine: 'ps', lebanon: 'lb' };
-      const code = FAN[ENV.flag === undefined ? S.env : (({ eg: 'egypt', sa: 'saudi', ae: 'uae', qa: 'qatar', kw: 'kuwait', jo: 'jordan', ma: 'morocco', ps: 'palestine', lb: 'lebanon' })[ENV.flag] || S.env)] || null;
-      crowd.length = 0;
-      if (code) {
-        const ft = new THREE.TextureLoader().load('./racing/fx/fans/' + code + '.webp'); ft.colorSpace = THREE.SRGBColorSpace;
-        const fm = new THREE.SpriteMaterial({ map: ft, transparent: true, depthWrite: false });
-        const wide = (code === 'ps' || code === 'lb');
-        const fw = wide ? 13.6 : 4.6, fh = wide ? 3.3 : 4.1;
-        const step = wide ? 14 : 17, gap = Math.max(1, Math.round(step / (LEN / NN)));
-        for (let sd = -1; sd <= 1; sd += 2) for (let i = 0; i < NN; i += gap) {
-          const lat = (BARR + 2.4) * sd;
-          const sp2 = new THREE.Sprite(fm);
-          sp2.scale.set(fw, fh, 1);
-          const bx = px[i] + tz[i] * lat, bz = pz[i] - tx[i] * lat, by = py[i] + fh / 2 - 0.1;
-          sp2.position.set(bx, by, bz);
-          sp2.renderOrder = 3; trackGroup.add(sp2);
-          crowd.push({ s: sp2, bx, by, bz, ph: Math.random() * 6.283, amp: 0.55 + Math.random() * 0.45, sway: 0.5 + Math.random() * 0.5, sx: fw, sy: fh });
-        }
-      }
+  const code = FAN[ENV.flag === undefined ? S.env : (({ eg: 'egypt', sa: 'saudi', ae: 'uae', qa: 'qatar', kw: 'kuwait', jo: 'jordan', ma: 'morocco', ps: 'palestine', lb: 'lebanon' })[ENV.flag] || S.env)] || null;
+  crowd.length = 0;
+  if (!code) return;
+  const wide = (code === 'ps' || code === 'lb');
+  const tiles = wide ? 3 : 1, mats = [];
+  for (let k = 0; k < tiles; k++) {
+    const ft = new THREE.TextureLoader().load('./racing/fx/fans/' + code + (wide ? k : '') + '.webp');
+    ft.colorSpace = THREE.SRGBColorSpace;
+    mats.push(new THREE.SpriteMaterial({ map: ft, transparent: true, depthWrite: false }));
+  }
+  const fh = wide ? 3.3 : 4.1;
+  const fw = wide ? (code === 'lb' ? fh * 1.332 : fh * 1.416) : 4.6;
+  const step = wide ? fw * 1.02 : 17, gap = Math.max(1, Math.round(step / (LEN / NN)));
+  let pick = 0;
+  for (let sd = -1; sd <= 1; sd += 2) for (let i = 0; i < NN; i += gap) {
+    const lat = (BARR + 2.4) * sd;
+    const sp2 = new THREE.Sprite(mats[pick++ % mats.length]);
+    sp2.scale.set(fw, fh, 1);
+    const bx = px[i] + tz[i] * lat, bz = pz[i] - tx[i] * lat, by = py[i] + fh / 2 - 0.1;
+    sp2.position.set(bx, by, bz);
+    sp2.renderOrder = 3; trackGroup.add(sp2);
+    crowd.push({ s: sp2, bx, by, bz, ph: Math.random() * 6.283, amp: 0.55 + Math.random() * 0.45, sway: 0.5 + Math.random() * 0.5, sx: fw, sy: fh });
+  }
 }
 function roadSigns(E) {
   const q = new THREE.Quaternion(), v = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1), m4 = new THREE.Matrix4(), e = new THREE.Euler();
