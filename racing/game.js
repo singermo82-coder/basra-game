@@ -1727,12 +1727,19 @@ function useItem(c, ev) {
     const x = ev ? ev.x : c.x - Math.sin(c.h) * 3.6, z = ev ? ev.z : c.z - Math.cos(c.h) * 3.6;
     const grp = new THREE.Group();
     if (isOil) {
-      const slick = new THREE.Mesh(new THREE.CircleGeometry(rr, 26), new THREE.MeshBasicMaterial({ color: 0x05050b, transparent: true, opacity: 0.94, depthWrite: false }));
+      const slick = new THREE.Mesh(new THREE.CircleGeometry(rr, 32), new THREE.MeshBasicMaterial({ color: 0x3a2763, transparent: true, opacity: 0.9, depthWrite: false }));
       slick.rotation.x = -Math.PI / 2; grp.add(slick);
-      const sheen = new THREE.Mesh(new THREE.RingGeometry(rr * 0.42, rr * 0.72, 26), new THREE.MeshBasicMaterial({ color: 0x7d5bd6, transparent: true, opacity: 0.5, depthWrite: false }));
-      sheen.rotation.x = -Math.PI / 2; sheen.position.y = 0.012; grp.add(sheen);
-      const edge = new THREE.Mesh(new THREE.RingGeometry(rr * 0.9, rr, 26), new THREE.MeshBasicMaterial({ color: 0xb49bff, transparent: true, opacity: 0.55, depthWrite: false }));
-      edge.rotation.x = -Math.PI / 2; edge.position.y = 0.014; grp.add(edge);
+      // wet film: opaque spectral bands, so the slick throws a rainbow like real oil instead of one flat violet shape
+      const bands = [0x8a4bff, 0x2f6bff, 0x1fc9c0, 0x8fd63a, 0xffd23a, 0xff5aa8];
+      for (let b = 0; b < bands.length; b++) {
+        const r0 = rr * (0.08 + b * 0.145), r1 = r0 + rr * 0.175;
+        const film = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 34), new THREE.MeshBasicMaterial({ color: bands[b], transparent: true, opacity: 0.62, depthWrite: false }));
+        film.rotation.x = -Math.PI / 2; film.position.y = 0.012 + b * 0.0015; grp.add(film);
+      }
+      const gleam = new THREE.Mesh(new THREE.RingGeometry(rr * 0.50, rr * 0.90, 34), new THREE.MeshBasicMaterial({ color: 0xc9b2ff, transparent: true, opacity: 0.30, blending: THREE.AdditiveBlending, depthWrite: false }));
+      gleam.rotation.x = -Math.PI / 2; gleam.position.y = 0.024; grp.add(gleam);
+      const edge = new THREE.Mesh(new THREE.RingGeometry(rr * 0.92, rr, 34), new THREE.MeshBasicMaterial({ color: 0xe2d2ff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
+      edge.rotation.x = -Math.PI / 2; edge.position.y = 0.028; grp.add(edge);
     } else {
       const mat = new THREE.MeshStandardMaterial({ color: 0xe4ecf8, metalness: 0.9, roughness: 0.22, emissive: 0x2a3550, emissiveIntensity: 0.55 });
       for (let k = 0; k < 12; k++) {
