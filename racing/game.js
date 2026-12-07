@@ -122,7 +122,8 @@ const MAXANI = renderer.capabilities.getMaxAnisotropy();
 
 function applyQuality() {
   const q = QSET[qLevel];
-  const prCap = (S.quality === 'auto' && matchMedia('(pointer:coarse)').matches) ? Math.min(1.5, Math.max(q.pr, 1.5)) : q.pr;
+  const coarse = matchMedia('(pointer:coarse)').matches;
+  const prCap = (S.quality === 'auto' && coarse) ? Math.min(devicePixelRatio || 1, Math.max(q.pr, 2)) : q.pr;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, prCap) * (window.__dynRes || 1));
   renderer.shadowMap.enabled = q.shadow > 0;
   if (sun) {
@@ -1413,8 +1414,11 @@ function autoRes(ts) {
   if (state !== 'race') { _fa = 0; _fn = 0; _ft = ts; return; }
   _fn++; if (ts - _ft < 2000) return;
   const fps = _fn * 1000 / (ts - _ft); _fn = 0; _ft = ts; if (ts < _dcool) return;
-  const d = window.__dynRes || 1;
-  if (fps < 38 && d > 0.7) { window.__dynRes = Math.max(0.7, d - 0.1); applyQuality(); _dcool = ts + 3000; }
+  const d = window.__dynRes || 1; const coarse = matchMedia('(pointer:coarse)').matches;
+  if (fps < 38) {
+    if (qLevel > 0) { qLevel--; applyQuality(); _dcool = ts + 3000; }
+    else { const floor = coarse ? 1 : 0.7; if (d > floor) { window.__dynRes = Math.max(floor, d - 0.1); applyQuality(); _dcool = ts + 3000; } }
+  }
 }
 const _dts = [0, 0, 0, 0, 0, 0]; let _dti = 0;
 let _lastR = 0, _hid = false;
