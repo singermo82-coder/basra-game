@@ -369,8 +369,10 @@ function buildTrack() {
   { // roadside tents: three different structures, not one asset in nine countries
     const P0 = PROPS[S.env] || PROPS.saudi;
     const STYLE = { saudi: 'majlis', uae: 'majlis', qatar: 'majlis', kuwait: 'majlis', egypt: 'canopy', palestine: 'canopy', jordan: 'canopy', morocco: 'parasol', lebanon: 'parasol' }[S.env] || 'canopy';
-    const cloth = new THREE.MeshLambertMaterial({ color: P0.tents });
-    const cloth2 = new THREE.MeshLambertMaterial({ color: new THREE.Color(P0.tents).multiplyScalar(0.66) });
+    const stripe = canvasTex(64, 64, (g, w, h) => { const c = '#' + new THREE.Color(P0.tents).getHexString(); g.fillStyle = c; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.55)'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 8, h); g.fillStyle = 'rgba(0,0,0,.10)'; for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1); });
+    stripe.wrapS = stripe.wrapT = THREE.RepeatWrapping; stripe.repeat.set(3, 1); stripe.colorSpace = THREE.SRGBColorSpace;
+    const cloth = new THREE.MeshLambertMaterial({ map: stripe, color: 0xffffff });
+    const cloth2 = new THREE.MeshLambertMaterial({ map: stripe, color: new THREE.Color(0xbfae8e) });
     const pole = new THREE.MeshLambertMaterial({ color: 0x6b5334 });
     const tent = (style) => {
       const g = new THREE.Group();
@@ -381,8 +383,7 @@ function buildTrack() {
         for (const sx of [-5.2, 5.2]) for (const sz of [-2.4, 2.4]) put(new THREE.CylinderGeometry(0.09, 0.11, 2.6, 5), pole, sx, 1.3, sz);
       } else if (style === 'canopy') {   // square market canopy on four poles
         for (const sx of [-2.6, 2.6]) for (const sz of [-2.6, 2.6]) put(new THREE.CylinderGeometry(0.08, 0.1, 3.2, 5), pole, sx, 1.6, sz);
-        put(new THREE.BoxGeometry(6.4, 0.16, 6.4), cloth, 0, 3.3, 0);
-        put(new THREE.ConeGeometry(4.6, 1.0, 4), cloth2, 0, 3.85, 0, Math.PI / 4);
+        put(new THREE.ConeGeometry(5.0, 1.5, 4), cloth, 0, 3.95, 0, Math.PI / 4);
       } else {                           // single-pole parasol
         put(new THREE.CylinderGeometry(0.1, 0.13, 3.6, 6), pole, 0, 1.8, 0);
         put(new THREE.ConeGeometry(3.9, 1.25, 10), cloth, 0, 3.55, 0);
