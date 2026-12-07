@@ -582,30 +582,100 @@ function nightProps(q0, col) {
 
 /* ---------- chevron warning signs (green-bordered) on curve outsides, guardrail along the outer edge ---------- */
 function chevTex(dir) { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#1f7a3a'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#ffd400'; g.fillRect(8, 8, 240, 112); g.strokeStyle = '#111'; g.lineWidth = 14; g.lineJoin = 'miter'; for (const ox of [-34, 34]) { g.beginPath(); g.moveTo(128 + ox - dir * 26, 24); g.lineTo(128 + ox + dir * 26, 64); g.lineTo(128 + ox - dir * 26, 104); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
-function buildCrowd() {
+function buildCrowd() { // stepped stand behind each barrier, crowd instanced on the tiers
   const FAN = { egypt: 'eg', saudi: 'sa', uae: 'ae', qatar: 'qa', kuwait: 'kw', jordan: 'jo', morocco: 'ma', palestine: 'ps', lebanon: 'lb' };
   const code = FAN[ENV.flag === undefined ? S.env : (({ eg: 'egypt', sa: 'saudi', ae: 'uae', qa: 'qatar', kw: 'kuwait', jo: 'jordan', ma: 'morocco', ps: 'palestine', lb: 'lebanon' })[ENV.flag] || S.env)] || null;
   crowd.length = 0;
   if (!code) return;
   const wide = (code === 'ps' || code === 'lb');
-  const tiles = wide ? 3 : 1, mats = [];
+  const TIERS = 4, RISE = 1.05, DEPTH = 2.35, BASE = BARR + 3.4;
+  const tiles = wide ? 3 : 1, texs = [];
   for (let k = 0; k < tiles; k++) {
     const ft = new THREE.TextureLoader().load('./racing/fx/fans/' + code + (wide ? k : '') + '.webp');
     ft.colorSpace = THREE.SRGBColorSpace;
-    mats.push(new THREE.SpriteMaterial({ map: ft, transparent: true, depthWrite: false }));
+    texs.push(ft);
   }
-  const fh = wide ? 3.3 : 4.1;
-  const fw = wide ? (code === 'lb' ? fh * 1.332 : fh * 1.416) : 4.6;
-  const step = wide ? fw * 1.02 : 17, gap = Math.max(1, Math.round(step / (LEN / NN)));
+  const tileH = wide ? (code === 'lb' ? 457 : 430) : 262, tileW = wide ? 609 : 295;
+  const aspect = tileW / tileH;
+  // the structure: a stepped tier of concrete so there is depth between the barrier and the crowd
+  const pos = [], idx = [];
+  let vn = 0;
+  const quad = (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz) => {
+    pos.push(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
+    idx.push(vn, vn + 1, vn + 2, vn, vn + 2, vn + 3); vn += 4;
+  };
+  for (const sd of [-1, 1]) {
+    for (let i = 0; i < NN; i++) {
+      const i2 = (i + 1) % NN;
+      for (let k = 0; k < TIERS; k++) {
+        const l0 = (BASE + k * DEPTH) * sd, l1 = (BASE + (k + 1) * DEPTH) * sd;
+        const y0 = k * RISE, y1 = (k + 1) * RISE;
+        const ax = px[i] + tz[i] * l0, az = pz[i] - tx[i] * l0, ay = py[i] + y0;
+        const bx = px[i2] + tz[i2] * l0, bz = pz[i2] - tx[i2] * l0, by = py[i2] + y0;
+        const cx = px[i2] + tz[i2] * l0, cz = pz[i2] - tx[i2] * l0, cy = py[i2] + y1;
+        const dx = px[i] + tz[i] * l0, dz = pz[i] - tx[i] * l0, dy = py[i] + y1;
+        quad(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
+        const ex = px[i] + tz[i] * l1, ez = pz[i] - tx[i] * l1;
+        const fx = px[i2] + tz[i2] * l1, fz = pz[i2] - tx[i2] * l1;
+        quad(dx, dy, dz, cx, cy, cz, fx, py[i2] + y1, fz, ex, py[i] + y1, ez);
+        if (k === TIERS - 1) {
+          const lw = (BASE + (k + 1) * DEPTH) * sd;
+          const wx = px[i] + tz[i] * lw, wz = pz[i] - tx[i] * lw;
+          const wx2 = px[i2] + tz[i2] * lw, wz2 = pz[i2] - tx[i2] * lw;
+          quad(wx, py[i] + y1, wz, wx2, py[i2] + y1, wz2, wx2, py[i2] + y1 + 2.1, wz2, wx, py[i] + y1 + 2.1, wz);
+        }
+      }
+    }
+  }
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  sg.setIndex(idx); sg.computeVertexNormals();
+  const stand = new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ color: 0xc9c3b8, side: THREE.DoubleSide }));
+  stand.frustumCulled = false; trackGroup.add(stand);
+  // the crowd: instanced quads on the tier treads, dimmer and smaller as they go back
+  const groups = texs.map(() => []);
   let pick = 0;
-  for (let sd = -1; sd <= 1; sd += 2) for (let i = 0; i < NN; i += gap) {
-    const lat = (BARR + 2.4) * sd;
-    const sp2 = new THREE.Sprite(mats[pick++ % mats.length]);
-    sp2.scale.set(fw, fh, 1);
-    const bx = px[i] + tz[i] * lat, bz = pz[i] - tx[i] * lat, by = py[i] + fh / 2 - 0.1;
-    sp2.position.set(bx, by, bz);
-    sp2.renderOrder = 3; trackGroup.add(sp2);
-    crowd.push({ s: sp2, bx, by, bz, ph: Math.random() * 6.283, amp: 0.55 + Math.random() * 0.45, sway: 0.5 + Math.random() * 0.5, sx: fw, sy: fh });
+  for (const sd of [-1, 1]) {
+    for (let k = 0; k < TIERS; k++) {
+      const lat = (BASE + k * DEPTH + DEPTH * 0.55) * sd;
+      const h = 2.9 * (1 - k * 0.07);
+      const step = h * aspect * (wide ? 0.96 : 1.35), gap = Math.max(1, Math.round(step / (LEN / NN)));
+      for (let i = 0; i < NN; i += gap) {
+        const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat;
+        const y = py[i] + k * RISE + h / 2 - 0.1;
+        const yaw = Math.atan2(tx[i], tz[i]) + (sd > 0 ? Math.PI : 0);
+        groups[pick % texs.length].push({ x, y, z, yaw, w: h * aspect * (pick % 2 ? -1 : 1), h, ph: Math.random() * 6.283, tier: k });
+        pick++;
+      }
+    }
+  }
+  const plane = new THREE.PlaneGeometry(1, 1);
+  groups.forEach((list, t) => {
+    if (!list.length) return;
+    const mat = new THREE.MeshBasicMaterial({ map: texs[t], transparent: true, alphaTest: 0.4, depthWrite: false, side: THREE.DoubleSide, fog: true });
+    const im = new THREE.InstancedMesh(plane, mat, list.length);
+    im.frustumCulled = false; im.renderOrder = 3;
+    const col = new THREE.Color();
+    list.forEach((it, n) => { col.setScalar(1 - it.tier * 0.13); im.setColorAt(n, col); });
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    trackGroup.add(im);
+    crowd.push({ im, list });
+  });
+}
+const _cm4 = new THREE.Matrix4(), _cq = new THREE.Quaternion(), _ce = new THREE.Euler(), _cv = new THREE.Vector3(), _cs = new THREE.Vector3();
+function updateCrowd(t) { // idle life: each instance on its own phase, feet planted on its tier
+  for (const g of crowd) {
+    const L = g.list;
+    for (let n = 0; n < L.length; n++) {
+      const f = L[n];
+      const w = Math.sin(t * 1.7 + f.ph);
+      _cq.setFromEuler(_ce.set(0, f.yaw, 0));
+      _cv.set(f.x, f.y + w * 0.05, f.z);
+      _cs.set(f.w, f.h * (1 + 0.014 * Math.sin(t * 2.6 + f.ph)), 1);
+      _cm4.compose(_cv, _cq, _cs);
+      g.im.setMatrixAt(n, _cm4);
+    }
+    g.im.instanceMatrix.needsUpdate = true;
   }
 }
 function roadSigns(E) {
@@ -626,15 +696,12 @@ function mergeGeos(list) {
   const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); m.setIndex(idx); m.computeVertexNormals(); return m;
 }
 const pads = [];
-window.__crowdInfo = () => crowd.slice(0, 6).map((f) => [+f.s.position.x.toFixed(3), +f.s.position.y.toFixed(3), +f.s.scale.y.toFixed(3)]);
-function updateCrowd(t) { // idle life in the stands: each sprite on its own phase, feet stay planted
-  for (const f of crowd) {
-    const w = Math.sin(t * 1.7 + f.ph);
-    f.s.position.y = f.by + w * 0.05 * f.amp;
-    f.s.position.x = f.bx + Math.sin(t * 0.9 + f.ph * 1.7) * 0.06 * f.sway;
-    f.s.scale.y = f.sy * (1 + 0.014 * Math.sin(t * 2.6 + f.ph));
-  }
-}
+window.__crowdInfo = () => {
+  const g = crowd[0]; if (!g) return [];
+  const m = new THREE.Matrix4(), out = [];
+  for (let n = 0; n < Math.min(6, g.list.length); n++) { g.im.getMatrixAt(n, m); out.push([+m.elements[12].toFixed(3), +m.elements[13].toFixed(3), +m.elements[5].toFixed(3)]); }
+  return out;
+};
 
 /* ---------- particles ---------- */
 class Particles {
