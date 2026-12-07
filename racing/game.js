@@ -1492,6 +1492,25 @@ function simulate(dt) {
     // particles
     const ex = Math.sin(c.h), ez = Math.cos(c.h);
     if (c.boost && run) for (const sx of [-0.35, 0.35]) { const nx2 = c.x - ex * 2.2 + ez * sx * 1.2, nz2 = c.z - ez * 2.2 - ex * sx * 1.2; nitroFx.emit(nx2, c.y + 0.55, nz2, -c.vx * 0.25, 0.6 + Math.random() * 0.6, -c.vz * 0.25, 0.34 + Math.random() * 0.12, 3.4, 1.1, 1, 0.85, 0.6, 1, 0.9); }
+    if (!c.flameSp) {
+      const grp = new THREE.Group();
+      const outer = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.5, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xff8a1e, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+      outer.rotation.x = -Math.PI / 2; grp.add(outer);
+      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.85, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+      inner.rotation.x = -Math.PI / 2; inner.position.z = 0.3; grp.add(inner);
+      const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,250,230,1)', 'rgba(255,120,20,.6)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); core.scale.set(0.9, 0.9, 1); grp.add(core);
+      grp.visible = false; scene.add(grp); c.flameSp = grp; c.flameOuter = outer; c.flameInner = inner;
+    }
+    if (c.boost && run) {
+      const fl = c.ud.flame || 1.9;
+      c.flameSp.visible = true;
+      c.flameSp.position.set(c.x - ex * fl, c.y + 0.58, c.z - ez * fl);
+      c.flameSp.rotation.y = c.h;
+      const st = 0.82 + Math.random() * 0.36;
+      c.flameSp.scale.set(1, 1, st);
+      c.flameOuter.material.opacity = 0.45 + Math.random() * 0.25;
+      c.flameInner.material.opacity = 0.75 + Math.random() * 0.25;
+    } else c.flameSp.visible = false;
     if (c.boost && run) for (const sx of [-0.35, 0.35]) { const wx = c.x - ex * (c.ud.flame || 1.9) + ez * sx * 1.1, wz = c.z - ez * (c.ud.flame || 1.9) - ex * sx * 1.1; glow.emit(wx, c.y + 0.6, wz, -c.vx * 0.5 + (Math.random() - 0.5) * 2, 0.5 + Math.random(), -c.vz * 0.5 + (Math.random() - 0.5) * 2, 0.28, 1.1, 0.2, 0.35, 0.65, 1, 1, 0.9), glow.emit(wx, c.y + 0.6, wz, -c.vx * 0.4, 0.3, -c.vz * 0.4, 0.18, 0.7, 0.1, 1, 0.55, 0.15, 1, 0.9); }
     if (run && c.speed > 16 && c.slip > 4.5) for (const sx of [-0.85, 0.85]) { const wx = c.x - ex * 1.2 + ez * sx, wz = c.z - ez * 1.2 - ex * sx; if (Math.random() < 0.8) puffs().emit(wx, c.y + 0.25, wz, (Math.random() - 0.5) * 2, 0.8 + Math.random(), (Math.random() - 0.5) * 2, 0.9 + Math.random() * 0.5, 2.0, 6.6, 0.85, 0.85, 0.85, 0.45, 0.96); }
     if (run && c.speed > 12 && Math.abs(c.lat) > CURB + 0.4) { if (Math.random() < 0.9) puffs().emit(c.x - ex * 1.3, c.y + 0.3, c.z - ez * 1.3, (Math.random() - 0.5) * 3, 1.2, (Math.random() - 0.5) * 3, 1.0, 1.7, 7.4, 0.72, 0.6, 0.42, 0.5, 0.96); }
