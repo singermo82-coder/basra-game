@@ -616,6 +616,11 @@ class Particles {
 }
 const smokeTex = new THREE.TextureLoader().load('./racing/smoke.png'); smokeTex.colorSpace = THREE.SRGBColorSpace;
 const smoke = new Particles(360, smokeTex, false);
+/* his effect art: each sprite is painted on black, so it runs additively and the black drops out */
+const fxTex = (u) => { const t = new THREE.TextureLoader().load(u); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const nitroFx = new Particles(140, fxTex('./racing/fx/nitro-boost.png'), true);
+const sparkFx = new Particles(160, fxTex('./racing/fx/collision-sparks.png'), true);
+const dustFx = new Particles(220, fxTex('./racing/fx/desert-dust.png'), true);
 const glow = new Particles(420, glowTex('rgba(255,255,255,1)', 'rgba(255,255,255,.5)'), true);
 
 /* ---------- cars ---------- */
@@ -1019,6 +1024,7 @@ function stepCar(c, dt, inp, race) {
   }
   c.slip = Math.abs(vl);
   if (c.slip > 5 && Math.abs(vf) > 20) c.nitro = Math.min(100, c.nitro + (c.human ? 14 : 8) * dt);
+  if (c.human) { if (c.slip > 5 && Math.abs(vf) > 20) { c.driftT = (c.driftT || 0) + dt; if (c.driftT >= 3) { c.driftT -= 3; c.drifts = (c.drifts || 0) + 1; } } else c.driftT = 0; }
   c.x += c.vx * dt; c.z += c.vz * dt;
   // barriers
   const lat2 = (c.x - px[i]) * tz[i] + (c.z - pz[i]) * -tx[i];
@@ -1068,7 +1074,14 @@ function aiInput(c, dt, base) {
 /* ---------- state ---------- */
 let state = 'menu', raceT = 0, cdT = 0, lapStart = 0, laps = 3; let finishOrder = [];
 const keys = {}; const touch = { s: 0, n: false, b: false, g: false, k: false, l: false, r: false };
-const TUI = (matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window || !!Q.get('touch')) && Math.min(screen.width, screen.height, innerWidth, innerHeight) >= 600; /* tablets only; phones keep the one-finger dial */ if (TUI) document.documentElement.classList.add('tui');
+const COARSE = (matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window || !!Q.get('touch'));
+let TUI = false;
+function applyTui() { /* tablets always get the button set; a phone gets the same buttons in landscape and keeps the approved one-finger dial in portrait */
+  const m = Math.min(screen.width, screen.height, innerWidth, innerHeight);
+  TUI = COARSE && (m >= 600 || (innerWidth > innerHeight && m >= 300));
+  document.documentElement.classList.toggle('tui', TUI);
+}
+applyTui(); addEventListener('resize', applyTui); addEventListener('orientationchange', () => setTimeout(applyTui, 200));
 let camMode = 0, camYaw = 0, camPos = new THREE.Vector3(), camInit = false, _camSnap = false, fov = 66;
 let menuAng = 0;
 
@@ -1117,6 +1130,9 @@ function setupRace() {
   $('#lapN').textContent = `1/${laps}`; $('#mmWrap').style.display = '';
 }
 function lapDone(c) {
+  { const lt = raceT - (c.lapT0 || 0); c.lapT0 = raceT; if (lt > 0.5 && (!c.best || lt < c.best)) c.best = lt; }
+  if (c.human && c.clean) c.cleanLaps = (c.cleanLaps || 0) + 1;
+  c.clean = true;
   if (c.lap >= laps + 0) { /* lap counter counts completed laps; */ }
   if (c.lap >= laps && !c.finished) { c.finished = true; c.fin = raceT; finishOrder.push(c); if (c.human) { c.finishedAuto = true; setTimeout(showResults, 1400); sfx('fin'); setTimeout(() => sfx('cheer'), 300); const fr = rankOf(c); cm(fr === 1 ? 'win' : fr <= 3 ? 'podium' : 'lose', 1); } }
   else if (c.human) { const lt = raceT - lapStart; lapStart = raceT; sfx('lap'); flashMsg(`اللفة ${c.lap}/${laps} · ${fmt(lt)}`); if (!c.best || lt < c.best) c.best = lt; }
@@ -1340,7 +1356,9 @@ function showResults() {
   const rows = []; let total = 0;
   const base = me === 1 ? 500 : me === 2 ? 300 : me === 3 ? 200 : 100;
   rows.push([me === 1 ? 'فوز بالسباق' : me <= 3 ? 'المركز ' + me : 'إكمال السباق', base]); total += base;
-  if (player.clean) { rows.push(['سباق نظيف بدون تصادم', 50]); total += 50; }
+  { const cl = player.cleanLaps || 0; if (cl > 0) { rows.push(['لفّات نظيفة · ' + cl + ' × 50', cl * 50]); total += cl * 50; } }
+  { const dc = player.drifts || 0; if (dc > 0) { rows.push(['سلسلة انزلاق · ' + dc + ' × 25', dc * 25]); total += dc * 25; } }
+  { const fastest = Math.min.apply(null, cars.map((c) => c.best || 1e9)); if (player.best && Math.abs(player.best - fastest) < 1e-6) { rows.push(['أسرع لفة في السباق', 100]); total += 100; } }
   if (newBest) { rows.push(['أفضل زمن جديد', 100]); total += 100; }
   if (champRace && me <= 3) { const c = getChamp(); if (c.round === champRoundAt && c.round < 3) { const b = [300, 400, 600][c.round]; rows.push(['مكافأة البطولة · الجولة ' + (c.round + 1), b]); total += b; c.round++; setChamp(c); } }
   champRace = false;
@@ -1381,8 +1399,8 @@ function frame(ts) {
   else updateCamera(dt);
   sky.position.copy(camera.position); sunSprite.position.copy(camera.position).addScaledVector(SUNDIR, 1500);
   if (SKY && !bgState.ready) { SKY.position.copy(camera.position); if (SKY.material.map) SKY.material.map.offset.x -= dt * 0.0015; }
-  smoke.mat.uniforms.scale.value = glow.mat.uniforms.scale.value = renderer.domElement.height * 0.5 / Math.tan(camera.fov * Math.PI / 360) * 0.5;
-  smoke.update(dt); glow.update(dt);
+  smoke.mat.uniforms.scale.value = glow.mat.uniforms.scale.value = nitroFx.mat.uniforms.scale.value = sparkFx.mat.uniforms.scale.value = dustFx.mat.uniforms.scale.value = renderer.domElement.height * 0.5 / Math.tan(camera.fov * Math.PI / 360) * 0.5;
+  smoke.update(dt); glow.update(dt); nitroFx.update(dt); sparkFx.update(dt); dustFx.update(dt);
   for (const p of pads) p.m.material.opacity = 0.65 + 0.35 * Math.sin(tAll * 6 + p.i);
   audioUpdate(); lockUpdate(); glareUpdate();
   for (const c of cars) { if (!c.photo || c === player) continue; const dx = camera.position.x - c.x, dz = camera.position.z - c.z; const l = Math.hypot(dx, dz) || 1; const behind = -(Math.sin(c.h) * dx + Math.cos(c.h) * dz) / l; const rear = behind > 0.42; if (c.photo.visible !== rear) { c.photo.visible = rear; c.m.visible = !rear; } }
@@ -1429,6 +1447,7 @@ function simulate(dt) {
     { const sv = c.vlat !== undefined && c.human ? c.steer : (c.rawSteer || 0); const on = Math.abs(sv) > 0.22 && Math.floor(performance.now() / 280) % 2 === 0; c.sigT = (c.sigT || 0); const side = sv > 0 ? 0 : 1; c.blink.forEach((b, k) => { b.material.opacity = on && k === side ? 1 : 0; b.scale.setScalar(on && k === side ? 1.0 : 0.7); }); }
     // particles
     const ex = Math.sin(c.h), ez = Math.cos(c.h);
+    if (c.boost && run) for (const sx of [-0.35, 0.35]) { const nx2 = c.x - ex * 2.2 + ez * sx * 1.2, nz2 = c.z - ez * 2.2 - ex * sx * 1.2; nitroFx.emit(nx2, c.y + 0.55, nz2, -c.vx * 0.25, 0.6 + Math.random() * 0.6, -c.vz * 0.25, 0.34 + Math.random() * 0.12, 3.4, 1.1, 1, 0.85, 0.6, 1, 0.9); }
     if (c.boost && run) for (const sx of [-0.35, 0.35]) { const wx = c.x - ex * (c.ud.flame || 1.9) + ez * sx * 1.1, wz = c.z - ez * (c.ud.flame || 1.9) - ex * sx * 1.1; glow.emit(wx, c.y + 0.6, wz, -c.vx * 0.5 + (Math.random() - 0.5) * 2, 0.5 + Math.random(), -c.vz * 0.5 + (Math.random() - 0.5) * 2, 0.28, 1.1, 0.2, 0.35, 0.65, 1, 1, 0.9), glow.emit(wx, c.y + 0.6, wz, -c.vx * 0.4, 0.3, -c.vz * 0.4, 0.18, 0.7, 0.1, 1, 0.55, 0.15, 1, 0.9); }
     if (run && c.speed > 16 && c.slip > 4.5) for (const sx of [-0.85, 0.85]) { const wx = c.x - ex * 1.2 + ez * sx, wz = c.z - ez * 1.2 - ex * sx; if (Math.random() < 0.8) smoke.emit(wx, c.y + 0.25, wz, (Math.random() - 0.5) * 2, 0.8 + Math.random(), (Math.random() - 0.5) * 2, 0.9 + Math.random() * 0.5, 1.2, 4.2, 0.85, 0.85, 0.85, 0.45, 0.96); }
     if (run && c.speed > 12 && Math.abs(c.lat) > CURB + 0.4) { if (Math.random() < 0.9) smoke.emit(c.x - ex * 1.3, c.y + 0.3, c.z - ez * 1.3, (Math.random() - 0.5) * 3, 1.2, (Math.random() - 0.5) * 3, 1.0, 1.4, 5, 0.72, 0.6, 0.42, 0.5, 0.96); }
@@ -1617,7 +1636,8 @@ const ITEM_ICON = {
   turbo: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L5 13h5l-1 9 8-11h-5l1-9z"/></svg>'
 };
 function resetItems() { for (const p of projectiles) scene.remove(p.m); for (const m of mines) scene.remove(m.m); projectiles.length = 0; mines.length = 0; for (const b of itemBoxes) { b.t = 0; b.m.visible = true; } for (const c of cars) { c.item = null; c.itemT = 0; c.stun = 0; c.shield = 0; c.spin = 0; } updItemBtn(); }
-function updItemBtn() { if (!itemBtn) return; const it = player && player.item; itemBtn.innerHTML = it ? ITEM_ICON[it] : ''; itemBtn.classList.toggle('has', !!it); itemBtn.style.display = it ? 'grid' : 'none'; }
+const ITEM_NAME = { rocket: 'صاروخ', mine: 'لغم', shield: 'درع', turbo: 'تيربو' };
+function updItemBtn() { if (!itemBtn) return; const it = player && player.item; itemBtn.innerHTML = it ? ITEM_ICON[it] + '<small>' + (ITEM_NAME[it] || '') + '</small>' : ''; itemBtn.classList.toggle('has', !!it); itemBtn.style.display = it ? 'grid' : 'none'; itemBtn.setAttribute('aria-label', it ? ('السلاح: ' + (ITEM_NAME[it] || '')) : 'السلاح'); }
 function giveItem(c) {
   if (c.item) return; const first = rankOf(c) === 1; const pool = first ? ['mine', 'shield', 'turbo'] : ['rocket', 'rocket', 'mine', 'shield', 'turbo'];
   c.item = pool[Math.floor(Math.random() * pool.length)]; c.itemT = 2.5 + Math.random() * 5; if (c.human) { sfx('pick'); updItemBtn(); }
@@ -1809,7 +1829,9 @@ function scrStage(art, w, h, title, noX, pBuild) {
   const img = document.createElement('img'); img.src = art; img.alt = '';
   if (PORT) img.className = 'bg'; else { img.width = w; img.height = h; }
   st.appendChild(img);
-  scrEl.appendChild(st); bgFill(scrEl, art); document.body.appendChild(scrEl);
+  scrEl.appendChild(st); const _fill = bgFill(scrEl, art);
+  if (/garage-art/.test(art)) _fill.style.filter = 'blur(8px) brightness(.98) saturate(1.04)'; // the garage photo must continue to the edges, not fade to black bands
+  document.body.appendChild(scrEl);
   const fit = () => { if (PORT) return; const sc = Math.min(innerWidth / w, innerHeight / h); st.style.transform = 'translate(-50%,-50%)'; st.style.zoom = String(sc); };
   addEventListener('resize', fit); fit();
   const mk = (tag, cssTxt, txt) => { const e = document.createElement(tag); e.style.cssText = 'position:absolute;' + cssTxt; if (txt != null) e.textContent = txt; st.appendChild(e); return e; };
@@ -1830,9 +1852,29 @@ const CHAL = [
   ['upg', 1, 'طوّر عربيتك مرة واحدة', 350],
   ['nitro', 10, 'استخدم النيترو ١٠ مرات', 150]
 ];
+function openChallengesPortrait(api) {
+  const W = innerWidth, cl = claimAll();
+  api.mk('div', 'inset:0;background:rgba(5,4,6,.55);backdrop-filter:blur(7px) saturate(.85)');
+  CHAL.forEach((c, i) => {
+    const k = c[0], need = c[1], nm = c[2], rw = c[3], have = Math.min(need, statGet(k)), pct = Math.round(have / need * 100), done = statGet(k) >= need, got = cl.indexOf(k) >= 0;
+    const y = 78 + i * 94;
+    api.mk('div', 'left:16px;top:' + y + 'px;width:' + (W - 32) + 'px;height:86px;border-radius:18px;background:rgba(12,10,10,.62);box-shadow:inset 0 0 0 2px rgba(255,255,255,.13)');
+    api.mk('div', 'left:170px;top:' + (y + 8) + 'px;width:' + (W - 186) + 'px;height:26px;justify-content:flex-end;white-space:nowrap;overflow:hidden;font:800 15px/26px Cairo,sans-serif;color:#f4e3c6', nm).className = 'ln';
+    api.mk('div', 'left:170px;top:' + (y + 32) + 'px;width:' + (W - 186) + 'px;height:18px;justify-content:flex-end;direction:ltr;font:600 12px/18px Cairo,sans-serif;color:#c9b89c', have + ' / ' + need).className = 'ln';
+    const tr = api.mk('div', 'left:170px;top:' + (y + 60) + 'px;width:' + (W - 186) + 'px;height:14px'); tr.className = 'track';
+    const fl = document.createElement('div'); fl.className = 'fill'; fl.style.width = pct + '%'; tr.appendChild(fl);
+    const co = api.mk('div', 'left:112px;top:' + (y + 18) + 'px;width:50px;height:50px'); co.className = 'coin';
+    co.innerHTML = '<b style="font:800 15px/1 Cairo,sans-serif">' + rw + '</b><span style="font:600 8px/1 Cairo,sans-serif;opacity:.8">عملة</span>';
+    const b = api.mk('button', 'left:16px;top:' + (y + 18) + 'px;width:88px;height:50px;font:800 16px/1 Cairo,sans-serif;border-radius:14px;z-index:3');
+    b.className = 'bb ' + (got ? 'off' : done ? 'gold' : 'red');
+    b.textContent = got ? 'تم' : done ? 'استلم' : 'ابدأ';
+    b.onclick = () => { if (got) return; sfx('click'); if (done) { const c2 = claimAll(); c2.push(k); walletCommit({ claim: c2, coins: stCoins() + rw }); scrClose(); openChallenges(); return; } scrClose(); if (state === 'menu') startGame(); };
+  });
+}
 function openChallenges() {
   scrOpenFn = openChallenges;
-  const s = scrStage('racing/screens/challenges.jpg', 1280, 720, 'التحديات اليومية');
+  const s = scrStage('racing/screens/challenges.jpg', 1280, 720, 'التحديات اليومية', false, openChallengesPortrait);
+  if (s.portrait) return;
   const cl = claimAll();
   CHAL.forEach((c, i) => {
     const k = c[0], need = c[1], nm = c[2], rw = c[3];
@@ -1858,6 +1900,7 @@ let boardTab = 'lap';
 let carBrowse = -1;
 let scrOpenFn = null, scrRotT = 0, scrBuiltPort = null, scrBuiltW = 0, scrBuiltH = 0;
 function scrRelayout() {
+  if (window.__rl) window.__rl.push([innerWidth, innerHeight, scrBuiltW, scrBuiltH, scrBuiltPort]);
   if (!scrEl || !scrOpenFn) return;
   const want = innerHeight > innerWidth * 1.05;
   if (want === scrBuiltPort && Math.abs(innerWidth - scrBuiltW) < 2 && Math.abs(innerHeight - scrBuiltH) < 2) return;
@@ -1865,9 +1908,33 @@ function scrRelayout() {
 }
 addEventListener('orientationchange', () => { setTimeout(scrRelayout, 200); setTimeout(scrRelayout, 700); });
 addEventListener('resize', () => { clearTimeout(scrRotT); scrRotT = setTimeout(scrRelayout, 200); setTimeout(scrRelayout, 700); });
+function openBoardPortrait(api) {
+  const W = innerWidth, best = bestAll(), stt = statAll();
+  api.mk('div', 'inset:0;background:rgba(5,4,6,.55);backdrop-filter:blur(7px) saturate(.85)');
+  const val = (c) => boardTab === 'lap' ? (best[c] == null ? null : best[c]) : (stt['w:' + c] || 0);
+  const keys = Object.keys(CLBL);
+  const list = keys.slice().sort((a, b) => { const A = val(a), B = val(b); if (A == null && B == null) return 0; if (A == null) return 1; if (B == null) return -1; return boardTab === 'lap' ? A - B : B - A; });
+  const hw = (W - 44) / 2;
+  const tabL = api.mk('button', 'left:16px;top:78px;width:' + hw + 'px;height:52px;font:800 17px/1 Cairo,sans-serif;border-radius:14px;z-index:3');
+  tabL.className = 'bb ' + (boardTab === 'lap' ? 'red' : 'dark'); tabL.textContent = 'أسرع لفة';
+  tabL.onclick = () => { if (boardTab !== 'lap') { boardTab = 'lap'; sfx('click'); scrClose(); openBoard(); } };
+  const tabR = api.mk('button', 'left:' + (28 + hw) + 'px;top:78px;width:' + hw + 'px;height:52px;font:800 17px/1 Cairo,sans-serif;border-radius:14px;z-index:3');
+  tabR.className = 'bb ' + (boardTab === 'win' ? 'red' : 'dark'); tabR.textContent = 'أكثر فوزًا';
+  tabR.onclick = () => { if (boardTab !== 'win') { boardTab = 'win'; sfx('click'); scrClose(); openBoard(); } };
+  list.forEach((c, i) => {
+    const y = 148 + i * 62, v = val(c);
+    api.mk('div', 'left:16px;top:' + y + 'px;width:' + (W - 32) + 'px;height:54px;border-radius:14px;background:rgba(12,10,10,.6);box-shadow:inset 0 0 0 2px ' + (i < 3 ? 'rgba(255,196,80,.55)' : 'rgba(255,255,255,.1)'));
+    api.mk('div', 'left:' + (W - 60) + 'px;top:' + y + 'px;width:44px;height:54px;justify-content:center;font:800 16px/54px Cairo,sans-serif;color:#e8c78a', String(i + 1)).className = 'ln';
+    const av = api.mk('div', 'left:' + (W - 116) + 'px;top:' + (y + 5) + 'px;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#0b0b0d');
+    const im = document.createElement('img'); im.src = 'racing/env/cars/' + c + '.webp'; im.style.cssText = 'width:44px;height:44px;object-fit:cover;display:block'; av.appendChild(im);
+    api.mk('div', 'left:120px;top:' + (y + 6) + 'px;width:' + (W - 250) + 'px;height:26px;justify-content:flex-end;font:800 17px/26px Cairo,sans-serif;color:#fff', CLBL[c]).className = 'ln';
+    api.mk('div', 'left:120px;top:' + (y + 30) + 'px;width:' + (W - 250) + 'px;height:18px;justify-content:flex-end;direction:ltr;font:700 13px/18px Cairo,sans-serif;color:#c9b89c', v == null ? '—' : (boardTab === 'lap' ? fmt(v) : String(v))).className = 'ln';
+  });
+}
 function openBoard() {
   scrOpenFn = openBoard;
-  const s = scrStage('racing/screens/leaderboard.jpg', 1280, 799, 'الترتيب');
+  const s = scrStage('racing/screens/leaderboard.jpg', 1280, 799, 'الترتيب', false, openBoardPortrait);
+  if (s.portrait) return;
   const best = bestAll(), stt = statAll();
   const val = (c) => boardTab === 'lap' ? (best[c] == null ? null : best[c]) : (stt['w:' + c] || 0);
   const keys = Object.keys(CLBL);
@@ -1923,7 +1990,7 @@ function openCars() {
   const L = CARLIST;
   if (carBrowse < 0) carBrowse = Math.max(0, L.indexOf(S.env));
   carIdx = carBrowse;
-  const s = scrStage('racing/screens/garage.jpg', 1280, 720, '', true, openCarsPortrait);
+  const s = scrStage('racing/ui/garage-art.jpg', 1280, 720, '', true, openCarsPortrait);
   if (s.portrait) return;
   const id = L[carIdx], best = bestAll()[id];
   const pic = s.mk('img', 'left:398px;top:288px;width:484px;height:280px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 16px 22px rgba(0,0,0,.8))');
@@ -1955,9 +2022,42 @@ function openCars() {
 
 /* ---------- championship: three rounds, real progress, saved ---------- */
 const CHROUNDS = [['egypt', 'الجولة ١ · مصر', 300], ['saudi', 'الجولة ٢ · السعودية', 400], ['uae', 'الجولة ٣ · الإمارات', 600]];
+function openChampPortrait(api) {
+  const W = innerWidth, c = getChamp();
+  api.mk('div', 'inset:0;background:rgba(5,4,6,.55);backdrop-filter:blur(7px) saturate(.85)');
+  const rowUi = (i, nm, rw, state, stxt) => {
+    const y = 78 + i * 94;
+    api.mk('div', 'left:16px;top:' + y + 'px;width:' + (W - 32) + 'px;height:86px;border-radius:18px;background:rgba(12,10,10,.62);box-shadow:inset 0 0 0 2px rgba(255,255,255,.13)');
+    api.mk('div', 'left:170px;top:' + (y + 10) + 'px;width:' + (W - 186) + 'px;height:26px;justify-content:flex-end;white-space:nowrap;overflow:hidden;font:800 15px/26px Cairo,sans-serif;color:#f4e3c6', nm).className = 'ln';
+    api.mk('div', 'left:170px;top:' + (y + 36) + 'px;width:' + (W - 186) + 'px;height:18px;justify-content:flex-end;font:600 12px/18px Cairo,sans-serif;color:#c9b89c', stxt).className = 'ln';
+    const pct = state === 'done' ? 100 : state === 'now' ? 15 : 0;
+    const tr = api.mk('div', 'left:170px;top:' + (y + 60) + 'px;width:' + (W - 186) + 'px;height:14px'); tr.className = 'track';
+    const fl = document.createElement('div'); fl.className = 'fill'; fl.style.width = pct + '%'; tr.appendChild(fl);
+    if (rw != null) { const co = api.mk('div', 'left:112px;top:' + (y + 18) + 'px;width:50px;height:50px'); co.className = 'coin';
+      co.innerHTML = '<b style="font:800 15px/1 Cairo,sans-serif">' + rw + '</b><span style="font:600 8px/1 Cairo,sans-serif;opacity:.8">عملة</span>'; }
+    return api.mk('button', 'left:16px;top:' + (y + 18) + 'px;width:88px;height:50px;font:800 16px/1 Cairo,sans-serif;border-radius:14px;z-index:3');
+  };
+  CHROUNDS.forEach((r, i) => {
+    const state = i < c.round ? 'done' : i === c.round ? 'now' : 'locked';
+    const stxt = state === 'done' ? 'مكتملة' : state === 'now' ? 'الجولة الحالية' : 'مقفولة';
+    const b = rowUi(i, r[1], r[2], state, stxt);
+    b.className = 'bb ' + (state === 'now' ? 'red' : 'off');
+    b.textContent = state === 'done' ? 'تم' : state === 'now' ? 'ابدأ' : 'مقفول';
+    b.onclick = () => { if (state !== 'now') return; sfx('click'); audioInit(); S.env = r[0]; saveS(); buildMenu(); champRace = true; champRoundAt = i; scrClose(); if (APPLIED !== r[0]) setEnv(r[0]); startGame(); };
+  });
+  { const allDone = c.round >= 3, b = rowUi(3, 'مكافأة إتمام البطولة', 2000, allDone ? (c.paid ? 'done' : 'now') : 'locked', allDone ? (c.paid ? 'تم الاستلام' : 'جاهزة للاستلام') : 'أكمل الجولات الثلاث');
+    b.className = 'bb ' + (allDone && !c.paid ? 'gold' : 'off');
+    b.textContent = c.paid ? 'تم' : allDone ? 'استلم' : 'مقفول';
+    b.onclick = () => { if (!allDone || c.paid) return; sfx('click'); c.paid = true; walletCommit({ champ: c, coins: stCoins() + 1000 }); scrClose(); openChamp(); }; }
+  { const b = rowUi(4, 'ابدأ البطولة من جديد', null, 'reset', 'من الجولة الأولى');
+    b.className = 'bb ' + (c.round === 0 && !c.paid ? 'off' : 'dark');
+    b.textContent = 'إعادة';
+    b.onclick = () => { if (c.round === 0 && !c.paid) return; sfx('click'); setChamp({ round: 0, paid: false }); scrClose(); openChamp(); }; }
+}
 function openChamp() {
   scrOpenFn = openChamp;
-  const s = scrStage('racing/screens/challenges.jpg', 1280, 720, 'البطولة');
+  const s = scrStage('racing/screens/challenges.jpg', 1280, 720, 'البطولة', false, openChampPortrait);
+  if (s.portrait) return;
   const c = getChamp();
   const rowUi = (i, nm, rw, state) => {
     const y0 = 192 + 96 * i;
@@ -1989,7 +2089,7 @@ function openChamp() {
   { const allDone = c.round >= 3, b = rowUi(3, 'مكافأة إتمام البطولة', 2000, allDone ? (c.paid ? 'done' : 'now') : 'locked');
     b.className = 'bb ' + (allDone && !c.paid ? 'gold' : 'off');
     b.textContent = c.paid ? 'تم' : allDone ? 'استلم' : 'مقفول';
-    b.onclick = () => { if (!allDone || c.paid) return; sfx('click'); c.paid = true; walletCommit({ champ: c, coins: stCoins() + 2000 }); scrClose(); openChamp(); };
+    b.onclick = () => { if (!allDone || c.paid) return; sfx('click'); c.paid = true; walletCommit({ champ: c, coins: stCoins() + 1000 }); scrClose(); openChamp(); };
   }
   { const b = rowUi(4, 'ابدأ البطولة من جديد', null, 'reset');
     b.className = 'bb ' + (c.round === 0 && !c.paid ? 'off' : 'dark');
@@ -1999,9 +2099,18 @@ function openChamp() {
 }
 
 const UPGR = [['tyres','الإطارات',[400,900,1800,3200]],['engine','المحرك',[500,1100,2200,4000]],['nitro','النيترو',[350,800,1600,2800]],['brakes','الفرامل',[300,700,1400,2400]],['chassis','الشاسيه',[450,1000,2000,3600]]];
-function upgAll() { try { return JSON.parse(localStorage.getItem('ar-upg') || '{}') || {}; } catch (e) { return {}; } }
-function upgGet(k) { const a = upgAll(); return (a[S.env] && a[S.env][k]) || 0; }
-function upgSet(k, v) { const a = upgAll(); a[S.env] = a[S.env] || {}; a[S.env][k] = v; localStorage.setItem('ar-upg', JSON.stringify(a)); }
+function upgAll() { // one shared team garage for all nine cars; old per-car saves migrate to the highest level owned
+  try {
+    const a = JSON.parse(localStorage.getItem('ar-upg') || '{}') || {};
+    if (a.team && typeof a.team === 'object') return a;
+    const t = {}; let moved = false;
+    for (const k in a) { if (k === 'team' || !a[k] || typeof a[k] !== 'object') continue; for (const c in a[k]) { const v = +a[k][c] || 0; if (!(c in t) || v > t[c]) t[c] = v; } moved = true; }
+    if (moved) { a.team = t; localStorage.setItem('ar-upg', JSON.stringify(a)); }
+    return a;
+  } catch (e) { return {}; }
+}
+function upgGet(k) { const a = upgAll(); return (a.team && a.team[k]) || 0; }
+function upgSet(k, v) { const a = upgAll(); a.team = a.team || {}; a.team[k] = v; localStorage.setItem('ar-upg', JSON.stringify(a)); }
 function coinsGet() { return +(localStorage.getItem('ar-coins') || 12750); }
 function coinsSet(v) { localStorage.setItem('ar-coins', String(v)); const cv = $('#coinV'); if (cv) cv.textContent = v.toLocaleString('en-US'); const gg = $('#garCoins'); if (gg) gg.textContent = v.toLocaleString('en-US'); }
 let garSel = 'tyres';
@@ -2044,18 +2153,20 @@ function openGaragePortrait(api) {
   const can = pr !== undefined && stCoins() >= pr;
   buy.className = 'bb red' + (pr === undefined || !can ? ' dim' : '');
   buy.textContent = pr === undefined ? 'أقصى مستوى' : 'تطوير · ' + pr.toLocaleString('en-US');
-  buy.onclick = () => { if (pr === undefined || stCoins() < pr) return; const na = upgAll(); na[S.env] = na[S.env] || {}; na[S.env][cur[0]] = lv + 1; walletCommit({ coins: stCoins() - pr, upg: na }); statAdd('upg'); sfx('click'); scrClose(); openGarage(); };
+  buy.onclick = () => { if (pr === undefined || stCoins() < pr) return; const na = upgAll(); na.team = na.team || {}; na.team[cur[0]] = lv + 1; walletCommit({ coins: stCoins() - pr, upg: na }); statAdd('upg'); sfx('click'); scrClose(); openGarage(); };
   api.mk('div', 'left:0;top:22px;width:' + (W - 84) + 'px;height:52px;justify-content:flex-end;direction:ltr;font:800 20px/52px Cairo,sans-serif;color:#ffd27a', stCoins().toLocaleString('en-US')).className = 'ln';
 }
 function openGarage() {
   scrOpenFn = openGarage;
-  const s = scrStage('racing/screens/garage.jpg', 1280, 720, '', true, openGaragePortrait);
+  const s = scrStage('racing/ui/garage-art.jpg', 1280, 720, '', true, openGaragePortrait);
   if (s.portrait) return;
   const ROWY = [190, 280, 370, 460, 550];
   const price = (k) => { const u = UPGR.find((x) => x[0] === k); const lv = upgGet(k); return u ? u[2][lv] : undefined; };
+  s.mk('div', 'left:44px;top:150px;width:344px;height:472px;border-radius:24px;background:rgba(9,8,7,.66);box-shadow:inset 0 0 0 2px rgba(255,196,80,.28)');
   UPGR.forEach((u, i) => {
     const k = u[0], y = ROWY[i], lv = upgGet(k);
-    const ring = s.mk('div', 'left:72px;top:' + (y - 34) + 'px;width:282px;height:68px;border-radius:20px;pointer-events:none;' + (k === garSel ? 'box-shadow:0 0 0 2px rgba(255,196,80,.9),0 0 26px rgba(255,170,40,.45) inset' : ''));
+    const ring = s.mk('div', 'left:56px;top:' + (y - 34) + 'px;width:320px;height:68px;border-radius:18px;background:rgba(14,12,10,.72);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12);pointer-events:none;' + (k === garSel ? 'box-shadow:0 0 0 2px rgba(255,196,80,.9),0 0 26px rgba(255,170,40,.35) inset' : ''));
+    s.mk('div', 'left:76px;top:' + (y - 18) + 'px;width:96px;height:36px;justify-content:flex-end;font:800 19px/36px Cairo,sans-serif;color:#f4e3c6;text-shadow:0 2px 6px #000', u[1]).className = 'ln';
     const cover = s.mk('div', 'left:182px;top:' + (y - 18) + 'px;width:172px;height:36px;border-radius:18px;background:linear-gradient(90deg,rgba(8,6,6,0),#0b0908 12%,#0b0908 88%,rgba(8,6,6,0))');
     for (let j = 0; j < 4; j++) {
       s.mk('div', 'left:' + (186 + j * 45) + 'px;top:' + (y - 14) + 'px;width:28px;height:28px;border-radius:50%;' + (j < lv ? 'background:radial-gradient(circle at 40% 35%,#ffe9a8,#c9921c);box-shadow:0 0 10px rgba(255,200,80,.9)' : 'background:rgba(0,0,0,.5);box-shadow:inset 0 0 0 2px #6d5c2c'));
@@ -2065,7 +2176,8 @@ function openGarage() {
     b.onclick = () => { if (garSel === k) return; garSel = k; sfx('click'); scrClose(); openGarage(); };
   });
   const cur = UPGR.find((x) => x[0] === garSel) || UPGR[0], lv = upgGet(cur[0]), pr = price(cur[0]);
-  const car = s.mk('img', 'left:430px;top:318px;width:420px;height:250px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 18px 26px rgba(0,0,0,.75))');
+  s.mk('div', 'left:392px;top:584px;width:492px;height:62px;border-radius:18px;background:rgba(9,8,7,.78);box-shadow:inset 0 0 0 2px rgba(255,196,80,.22)');
+  const car = s.mk('img', 'left:430px;top:296px;width:420px;height:244px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 18px 26px rgba(0,0,0,.75))');
   car.src = 'racing/env/cars/' + S.env + '.webp'; car.alt = '';
   s.mk('div', 'left:560px;top:584px;width:306px;height:32px;justify-content:flex-end;font:800 24px/32px Cairo,sans-serif;color:#fff;text-shadow:0 2px 6px #000', cur[1]).className = 'ln';
   s.mk('div', 'left:560px;top:616px;width:306px;height:22px;justify-content:flex-end;font:700 14px/22px Cairo,sans-serif;color:#cfcbc2;text-shadow:0 2px 6px #000', 'المستوى ' + lv + ' من 4').className = 'ln';
@@ -2077,7 +2189,7 @@ function openGarage() {
   buy.textContent = pr === undefined ? 'أقصى مستوى' : 'تطوير';
   buy.onclick = () => {
     if (pr === undefined || stCoins() < pr) return;
-    const na = upgAll(); na[S.env] = na[S.env] || {}; na[S.env][cur[0]] = lv + 1;
+    const na = upgAll(); na.team = na.team || {}; na.team[cur[0]] = lv + 1;
     walletCommit({ coins: stCoins() - pr, upg: na }); statAdd('upg'); sfx('click'); scrClose(); openGarage();
   };
   const back = s.mk('button', 'left:36px;top:14px;width:104px;height:82px;background:transparent;border:0;cursor:pointer');
@@ -2149,7 +2261,7 @@ function closeSettings() { if (setEl) setEl.classList.remove('on'); }
   const sb = $('#setBtn'), adv = $('#adv');
   if (sb) sb.onclick = () => { sfx('click'); audioInit(); openSettings(); };
   const ax = $('#advX'); if (ax) ax.onclick = () => { adv.classList.remove('on'); sb.setAttribute('aria-expanded', 'false'); sfx('click'); };
-  const SCREEN_ART = { 'الجراج': 'racing/screens/garage.jpg', 'السيارات': 'racing/screens/garage.jpg', 'التحديات': 'racing/screens/challenges.jpg', 'التحديات اليومية': 'racing/screens/challenges.jpg', 'الترتيب': 'racing/screens/leaderboard.jpg', 'المتجر': 'racing/screens/store.jpg', 'طور القصة': 'racing/screens/challenges.jpg', 'الإعدادات': 'racing/screens/settings.jpg' };
+  const SCREEN_ART = { 'الجراج': 'racing/ui/garage-art.jpg', 'السيارات': 'racing/ui/garage-art.jpg', 'التحديات': 'racing/screens/challenges.jpg', 'التحديات اليومية': 'racing/screens/challenges.jpg', 'الترتيب': 'racing/screens/leaderboard.jpg', 'المتجر': 'racing/screens/store.jpg', 'طور القصة': 'racing/screens/challenges.jpg', 'الإعدادات': 'racing/screens/settings.jpg' };
   const stubOpen = (t) => { const s = $('#scrT'); if (s) s.textContent = t; const el = $('#scr'); if (el) { const a = SCREEN_ART[t]; el.style.backgroundImage = a ? 'url(' + a + ')' : 'none'; el.classList.add('on'); } };
   document.querySelectorAll('#menu [data-st]').forEach((el) => { el.addEventListener('click', () => { const t = el.getAttribute('data-st'); if (!t) return; sfx('click'); audioInit(); if (t === 'المتجر') { openStore(); return; } if (t === 'التحديات' || t === 'التحديات اليومية') { openChallenges(); return; } if (t === 'الترتيب') { openBoard(); return; } if (t === 'السيارات') { openCars(); return; } if (t === 'طور القصة') { openChamp(); return; } stubOpen(t); }); });
   { const gb = $('#garageBtn'); if (gb) gb.addEventListener('click', () => { sfx('click'); audioInit(); openGarage(); });

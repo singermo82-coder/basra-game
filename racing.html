@@ -114,6 +114,11 @@ html,body,button{font-family:Cairo,Tahoma,Arial,sans-serif}
 @keyframes glow{from{box-shadow:0 6px 20px rgba(255,130,30,.35),inset 0 2px 0 #fff7}to{box-shadow:0 8px 34px rgba(255,150,40,.85),inset 0 2px 0 #fff7}}
 #itemBtn{position:absolute;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;padding:0;font-size:36px;display:grid;place-items:center;pointer-events:auto;background:rgba(20,10,40,.6);border:3px solid rgba(255,255,255,.35);opacity:.7}
 #itemBtn.has{opacity:1;border-color:#ffd45a;background:radial-gradient(circle at 40% 30%,#ffe9a0,#ff8a1a);box-shadow:0 0 22px rgba(255,170,40,.8);animation:ipulse .8s ease-in-out infinite alternate}
+#itemBtn svg{width:42%;height:42%;display:block}#itemBtn small{font:900 11px/1 Cairo,sans-serif;color:#3a1c00;margin-top:1px;letter-spacing:0}
+html.tui #itemBtn{width:clamp(66px,15vmin,100px);height:clamp(66px,15vmin,100px);border-width:3px}
+/* phone landscape: the tool buttons move out of the way of the new thumb controls */
+@media (max-height:520px){html.tui #hud .icons{flex-direction:row;top:calc(env(safe-area-inset-top) + 84px);right:calc(10px + env(safe-area-inset-right));bottom:auto;gap:6px}html.tui #hud .icons button{width:40px;height:40px}}
+html.tui #itemBtn small{font-size:clamp(10px,2.4vmin,14px)}
 @keyframes ipulse{to{transform:scale(1.08)}}
 #busy{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 92px);transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:7px 14px;border-radius:20px;background:rgba(20,10,40,.85);border:1px solid var(--line);font-size:13px;font-weight:900;z-index:8;white-space:nowrap}#busy.on{display:flex}#busy.err{background:rgba(120,20,20,.9)}
 #busy i{width:14px;height:14px;border-radius:50%;border:3px solid #ffd45a;border-top-color:transparent;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
@@ -225,6 +230,7 @@ html.tui #tctl{display:block}html.tui #dial,html.tui #nitroBtn,html.tui #hint{di
 html.tui #itemBtn{bottom:calc(clamp(78px,17vmin,150px) + 40px + env(safe-area-inset-bottom))!important;left:calc(18px + env(safe-area-inset-left))!important}
 html.tui .speed{left:50%!important;right:auto!important;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px)!important}
 /* ==== menu v2: rebuilt to the user's reference ==== */
+body.skinned #menu #menuBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none}
 body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,255,255,.16);--glass:rgba(18,19,24,.78);position:fixed;inset:0;color:#fff;font-family:Cairo,sans-serif;direction:rtl;background:#08080b;overflow:hidden}
 #menu svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #menu .bg{position:absolute;inset:0;background-size:cover;background-position:center 45%;opacity:0;transition:opacity .32s ease;z-index:0}
@@ -352,6 +358,27 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
   #menu .gear svg{width:calc(var(--u)*2.6);height:calc(var(--u)*2.6)}
   #menu .stage{top:calc(var(--u)*11.6 + env(safe-area-inset-top))}
 }
+/* phone portrait: shorter lobby rows so start and exit are above the fold */
+@media (orientation:portrait) and (max-width:600px){
+  #lobby .lbox{padding:10px 11px;gap:5px;margin:6px auto 8px;border-radius:18px}
+  #lobby .lbox>h2{font-size:24px;line-height:1.1}
+  #lobby .lbox>.lname input{min-height:36px}
+  #lobby .lbox>#privP{gap:5px}
+  #lobby .lbox>#privP .lrow button{min-height:38px;font-size:15px}
+  #lobby .lbox>#privP input{min-height:38px}
+  #lobby .lbox>#slots{gap:4px}
+  #lobby .lbox>#slots .sl{min-height:30px;padding:2px 8px;grid-template-columns:26px 1fr auto}
+  #lobby .lbox>#slots .sl .av{width:26px;height:26px;font-size:13px;border-width:1px}
+  #lobby .lbox>#slots .sl .nm{font-size:14px}
+  #lobby .lbox>#slots .sl .tg{font-size:10px}
+  #lobby .lbox>.lcount b{font-size:22px}
+  #lobby .lbox>.lcount span{font-size:13px}
+  #lobby .lbox>.lbar{height:9px}
+  #lobby .lbox>.lnote,#lobby .lbox>.lmock{font-size:9.5px}
+  #lobby .lbox>.lrow button{min-height:36px;font-size:14px}
+  #privOut{font-size:20px;letter-spacing:3px;min-height:22px}
+  #lobby .lbox>#privStart{min-height:40px!important;font-size:17px!important}
+}
 /* stub screens: title in the art's ribbon, close top-left, note at the foot */
 #scr .sin{position:absolute;inset:0;display:block;padding:0}
 #scr .shd{position:absolute;left:0;right:0;top:max(2.2vh,env(safe-area-inset-top));display:flex;justify-content:center;align-items:center;pointer-events:none}
@@ -394,6 +421,7 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
   <div id="pad"><div id="ring"><i id="dot"></i><span class="u">نيترو</span><span class="d">درفت</span></div><div id="hint">اسحب الدايرة اللي تحت يمين/شمال عشان توجّه<br>الغاز أوتوماتيك · اسحب الدايرة لفوق = نيترو</div><div id="dial"><i class="ch l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></i><i class="ch r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></i><b id="knob"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4.5 13.5H10l-1 8.5L19 10h-5.5z"/></svg></b></div><div id="nitroBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4.5 13.5H10l-1 8.5L19 10h-5.5z"/></svg><small>نيترو</small></div></div>
 </div>
 <div id="menu" class="ov on">
+  <img id="menuBg" src="racing/ui/menu-bg.jpg" alt="">
   <div class="bg" id="bgA"></div><div class="bg" id="bgB"></div><div class="bgv"></div><div class="fg"></div><div class="red"></div>
   <div class="top">
     <div class="pl"><div class="av"><svg viewBox="0 0 24 24"><path d="M12 3a8 8 0 00-8 8v5a3 3 0 003 3h10a3 3 0 003-3v-5a8 8 0 00-8-8zm-5.5 9.5h11v3h-11z"/></svg></div><div class="pn"><b>ArabRacer</b><small>Lv. 24</small><div class="xp"><i></i></div></div></div>
@@ -440,7 +468,7 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
   </div>
 </div>
 <div id="gar">
-  <img class="gart" src="racing/screens/garage.jpg" alt="">
+  <img class="gart" src="racing/ui/garage-art.jpg" alt="">
   <button class="gback" id="garBack" aria-label="رجوع">‹</button>
   <div class="gcoin"><b id="garCoins">12,750</b></div>
   <img id="garCar" alt="">
