@@ -1392,6 +1392,8 @@ function showResults() {
   if (champRace && me <= 3) { const c = getChamp(); if (c.round === champRoundAt && c.round < 3) { const b = [300, 400, 600][c.round]; rows.push(['مكافأة البطولة · الجولة ' + (c.round + 1), b]); total += b; c.round++; setChamp(c); } }
   champRace = false;
   const bank = stCoins() + total; stCoinsSet(bank);
+  const gemAward = !player.finished ? RACE_GEMS.dnf : (me === 1 ? RACE_GEMS.win : me <= 3 ? RACE_GEMS.podium : RACE_GEMS.finish);
+  if (gemAward > 0) gemsSet(gemsGet() + gemAward);
   let pay = document.getElementById('resPay');
   if (!pay) { pay = document.createElement('div'); pay.id = 'resPay'; const note = document.getElementById('resNote'); if (note && note.parentNode) note.parentNode.insertBefore(pay, note.nextSibling); else document.getElementById('results').appendChild(pay); }
   pay.style.cssText = 'direction:rtl;margin:10px auto 0;max-width:340px;font:600 15px/1.9 Cairo,sans-serif;color:#f2e6d2;text-align:right';
@@ -1399,6 +1401,7 @@ function showResults() {
     + '<div style="display:flex;justify-content:space-between;gap:14px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,180,90,.35)"><span>إجمالي المكافأة</span><b style="color:#ffd27a"><span style="direction:ltr;unicode-bidi:isolate">+' + total + '</span></b></div>'
     + '<div style="margin-top:2px;font-size:13px;opacity:.75">رصيدك الآن: ' + bank.toLocaleString('en-US') + ' عملة</div>';
   drawResults(rk, me, rows, total, bank, player.best, raceT);
+  if (gemAward > 0) { const bl = document.getElementById('rBal'); if (bl) bl.textContent = '\u2066+' + gemAward + '\u2069 \u00b7 \u2066' + gemsGet().toLocaleString('en-US') + '\u2069'; }
   $('#hud').classList.remove('on');
   $('#results').classList.add('on'); if (me === 1 && window.AQFX) { }
 }
@@ -1733,6 +1736,7 @@ function itemsUpdate(dt) {
 function stCoins() { return +(localStorage.getItem('ar-coins') || 12750); }
 function balTouch() { try { localStorage.setItem('ar-bal-t', String(Date.now())); } catch (e) { } }
 function stCoinsSet(v) { localStorage.setItem('ar-coins', String(v)); balTouch(); const cv = $('#coinV'); if (cv) cv.textContent = v.toLocaleString('en-US'); const gg = $('#garCoins'); if (gg) gg.textContent = v.toLocaleString('en-US'); }
+const RACE_GEMS = { win: 10, podium: 5, finish: 2, dnf: 0 }; /* economy: win / 2nd-3rd / other finish / did not finish */
 function gemsGet() { return +(localStorage.getItem('ar-gems') || 340); }
 function walletCommit(obj) { // a purchase lands in one write, then the mirrors: nothing waits for a back button
   try { localStorage.setItem('ar-wallet', JSON.stringify(Object.assign({ t: Date.now() }, obj))); } catch (e) { }
