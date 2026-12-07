@@ -909,6 +909,9 @@ ENVS.egypt = { ...ENVS.egypt, ...PLATE_TINT.egypt, bg: null, pano: null, panoSky
 // match Egypt's panorama scale and horizon so the two tracks read as one game
 ENVS.palestine = { ...ENVS.palestine, bgZoom: 1, bgHorizon: 0.563 };
 ENVS.saudi = { ...ENVS.saudi, bg: null, pano: null, panoRep: 2.0, panoH: 942.5, panoFog: 0xaf7e62, panoSky: 0x6d85a5, fogN: 200, fogF: 880, sunI: 3.3, sunC: 0xffe6c4, hemiS: 0xbfd4f0, hemiG: 0xa8815a, hemiI: 0.78, tint: 0xcfae80, near: 0xc4a176, alt: 0xb8975f, far: 0x9c7f5c, roadCol: 0xa89a90, gravCol: 0xc2a479 };
+// per-country horizon rows measured off the 2560x1440 plate re-cuts (egypt keeps its own 0.563)
+const PLATE_HZ = { saudi: 0.5165, jordan: 0.5399, lebanon: 0.5122, qatar: 0.5058, uae: 0.5154, kuwait: 0.5090, palestine: 0.5058, morocco: 0.5143 };
+for (const id of Object.keys(PLATE_HZ)) if (ENVS[id]) ENVS[id] = { ...ENVS[id], bgHorizon: PLATE_HZ[id] };
 
 let LMP = null, LMSEQ = 0;
 function placeLandmark() { // lazy: fetched after the track is up, never blocks Start
