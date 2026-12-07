@@ -1419,6 +1419,9 @@ function startGame() { if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOA
   if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
   // far camera is the default at the start of every race; a mid-race choice is not carried over
   camMode = 1; camInit = false; _camSnap = true;
+  // the plate is anchored to the camera horizon, so draw the first countdown frame from the racing pose instead of the menu pose
+  fov = camera.aspect < 0.8 ? 74 : 64; camera.fov = fov; camera.updateProjectionMatrix();
+  updateCamera(1 / 60);
 }
 let lastCd = 4;
 let pendingStart = !!window.__earlyGo; window.__gameLoaded = true;
