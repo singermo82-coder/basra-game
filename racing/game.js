@@ -1668,7 +1668,7 @@ const ITEM_ICON = {
 };
 function resetItems() { for (const p of projectiles) scene.remove(p.m); for (const m of mines) scene.remove(m.m); projectiles.length = 0; mines.length = 0; for (const b of itemBoxes) { b.t = 0; b.m.visible = true; } for (const c of cars) { c.item = null; c.itemT = 0; c.stun = 0; c.shield = 0; c.spin = 0; } updItemBtn(); }
 const ITEM_NAME = { rocket: 'صاروخ', mine: 'لغم', shield: 'درع', turbo: 'تيربو' };
-function updItemBtn() { if (!itemBtn) return; const it = player && player.item; itemBtn.innerHTML = it ? ITEM_ICON[it] + '<small>' + (ITEM_NAME[it] || '') + '</small>' : ''; itemBtn.classList.toggle('has', !!it); itemBtn.style.display = it ? 'grid' : 'none'; itemBtn.setAttribute('aria-label', it ? ('السلاح: ' + (ITEM_NAME[it] || '')) : 'السلاح'); }
+function updItemBtn() { if (!itemBtn) return; const it = player && player.item; itemBtn.innerHTML = it ? ITEM_ICON[it] : '';   /* the icon alone: he does not want the weapon named in words */ itemBtn.classList.toggle('has', !!it); itemBtn.style.display = it ? 'grid' : 'none'; itemBtn.setAttribute('aria-label', it ? ('السلاح: ' + (ITEM_NAME[it] || '')) : 'السلاح'); }
 function giveItem(c) {
   if (c.item) return; const first = rankOf(c) === 1; const pool = first ? ['mine', 'shield', 'turbo'] : ['rocket', 'rocket', 'mine', 'shield', 'turbo'];
   c.item = pool[Math.floor(Math.random() * pool.length)]; c.itemT = 2.5 + Math.random() * 5; if (c.human) { sfx('pick'); updItemBtn(); }
