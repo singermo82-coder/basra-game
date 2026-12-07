@@ -114,10 +114,10 @@ html,body,button{font-family:Cairo,Tahoma,Arial,sans-serif}
 @keyframes glow{from{box-shadow:0 6px 20px rgba(255,130,30,.35),inset 0 2px 0 #fff7}to{box-shadow:0 8px 34px rgba(255,150,40,.85),inset 0 2px 0 #fff7}}
 #itemBtn{position:absolute;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;padding:0;font-size:36px;display:grid;place-items:center;pointer-events:auto;background:rgba(20,10,40,.6);border:3px solid rgba(255,255,255,.35);opacity:.7}
 #itemBtn.has{opacity:1;border-color:#ffd45a;background:radial-gradient(circle at 40% 30%,#ffe9a0,#ff8a1a);box-shadow:0 0 22px rgba(255,170,40,.8);animation:ipulse .8s ease-in-out infinite alternate}
-#itemBtn svg{width:42%;height:42%;display:block}#itemBtn small{font:900 11px/1 Cairo,sans-serif;color:#3a1c00;margin-top:1px;letter-spacing:0}
+#itemBtn svg{width:46%;height:46%;display:block;fill:currentColor!important;stroke:none;color:#2a1400;filter:drop-shadow(0 1px 1px rgba(255,255,255,.5))}#itemBtn small{font:900 11px/1 Cairo,sans-serif;color:#3a1c00;margin-top:1px;letter-spacing:0}
 html.tui #itemBtn{width:clamp(66px,15vmin,100px);height:clamp(66px,15vmin,100px);border-width:3px}
 /* phone landscape: the tool buttons move out of the way of the new thumb controls */
-@media (max-height:520px){html.tui #hud .icons{flex-direction:row;top:calc(env(safe-area-inset-top) + 84px);right:calc(10px + env(safe-area-inset-right));bottom:auto;gap:6px}html.tui #hud .icons button{width:40px;height:40px}}
+@media (max-height:520px){html.tui #hud .icons{flex-direction:row;top:calc(env(safe-area-inset-top) + 84px);right:calc(10px + env(safe-area-inset-right));bottom:auto;gap:6px}html.tui #hud .icons button{width:40px;height:40px}html.tui #hud #bVc,html.tui #hud #bCm{display:none}}
 html.tui #itemBtn small{font-size:clamp(10px,2.4vmin,14px)}
 @keyframes ipulse{to{transform:scale(1.08)}}
 #busy{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 92px);transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:7px 14px;border-radius:20px;background:rgba(20,10,40,.85);border:1px solid var(--line);font-size:13px;font-weight:900;z-index:8;white-space:nowrap}#busy.on{display:flex}#busy.err{background:rgba(120,20,20,.9)}

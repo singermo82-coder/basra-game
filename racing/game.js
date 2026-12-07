@@ -614,8 +614,9 @@ class Particles {
     this.geo.attributes.position.needsUpdate = this.geo.attributes.aCol.needsUpdate = this.geo.attributes.aSize.needsUpdate = this.geo.attributes.aAlpha.needsUpdate = true; this.geo.setDrawRange(0, Math.max(n, 1));
   }
 }
-const smokeTex = new THREE.TextureLoader().load('./racing/smoke.png'); smokeTex.colorSpace = THREE.SRGBColorSpace;
-const smoke = new Particles(360, smokeTex, false);
+const smokeTex = new THREE.TextureLoader().load('./racing/fx/tyre-smoke.png'); smokeTex.colorSpace = THREE.SRGBColorSpace;
+const smoke = new Particles(360, smokeTex, true); /* his tyre smoke, additive: its black background drops out */
+const puffs = () => (/sand/.test((ENV && ENV.ground) || '') ? dustFx : smoke); /* sand tracks throw his dust, tarmac throws his tyre smoke */
 /* his effect art: each sprite is painted on black, so it runs additively and the black drops out */
 const fxTex = (u) => { const t = new THREE.TextureLoader().load(u); t.colorSpace = THREE.SRGBColorSpace; return t; };
 const nitroFx = new Particles(140, fxTex('./racing/fx/nitro-boost.png'), true);
@@ -1031,7 +1032,7 @@ function stepCar(c, dt, inp, race) {
   if (Math.abs(lat2) > WALL) {
     const s = Math.sign(lat2), push = Math.abs(lat2) - WALL; c.x -= tz[i] * s * push; c.z += tx[i] * s * push;
     if (c.human) c.h = lerpAngle(c.h, Math.atan2(tx[i], tz[i]), 0.3); const nvx = tz[i] * s, nvz = -tx[i] * s; const vn = c.vx * nvx + c.vz * nvz;
-    if (vn > 0) { if (c.human) { c.vx -= nvx * vn; c.vz -= nvz * vn; } else { c.vx -= nvx * vn * 1.05; c.vz -= nvz * vn * 1.05; const k = clamp(vn / 25, 0, 1); c.vx *= 1 - 0.02 * k; c.vz *= 1 - 0.02 * k; if (vn > 4 && c.bump <= 0) { c.bump = 0.25; hit(c, vn, nvx, nvz); } } }
+    if (vn > 0) { if (c.human) { c.vx -= nvx * vn; c.vz -= nvz * vn; } else { c.vx -= nvx * vn * 1.05; c.vz -= nvz * vn * 1.05; const k = clamp(vn / 25, 0, 1); c.vx *= 1 - 0.02 * k; c.vz *= 1 - 0.02 * k; if (vn > 4 && c.bump <= 0) { c.bump = 0.25; hit(c, vn, nvx, nvz); for (let k = 0; k < 7; k++) sparkFx.emit(c.x + nvx * 0.9, c.y + 0.55, c.z + nvz * 0.9, nvx * (6 + Math.random() * 9) + (Math.random() - 0.5) * 5, 2 + Math.random() * 5, nvz * (6 + Math.random() * 9) + (Math.random() - 0.5) * 5, 0.3 + Math.random() * 0.18, 1.5, 0.3, 1, 0.9, 0.75, 1, 0.9); } } }
   }
   c.speed = Math.hypot(c.vx, c.vz);
   // height / pitch / roll
@@ -1057,7 +1058,7 @@ function hit(c, vn, nx, nz) {
 function carCollide(a, b) {
   const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), R = 2.5; if (d >= R || d < 1e-4) return;
   const nx = dx / d, nz = dz / d, pen = R - d; a.x -= nx * pen * 0.5; a.z -= nz * pen * 0.5; b.x += nx * pen * 0.5; b.z += nz * pen * 0.5;
-  const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz; if (rv < 0) { const j = -rv * 0.6; a.vx -= nx * j; a.vz -= nz * j; b.vx += nx * j; b.vz += nz * j; if (rv < -5) { if (a.human || b.human) { fx.shake = Math.max(fx.shake, 0.35); sfx('hit', 0.45); } for (let k = 0; k < 6; k++) glow.emit((a.x + b.x) / 2, a.y + 0.7, (a.z + b.z) / 2, (Math.random() - 0.5) * 10, Math.random() * 5, (Math.random() - 0.5) * 10, 0.35, 0.45, 0.1, 1, 0.8, 0.3, 1, 0.94); } }
+  const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz; if (rv < 0) { const j = -rv * 0.6; a.vx -= nx * j; a.vz -= nz * j; b.vx += nx * j; b.vz += nz * j; if (rv < -5) { if (a.human || b.human) { fx.shake = Math.max(fx.shake, 0.35); sfx('hit', 0.45); } for (let k = 0; k < 6; k++) sparkFx.emit((a.x + b.x) / 2, a.y + 0.7, (a.z + b.z) / 2, (Math.random() - 0.5) * 12, 1 + Math.random() * 6, (Math.random() - 0.5) * 12, 0.3, 1.6, 0.3, 1, 0.9, 0.7, 1, 0.9); for (let k = 0; k < 6; k++) glow.emit((a.x + b.x) / 2, a.y + 0.7, (a.z + b.z) / 2, (Math.random() - 0.5) * 10, Math.random() * 5, (Math.random() - 0.5) * 10, 0.35, 0.45, 0.1, 1, 0.8, 0.3, 1, 0.94); } }
 }
 
 /* AI */
@@ -1449,8 +1450,8 @@ function simulate(dt) {
     const ex = Math.sin(c.h), ez = Math.cos(c.h);
     if (c.boost && run) for (const sx of [-0.35, 0.35]) { const nx2 = c.x - ex * 2.2 + ez * sx * 1.2, nz2 = c.z - ez * 2.2 - ex * sx * 1.2; nitroFx.emit(nx2, c.y + 0.55, nz2, -c.vx * 0.25, 0.6 + Math.random() * 0.6, -c.vz * 0.25, 0.34 + Math.random() * 0.12, 3.4, 1.1, 1, 0.85, 0.6, 1, 0.9); }
     if (c.boost && run) for (const sx of [-0.35, 0.35]) { const wx = c.x - ex * (c.ud.flame || 1.9) + ez * sx * 1.1, wz = c.z - ez * (c.ud.flame || 1.9) - ex * sx * 1.1; glow.emit(wx, c.y + 0.6, wz, -c.vx * 0.5 + (Math.random() - 0.5) * 2, 0.5 + Math.random(), -c.vz * 0.5 + (Math.random() - 0.5) * 2, 0.28, 1.1, 0.2, 0.35, 0.65, 1, 1, 0.9), glow.emit(wx, c.y + 0.6, wz, -c.vx * 0.4, 0.3, -c.vz * 0.4, 0.18, 0.7, 0.1, 1, 0.55, 0.15, 1, 0.9); }
-    if (run && c.speed > 16 && c.slip > 4.5) for (const sx of [-0.85, 0.85]) { const wx = c.x - ex * 1.2 + ez * sx, wz = c.z - ez * 1.2 - ex * sx; if (Math.random() < 0.8) smoke.emit(wx, c.y + 0.25, wz, (Math.random() - 0.5) * 2, 0.8 + Math.random(), (Math.random() - 0.5) * 2, 0.9 + Math.random() * 0.5, 1.2, 4.2, 0.85, 0.85, 0.85, 0.45, 0.96); }
-    if (run && c.speed > 12 && Math.abs(c.lat) > CURB + 0.4) { if (Math.random() < 0.9) smoke.emit(c.x - ex * 1.3, c.y + 0.3, c.z - ez * 1.3, (Math.random() - 0.5) * 3, 1.2, (Math.random() - 0.5) * 3, 1.0, 1.4, 5, 0.72, 0.6, 0.42, 0.5, 0.96); }
+    if (run && c.speed > 16 && c.slip > 4.5) for (const sx of [-0.85, 0.85]) { const wx = c.x - ex * 1.2 + ez * sx, wz = c.z - ez * 1.2 - ex * sx; if (Math.random() < 0.8) puffs().emit(wx, c.y + 0.25, wz, (Math.random() - 0.5) * 2, 0.8 + Math.random(), (Math.random() - 0.5) * 2, 0.9 + Math.random() * 0.5, 1.2, 4.2, 0.85, 0.85, 0.85, 0.45, 0.96); }
+    if (run && c.speed > 12 && Math.abs(c.lat) > CURB + 0.4) { if (Math.random() < 0.9) puffs().emit(c.x - ex * 1.3, c.y + 0.3, c.z - ez * 1.3, (Math.random() - 0.5) * 3, 1.2, (Math.random() - 0.5) * 3, 1.0, 1.4, 5, 0.72, 0.6, 0.42, 0.5, 0.96); }
     else if (run && c.speed > 40 && Math.random() < 0.18) smoke.emit(c.x - ex * 1.6, c.y + 0.2, c.z - ez * 1.6, 0, 0.3, 0, 0.7, 0.8, 2.6, 0.7, 0.7, 0.7, 0.14, 0.96);
     if (c.human && c.boost && !c._bs) { sfx('nitro'); fx.flash = 0.35; cm('nitro'); } c._bs = c.boost;
   }
@@ -1573,7 +1574,8 @@ function speak(t) {
   try { const ss = window.speechSynthesis; if (!ss) return; ss.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\uFE0F]/gu, '')); const vs = ss.getVoices(); const v = vs.find((x) => /ar[-_]EG/i.test(x.lang)) || vs.find((x) => /^ar/i.test(x.lang)); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'ar-EG'; u.rate = 1.05; ss.speak(u); } catch (e) { }
 }
 function cm(kind, force) {
-  if (!cmOn) return; const t = nowS(); if (!force && (t - cmLast < 4 || t - (cmKind[kind] || -99) < 9)) return;
+  if (!cmOn) return;
+  if (state === 'race') return; /* his call: no tips or banners over the track while he is driving */ const t = nowS(); if (!force && (t - cmLast < 4 || t - (cmKind[kind] || -99) < 9)) return;
   const pool = CM[kind]; if (!pool) return; const [txt, em] = pool[Math.floor(Math.random() * pool.length)]; cmLast = t; cmKind[kind] = t;
   if (!cmEl) { cmEl = document.createElement('div'); cmEl.id = 'cmt'; document.body.appendChild(cmEl); }
   cmEl.innerHTML = ''; const b = document.createElement('div'); b.className = 'bub'; b.textContent = txt; cmEl.appendChild(b); cmEl.classList.remove('on'); void cmEl.offsetWidth; cmEl.classList.add('on');
