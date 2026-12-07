@@ -642,7 +642,7 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
       const step = h * aspect * (wide ? 0.96 : 1.35), gap = Math.max(1, Math.round(step / (LEN / NN)));
       for (let i = 0; i < NN; i += gap) {
         const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat;
-        const y = py[i] + k * RISE + h / 2 - 0.1;
+        const y = py[i] + (k + 1) * RISE + h / 2 - 0.1;
         const yaw = Math.atan2(tx[i], tz[i]) + (sd > 0 ? Math.PI : 0);
         groups[pick % texs.length].push({ x, y, z, yaw, w: h * aspect * (pick % 2 ? -1 : 1), h, ph: Math.random() * 6.283, tier: k });
         pick++;
