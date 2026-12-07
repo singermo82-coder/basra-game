@@ -1731,7 +1731,8 @@ function itemsUpdate(dt) {
 
 /* ---------- store: his art, three tabs, coins and gems only (no real money) ---------- */
 function stCoins() { return +(localStorage.getItem('ar-coins') || 12750); }
-function stCoinsSet(v) { localStorage.setItem('ar-coins', String(v)); const cv = $('#coinV'); if (cv) cv.textContent = v.toLocaleString('en-US'); const gg = $('#garCoins'); if (gg) gg.textContent = v.toLocaleString('en-US'); }
+function balTouch() { try { localStorage.setItem('ar-bal-t', String(Date.now())); } catch (e) { } }
+function stCoinsSet(v) { localStorage.setItem('ar-coins', String(v)); balTouch(); const cv = $('#coinV'); if (cv) cv.textContent = v.toLocaleString('en-US'); const gg = $('#garCoins'); if (gg) gg.textContent = v.toLocaleString('en-US'); }
 function gemsGet() { return +(localStorage.getItem('ar-gems') || 340); }
 function walletCommit(obj) { // a purchase lands in one write, then the mirrors: nothing waits for a back button
   try { localStorage.setItem('ar-wallet', JSON.stringify(Object.assign({ t: Date.now() }, obj))); } catch (e) { }
@@ -1748,14 +1749,15 @@ function walletCommit(obj) { // a purchase lands in one write, then the mirrors:
   const gv = $('#gemV'); if (gv && typeof obj.gems === 'number') gv.textContent = obj.gems.toLocaleString('en-US');
 }
 function walletApply() { try { const w = JSON.parse(localStorage.getItem('ar-wallet') || 'null'); if (!w) return;
-  if (typeof w.coins === 'number') localStorage.setItem('ar-coins', String(w.coins));
-  if (typeof w.gems === 'number') localStorage.setItem('ar-gems', String(w.gems));
+  const _fresh = (w.t || 0) >= +(localStorage.getItem('ar-bal-t') || 0); /* a snapshot older than the last balance write must not overwrite it */
+  if (_fresh && typeof w.coins === 'number') localStorage.setItem('ar-coins', String(w.coins));
+  if (_fresh && typeof w.gems === 'number') localStorage.setItem('ar-gems', String(w.gems));
   if (w.upg) localStorage.setItem('ar-upg', JSON.stringify(w.upg));
   if (w.claim) localStorage.setItem('ar-claim', JSON.stringify(w.claim));
   if (w.champ) localStorage.setItem('ar-champ', JSON.stringify(w.champ));
   if (w.gift) localStorage.setItem('ar-gift', JSON.stringify(w.gift));
 } catch (e) { } }
-function gemsSet(v) { localStorage.setItem('ar-gems', String(v)); const gv = $('#gemV'); if (gv) gv.textContent = v.toLocaleString('en-US'); }
+function gemsSet(v) { localStorage.setItem('ar-gems', String(v)); balTouch(); const gv = $('#gemV'); if (gv) gv.textContent = v.toLocaleString('en-US'); }
 function storeBar() { const e = storeEl && storeEl.querySelector('.stbar'); if (e) e.textContent = 'عملات: ' + stCoins().toLocaleString('en-US') + '   ·   جواهر: ' + gemsGet().toLocaleString('en-US'); }
 const STORE_TABS = [
   { name: 'عملات', pay: 'gem', items: [[1000, 20], [3000, 50], [8000, 120], [16000, 220], [30000, 400], [60000, 750]] },
