@@ -490,11 +490,12 @@ function roadsideProps(q0, col) {
   fl.forEach((a, k) => { const y = groundH(a.p.x, a.p.z, a.ni, a.d); q.setFromEuler(e.set(0, Math.atan2(tx[a.i], tz[a.i]), 0)); v.set(a.p.x, y + 0.75, a.p.z); m4.compose(v, q, s.set(1, 1, 1)); railI.setMatrixAt(k, m4); for (let j = 0; j < 2; j++) { v.set(a.p.x + tx[a.i] * (j ? 4.4 : -4.4), y + 0.55, a.p.z + tz[a.i] * (j ? 4.4 : -4.4)); m4.compose(v, q, s); postI.setMatrixAt(k * 2 + j, m4); } });
   wallI.count = wl.length; railI.count = fl.length; postI.count = fl.length * 2; [wallI, railI, postI].forEach((m) => add(m, false));
   // signs on poles
-  const NS = Math.round(LEN / 170); const poleG = new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), poleM = new THREE.MeshLambertMaterial({ color: 0x8c8f92 }), sg = new THREE.PlaneGeometry(1.1, 1.1);
+  const NS = Math.round(LEN / 170); const poleG = new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), poleM = new THREE.MeshLambertMaterial({ color: 0x4e545c }), sg = new THREE.PlaneGeometry(1.1, 1.1);
   for (let k = 0; k < NS; k++) {
     const i = Math.floor((k + rnd() * 0.8) / NS * NN) % NN, side = rnd() < 0.55 ? 1 : -1, p = place(GRAV + 1.2, side, i), y = py[i];
     const pole = new THREE.Mesh(poleG, poleM); pole.position.set(p.x, y + 1.3, p.z); add(pole);
     const sm = new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ map: T.signs[k % 3], side: THREE.DoubleSide })); sm.position.set(p.x, y + 2.55, p.z); sm.rotation.y = Math.atan2(-tz[i] * side, tx[i] * side) + 0.15; add(sm);
+    const bk = new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ color: 0x3f444a })); bk.position.set(p.x, y + 2.55, p.z); bk.rotation.copy(sm.rotation); bk.rotation.y += Math.PI; bk.position.x -= Math.sin(sm.rotation.y) * 0.02; bk.position.z -= Math.cos(sm.rotation.y) * 0.02; add(bk);
   }
   // utility poles with wires (cheap)
   const NU = Math.round(LEN / 60); const upG = new THREE.CylinderGeometry(0.11, 0.15, 8.5, 6); const upI = mkI(upG, new THREE.MeshLambertMaterial({ map: T.bark, color: 0xb0a090 }), NU); let un = 0; const barG = new THREE.BoxGeometry(2.2, 0.12, 0.12); const barI = mkI(barG, new THREE.MeshLambertMaterial({ color: 0x4a3a2a }), NU);
