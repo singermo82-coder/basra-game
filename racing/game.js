@@ -864,7 +864,7 @@ function photoCar(c, id) {
   if (c.blob) c.blob.scale.set(1.5, 0.95, 1);
   const mat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false });
   const sp = new THREE.Sprite(mat); sp.renderOrder = 4; c.tilt.add(sp); c.photo = sp;
-  const fit = (img) => { const ar = (img && img.width) ? img.height / img.width : 0.58; const W = 3.0, H = W * ar; sp.scale.set(W, H, 1); sp.position.set(0, H * 0.5 - 0.12, 0); };
+  const fit = (img) => { const ar = (img && img.width) ? img.height / img.width : 0.58; const H = 1.875, W = Math.max(2.4, Math.min(3.6, H / ar)); sp.scale.set(W, H, 1); sp.position.set(0, H * 0.5 - 0.12, 0); };
   fit(null);
   photoTex('racing/env/cars/' + id + '.webp', (t) => { mat.map = t; mat.needsUpdate = true; fit(t.image); });
 }
@@ -872,7 +872,7 @@ function photoRival(c, id) {
   if (!c || !id) return;
   const mat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false });
   const sp = new THREE.Sprite(mat); sp.renderOrder = 4; sp.visible = false; c.tilt.add(sp); c.photo = sp;
-  const fit = (img) => { const ar = (img && img.width) ? img.height / img.width : 0.58; const W = 3.0, H = W * ar; sp.scale.set(W, H, 1); sp.position.set(0, H * 0.5 - 0.12, 0); };
+  const fit = (img) => { const ar = (img && img.width) ? img.height / img.width : 0.58; const H = 1.875, W = Math.max(2.4, Math.min(3.6, H / ar)); sp.scale.set(W, H, 1); sp.position.set(0, H * 0.5 - 0.12, 0); };
   fit(null);
   photoTex('racing/env/cars/' + id + '.webp', (t) => { mat.map = t; mat.needsUpdate = true; fit(t.image); });
 }
@@ -1368,7 +1368,7 @@ function updateCamera(dt0) {
   const OLD = Q.get('oldcam'); _cdt += (Math.min(dt0, 0.05) - _cdt) * 0.15; const dt = dt0; const KP = +(Q.get('kp') || 0) || 0; const ex = (k) => OLD ? Math.min(1, dt * k) : 1 - Math.exp(-k * dt);
   const c = player; if (!c) return; const sp = clamp(c.speed / (MAXV * 1.2), 0, 1.15);
   const velAng = c.speed > 6 ? Math.atan2(c.vx, c.vz) : c.h; const tgtYaw = lerpAngle(c.h, velAng, 0.35);
-  if (!camInit) { camYaw = c.h; camInit = true; }
+  if (!camInit) { camYaw = c.h; camInit = true; const sd = [9.6, 14.5, 0][camMode] * CK, sh0 = [2.5, 6.0, 1.15][camMode] * (S.veh === 'kart' ? 0.78 : 0.85); camPos.set(c.x - Math.sin(camYaw) * sd, c.y + sh0, c.z - Math.cos(camYaw) * sd); _camY = null; }
   camYaw = lerpAngle(camYaw, tgtYaw, ex(5));
   const CK = S.veh === 'kart' ? 0.56 : 0.82; const dist = ([9.6, 14.5, 0][camMode] + (camMode < 2 ? sp * 1.2 : 0)) * CK, height = [2.5, 6.0, 1.15][camMode] * (S.veh === 'kart' ? 0.78 : 0.85);
   const bx = c.x - Math.sin(camYaw) * dist, bz = c.z - Math.cos(camYaw) * dist; let by = c.y + height; if (camMode === 2) { camPos.set(c.x + Math.sin(c.h) * 1.1, by, c.z + Math.cos(c.h) * 1.1); } else { camPos.lerp(new THREE.Vector3(bx, by, bz), camMode === 0 ? ex(KP || 9) : ex(KP || 7)); if (camPos.distanceTo(new THREE.Vector3(c.x, c.y, c.z)) > 25) camPos.set(bx, by, bz); }
