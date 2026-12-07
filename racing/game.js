@@ -366,7 +366,37 @@ function buildTrack() {
   }
   buildItemBoxes(); placeLandmark(); placePano(); placeBackdrop();
   // tents decoration near the start (Kenney CC0)
-  if (tentsModel) for (const [i, side] of [[NN - 40, 1], [34, -1], [Math.floor(NN * 0.5), 1]]) { const t = tentsModel.clone(true); const lat = 52; t.position.set(px[i] + tz[i] * lat * side, py[i] - 1.2, pz[i] - tx[i] * lat * side); t.scale.setScalar(4); t.rotation.y = Math.atan2(tx[i], tz[i]); const tc0 = new THREE.Color((PROPS[S.env] || PROPS.saudi).tents); t.traverse((c) => { if (c.isMesh) { c.castShadow = c.receiveShadow = true; c.material = c.material.clone(); if (c.material.color) c.material.color.multiply(tc0); } }); trackGroup.add(t); }
+  { // roadside tents: three different structures, not one asset in nine countries
+    const P0 = PROPS[S.env] || PROPS.saudi;
+    const STYLE = { saudi: 'majlis', uae: 'majlis', qatar: 'majlis', kuwait: 'majlis', egypt: 'canopy', palestine: 'canopy', jordan: 'canopy', morocco: 'parasol', lebanon: 'parasol' }[S.env] || 'canopy';
+    const cloth = new THREE.MeshLambertMaterial({ color: P0.tents });
+    const cloth2 = new THREE.MeshLambertMaterial({ color: new THREE.Color(P0.tents).multiplyScalar(0.66) });
+    const pole = new THREE.MeshLambertMaterial({ color: 0x6b5334 });
+    const tent = (style) => {
+      const g = new THREE.Group();
+      const put = (geo, mat, x, y, z, ry) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (ry) m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+      if (style === 'majlis') {          // long low Gulf tent with a peaked roof
+        put(new THREE.BoxGeometry(11, 2.3, 5.4), cloth, 0, 1.15, 0);
+        put(new THREE.ConeGeometry(7.4, 1.5, 4), cloth2, 0, 3.05, 0, Math.PI / 4);
+        for (const sx of [-5.2, 5.2]) for (const sz of [-2.4, 2.4]) put(new THREE.CylinderGeometry(0.09, 0.11, 2.6, 5), pole, sx, 1.3, sz);
+      } else if (style === 'canopy') {   // square market canopy on four poles
+        for (const sx of [-2.6, 2.6]) for (const sz of [-2.6, 2.6]) put(new THREE.CylinderGeometry(0.08, 0.1, 3.2, 5), pole, sx, 1.6, sz);
+        put(new THREE.BoxGeometry(6.4, 0.16, 6.4), cloth, 0, 3.3, 0);
+        put(new THREE.ConeGeometry(4.6, 1.0, 4), cloth2, 0, 3.85, 0, Math.PI / 4);
+      } else {                           // single-pole parasol
+        put(new THREE.CylinderGeometry(0.1, 0.13, 3.6, 6), pole, 0, 1.8, 0);
+        put(new THREE.ConeGeometry(3.9, 1.25, 10), cloth, 0, 3.55, 0);
+        put(new THREE.ConeGeometry(3.3, 0.5, 10), cloth2, 0, 4.2, 0);
+      }
+      return g;
+    };
+    for (const [i, side] of [[NN - 40, 1], [34, -1], [Math.floor(NN * 0.5), 1]]) {
+      const lat = 52, t = tent(STYLE);
+      t.position.set(px[i] + tz[i] * lat * side, py[i] - 0.4, pz[i] - tx[i] * lat * side);
+      t.rotation.y = Math.atan2(tx[i], tz[i]);
+      trackGroup.add(t);
+    }
+  }
 }
 
 function scatterScenery(q0, e, q, m4, col) {
