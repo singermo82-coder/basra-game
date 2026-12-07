@@ -2115,7 +2115,7 @@ window.__hitBanner = hitBanner;
     for (let i = 0; i < 6; i++) { const p = pl[i]; const d = document.createElement('div'); d.className = 'sl' + (p ? (info.me === p.id ? ' me' : '') : ' emp'); d.style.setProperty('--c', COL[i % 6]); d.innerHTML = p ? `<div class="av">${p.name[0]}</div><div class="nm"></div><div class="tg">${info.me === p.id ? 'أنت' : 'جاهز ✓'}</div>` : '<div class="av">+</div><div class="nm">في الانتظار</div><div class="tg"></div>'; if (p) d.querySelector('.nm').textContent = p.name; el.appendChild(d); }
     $('#lobCnt').textContent = `${ar(pl.length)}/٦`; $('#lobBar').style.width = pl.length / 6 * 100 + '%';
     const host = info && info.role === 'host', pub = info && info.mode === 'pub';
-    if (info && info.code && info.mode === 'priv') { $('#privOut').textContent = 'الكود: ' + info.code + ' (اضغط للنسخ)'; $('#privOut').dataset.c = info.code; }
+    if (info && info.code && info.mode === 'priv') { $('#privOut').textContent = 'الكود: ' + '\u2068' + info.code + '\u2069' + ' (اضغط للنسخ)'; $('#privOut').dataset.c = info.code; }
     if (pub) $('#lobMsg').textContent = pl.length < 2 ? 'منتظرين لاعبين…' + (info.left ? ` (${ar(info.left)})` : '') : (info.left != null ? `تبدأ بعد ${ar(info.left)} ث أو لما تكتمل ٦` : 'جاري الانتظار');
     else $('#lobMsg').textContent = !info || !info.code ? '' : host ? (pl.length < 2 ? 'ابعت الكود لصحابك وانتظرهم' : 'اضغط «ابدأ» لما صحابك يدخلوا') : 'في انتظار صاحب الغرفة يضغط ابدأ';
     $('#privStart').style.display = host && info.mode === 'priv' && pl.length >= 2 ? '' : 'none';
