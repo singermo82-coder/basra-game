@@ -2398,8 +2398,11 @@ function openGarage() {
   });
   const cur = LIST.find((x) => x[0] === garSel) || LIST[0], lv = garLevel(cur[0]), pr = price(cur[0]);
   s.mk('div', 'left:392px;top:584px;width:492px;height:62px;border-radius:18px;background:rgba(9,8,7,.78);box-shadow:inset 0 0 0 2px rgba(255,196,80,.22)');
-  const car = s.mk('img', 'left:430px;top:296px;width:420px;height:244px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 18px 26px rgba(0,0,0,.75))');
+  const car = s.mk('img', 'left:561px;top:262px;width:420px;height:244px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 18px 26px rgba(0,0,0,.75))');
   car.src = 'racing/env/cars/' + S.env + '.webp'; car.alt = '';
+  // idle turn on the turntable: a slow sweep of the photo, since the garage stage is his art plus a car picture
+  if (!document.getElementById('garTurnCss')) { const gs = document.createElement('style'); gs.id = 'garTurnCss'; gs.textContent = '@keyframes garTurn{0%,100%{transform:perspective(1200px) rotateY(-9deg)}50%{transform:perspective(1200px) rotateY(9deg)}}'; document.head.appendChild(gs); }
+  car.style.animation = 'garTurn 13s ease-in-out infinite'; car.style.transformOrigin = '50% 88%';
   s.mk('div', 'left:560px;top:584px;width:306px;height:32px;justify-content:flex-end;font:800 24px/32px Cairo,sans-serif;color:#fff;text-shadow:0 2px 6px #000', cur[1]).className = 'ln';
   s.mk('div', 'left:560px;top:616px;width:306px;height:22px;justify-content:flex-end;font:' + (garMode === 'cos' ? '800 17px' : '700 14px') + '/22px Cairo,sans-serif;color:' + (garMode === 'cos' ? '#f4e3c6' : '#cfcbc2') + ';text-shadow:0 2px 6px #000', garLevelText(cur[0], lv)).className = 'ln';
   s.mk('div', 'left:415px;top:594px;width:130px;height:36px;justify-content:flex-end;direction:ltr;font:900 19px/36px Cairo,sans-serif;color:#f6dfa0;text-shadow:0 2px 6px #000', (garMode === 'cos' || pr === undefined) ? '' : pr.toLocaleString('en-US')).className = 'ln';
