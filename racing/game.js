@@ -1091,7 +1091,7 @@ function aiInput(c, dt, base) {
   c.laneT += (c.laneGoal - c.laneT) * Math.min(1, dt * 0.5); if (Math.random() < dt * 0.15) c.laneGoal = (Math.random() - 0.5) * 9;
   const tx_ = px[j] + tz[j] * c.laneT, tz_ = pz[j] - tx[j] * c.laneT; const want = Math.atan2(tx_ - c.x, tz_ - c.z);
   let d = want - c.h; d = Math.atan2(Math.sin(d), Math.cos(d)); const steer = -clamp(d * 2.4, -1, 1);
-  let kmax = 0; for (let k = 0; k <= 22; k += 2) kmax = Math.max(kmax, cv[(i + k) % NN]); const vmax = Math.sqrt(46 / Math.max(kmax, 1e-4));
+  let kmax = 0; for (let k = 0; k <= 22; k += 2) kmax = Math.max(kmax, cv[(i + k) % NN]); const vmax = Math.sqrt(36 / Math.max(kmax, 1e-4)); // same corner ceiling the player is held to (cornerMul)
   c.speedMul = clamp(Math.min(vmax, MAXV * 1.2) / MAXV, 0.35, 1.2) * base * (c.skill || 1);
   return { steer, throttle: true, brake: false, nitro: false };
 }
@@ -1463,7 +1463,7 @@ function simulate(dt) {
       if (state === 'cd') inp = { steer: 0, throttle: false, brake: true, nitro: false };
       else if (c.human && !c.finishedAuto && !Q.get('autopilot')) inp = playerInput();
       else if (c.human) { const a = aiInput(c, h, 1); inp = a; if (Q.get('autopilot')) { inp.nitro = c.nitro > 60; } c.speedMul = Math.min(1.1, c.speedMul * 1.0); if (c.finishedAuto) c.speedMul = 0.5; }
-      else { inp = aiInput(c, h, player ? player.diffBase : 0.92); if (state !== 'cd' && player) { const gap = (c.prog - player.prog) * SP; if (gap > 160) c.speedMul *= 0.9; else if (gap < -110) c.speedMul *= S.diff === 2 ? 1.04 : 1.09; if (c.nitro > 70 && Math.random() < 0.01) inp.nitro = true; } if (c.finished) c.speedMul = 0.5; }
+      else { inp = aiInput(c, h, player ? player.diffBase : 0.92); if (state !== 'cd' && player) { const gap = (c.prog - player.prog) * SP; if (gap > 160) c.speedMul *= 0.9; else if (gap < -110) c.speedMul *= S.diff === 2 ? 1.01 : 1.02; if (c.nitro > 70 && Math.random() < 0.01) inp.nitro = true; } if (c.finished) c.speedMul = 0.5; }
       if (state === 'cd') { c.vx *= 0.9; c.vz *= 0.9; }
       if (c.stun > 0) { c.stun -= h; c.vx *= 1 - 3.5 * h; c.vz *= 1 - 3.5 * h; inp.throttle = false; inp.nitro = false; }
       stepCar(c, h, inp, state === 'race' || state === 'finished');
