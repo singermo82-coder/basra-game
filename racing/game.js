@@ -1246,7 +1246,7 @@ function bindHold(el, key) {
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off); el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 bindHold($('#bL'), 'l'); bindHold($('#bR'), 'r'); bindHold($('#bGas'), 'g'); bindHold($('#bBrk'), 'k'); bindHold($('#bNit'), 'n');
-{ const a = $('#bAuto'); const upd = () => { a.classList.toggle('on', !!S.autogas); a.textContent = S.autogas ? 'غاز تلقائي ✓' : 'غاز تلقائي'; }; upd(); a.addEventListener('pointerdown', (e) => { e.preventDefault(); S.autogas = !S.autogas; saveS(); upd(); }); }
+{ const a = $('#bAuto'); const upd = () => { a.classList.toggle('on', !!S.autogas); a.textContent = S.autogas ? 'بنزين تلقائي ✓' : 'بنزين تلقائي'; }; upd(); a.addEventListener('pointerdown', (e) => { e.preventDefault(); S.autogas = !S.autogas; saveS(); upd(); }); }
 const pad = $('#pad'), ring = $('#ring'), dotEl = $('#dot'), hintEl = $('#hint'); const fing = { id: null, x0: 0, y0: 0 }; const PADR = 62, STEER_PX = 70; let hintDone = false;
 function padSet(e) {
   const dx = e.clientX - fing.x0, dy = e.clientY - fing.y0; const ax = clamp((Math.abs(dx) - 3) / (STEER_PX - 3), 0, 1), sx = Math.sign(dx) * Math.pow(ax, 1.25);
