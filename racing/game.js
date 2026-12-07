@@ -54,7 +54,7 @@ function nearTint(img) { // carry his photo's own ground colour down over the ne
     const d = g.getImageData(0, 0, 48, 48).data; let r = 0, gg = 0, b = 0, n = 0;
     for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; }
     r = Math.round(r / n); gg = Math.round(gg / n); b = Math.round(b / n);
-    el.style.setProperty('--nf-c', 'rgba(' + r + ',' + gg + ',' + b + ',.42)');
+    el.style.setProperty('--nf-c', 'rgba(' + r + ',' + gg + ',' + b + ',.26)');
     el.style.setProperty('--nf-top', (HORIZ_FRAC * 100).toFixed(1) + '%');
     el.dataset.ready = '1';
   } catch (e) { el.dataset.ready = ''; }
@@ -80,7 +80,7 @@ function placeBackdrop() { // lazy: photo becomes the whole background, never bl
   new THREE.TextureLoader().load('./racing/env/' + file, (tex) => {
     if (seq !== BGSEQ || ENV.bgPhoto !== file) { tex.dispose(); return; }
     tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.anisotropy = 1;
+    tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.anisotropy = MAXANI;
     bgTex = tex; bgMat.map = tex; bgMat.needsUpdate = true; bgMat.visible = true; bgState.ready = true;
     if (tex.image) nearTint(tex.image);
     scene.background = null;   // the photo is the background now: drop the HDR sky that would paint over it
