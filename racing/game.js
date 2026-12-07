@@ -472,7 +472,9 @@ function roadsideProps(q0, col) {
   for (let t = 0; t < NB * 8 && nb < NB; t++) {
     const i = (rnd() * NN) | 0, side = rnd() < 0.5 ? -1 : 1, lat = 34 + rnd() * 50; const p = place(lat, side, i); const [ni, d] = nearest(p.x, p.z, -1); if (d < 30) continue;
     const kd = kinds[(rnd() * kinds.length) | 0], w = 7 + rnd() * 7, dp = 6 + rnd() * 6, h = 3.2 + rnd() * 3.5, y = groundH(p.x, p.z, ni, d);
-    const wallHex = new THREE.Color(ENV.gravCol || 0xffffff).lerp(new THREE.Color(0xffffff), 0.62).getHex();
+    const _wc = new THREE.Color(ENV.gravCol || 0xffffff).lerp(new THREE.Color(0xffffff), 0.72);
+    const _wl = 0.299 * _wc.r + 0.587 * _wc.g + 0.114 * _wc.b; if (_wl < 0.58) _wc.lerp(new THREE.Color(0xffffff), (0.58 - _wl) / (1 - _wl));
+    const wallHex = _wc.getHex();
     const wallG = new THREE.BoxGeometry(w, h, dp); const wall = new THREE.Mesh(wallG, new THREE.MeshLambertMaterial({ map: facadeTex(wallHex), emissiveMap: facadeTex(wallHex), emissive: E.night ? 0x1a1a1a : 0x9a9186, color: 0xffffff }));
     const ry = Math.atan2(tx[i], tz[i]) + (rnd() < 0.5 ? 0 : Math.PI / 2) * 0 + (rnd() - 0.5) * 0.3;
     wall.name = 'bldWall'; wall.position.set(p.x, y + h / 2 - 0.2, p.z); wall.rotation.y = ry; add(wall, true);
@@ -481,7 +483,7 @@ function roadsideProps(q0, col) {
     roof.name = 'bldRoof'; roof.rotation.y += ry; add(roof, true); nb++;
   }
   // fences and concrete walls in runs
-  const runs = Math.round(LEN / 260); const wallM = new THREE.MeshLambertMaterial({ map: tex(T.concrete, 2, 1) }), fenceM = new THREE.MeshLambertMaterial({ map: tex(T.wood, 2, 1) });
+  const runs = Math.round(LEN / 260); const wallM = new THREE.MeshLambertMaterial({ map: tex(T.concrete, 2, 1), color: new THREE.Color(ENV.gravCol || 0xffffff).lerp(new THREE.Color(0xffffff), 0.6), emissiveMap: tex(T.concrete, 2, 1), emissive: E.night ? 0x101010 : 0x8d867c }), fenceM = new THREE.MeshLambertMaterial({ map: tex(T.wood, 2, 1) });
   const segN = 7; let cnt = 0; const lst = [];
   for (let r = 0; r < runs; r++) {
     const i0 = (rnd() * NN) | 0, side = rnd() < 0.5 ? -1 : 1, isWall = E === ENVS.desert ? rnd() < 0.7 : rnd() < 0.3, lat = isWall ? 19 : 16.5;
@@ -492,7 +494,7 @@ function roadsideProps(q0, col) {
   const wallI = mkI(new THREE.BoxGeometry(0.35, 1.6, 9), wallM, wl.length), railI = mkI(new THREE.BoxGeometry(0.08, 0.9, 9), fenceM, fl.length * 1), postI = mkI(new THREE.BoxGeometry(0.16, 1.3, 0.16), fenceM, fl.length * 2);
   wl.forEach((a, k) => { v.set(a.p.x, groundH(a.p.x, a.p.z, a.ni, a.d) + 0.7, a.p.z); q.setFromEuler(e.set(0, Math.atan2(tx[a.i], tz[a.i]), 0)); m4.compose(v, q, s.set(1, 1, 1)); wallI.setMatrixAt(k, m4); });
   fl.forEach((a, k) => { const y = groundH(a.p.x, a.p.z, a.ni, a.d); q.setFromEuler(e.set(0, Math.atan2(tx[a.i], tz[a.i]), 0)); v.set(a.p.x, y + 0.75, a.p.z); m4.compose(v, q, s.set(1, 1, 1)); railI.setMatrixAt(k, m4); for (let j = 0; j < 2; j++) { v.set(a.p.x + tx[a.i] * (j ? 4.4 : -4.4), y + 0.55, a.p.z + tz[a.i] * (j ? 4.4 : -4.4)); m4.compose(v, q, s); postI.setMatrixAt(k * 2 + j, m4); } });
-  wallI.count = wl.length; railI.count = fl.length; postI.count = fl.length * 2; [wallI, railI, postI].forEach((m) => add(m, false));
+  wallI.count = wl.length; railI.count = fl.length; postI.count = fl.length * 2; wallI.name = 'runWall'; railI.name = 'runRail'; postI.name = 'runPost'; [wallI, railI, postI].forEach((m) => add(m, false));
   // signs on poles
   const NS = Math.round(LEN / 170); const poleG = new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), poleM = new THREE.MeshLambertMaterial({ color: 0x4e545c }), sg = new THREE.PlaneGeometry(1.1, 1.1);
   for (let k = 0; k < NS; k++) {
@@ -835,7 +837,12 @@ try { caches.keys().then((ks) => ks.filter((k) => k !== CACHE_V && k.startsWith(
 async function cu(u) { // cache-first (Cache Storage) -> blob URL, so repeat visits need no network; any failure falls back to the plain URL
   try { if (!('caches' in window)) return u; const c = await caches.open(CACHE_V); let r = await c.match(u); if (!r) { const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 12000); r = await fetch(u, { signal: ctl.signal }); clearTimeout(to); if (!r.ok) throw new Error(u + ' ' + r.status); c.put(u, r.clone()).catch(() => { }); } return URL.createObjectURL(await r.blob()); } catch (e) { return u; }
 }
-const loadImgRaw = (u) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('img ' + u)); cu(u).then((b) => { i.src = b; }); setTimeout(() => rej(new Error('timeout ' + u)), 15000); });
+const loadImgRaw = (u) => new Promise((res, rej) => { const i = new Image(); let to = 0;
+  const ok = () => { clearTimeout(to); res(i); }, bad = () => { clearTimeout(to); rej(new Error('img ' + u)); };
+  i.onload = ok; i.onerror = bad;
+  const arm = () => { clearTimeout(to); to = setTimeout(() => rej(new Error('timeout ' + u)), 30000); }; // the clock starts when the request actually starts, not before the cache fetch resolves
+  cu(u).then((b) => { i.src = b; arm(); }).catch(() => { i.src = u; arm(); });
+});
 const blankImg = (c) => { const k = document.createElement('canvas'); k.width = k.height = 8; const g = k.getContext('2d'); g.fillStyle = c || '#777'; g.fillRect(0, 0, 8, 8); return k; };
 const loadImg = (u, fb) => loadImgRaw(u).catch((e) => { console.warn(e); return blankImg(fb); }); // a failed texture never blocks the game
 const rgbe = new RGBELoader().setDataType(THREE.FloatType);
@@ -1495,6 +1502,7 @@ async function boot() {
         let chain = []; let n = o; for (let k = 0; k < 5 && n; k++) { chain.push(n.name || n.type); n = n.parent; }
         out.push({ inst: o.isInstancedMesh ? o.count : 0, chain: chain.join('<'), geo: g && g.type, size: bs, col: m.color ? '#' + m.color.getHexString() : 'none', map: !!m.map, mat: m.type, sx: Math.round(sx), sy: Math.round(sy) });
       } }); return out; };
+  window.__ray = (px, py) => { const rc = new THREE.Raycaster(); const v = new THREE.Vector2((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1); rc.setFromCamera(v, camera); const hits = rc.intersectObjects(scene.children, true).filter((h) => h.object.visible && (!h.object.material || h.object.material.visible !== false)); const out = []; for (const h of hits.slice(0, 4)) { const o = h.object; const m = Array.isArray(o.material) ? o.material[0] : o.material; let chain = []; let n = o; for (let k = 0; k < 5 && n; k++) { chain.push(n.name || n.type); n = n.parent; } out.push({ d: Math.round(h.distance), chain: chain.join('<'), geo: o.geometry && o.geometry.type, size: o.geometry && o.geometry.boundingBox ? [Math.round(o.geometry.boundingBox.max.x - o.geometry.boundingBox.min.x), Math.round(o.geometry.boundingBox.max.y - o.geometry.boundingBox.min.y), Math.round(o.geometry.boundingBox.max.z - o.geometry.boundingBox.min.z)] : null, col: m && m.color ? '#' + m.color.getHexString() : 'none', map: !!(m && m.map), mat: m && m.type, inst: o.isInstancedMesh ? o.count : 0, wp: [Math.round(h.point.x), Math.round(h.point.y), Math.round(h.point.z)] }); } return out; };
   window.__renderer = renderer; window.__scene = scene; window.__race = { results: () => { if (player) { player.finished = player.fin = raceT || 61.5; } showResults(); }, camStep: (dt) => { updateCamera(dt); camera.updateMatrixWorld(); const v = new THREE.Vector3(player.x, player.y + 0.5, player.z).project(camera); return [v.x, v.y, camera.position.distanceTo(new THREE.Vector3(player.x, player.y, player.z))]; }, setCamMode: (m) => { camMode = m; }, get state() { return state; }, get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, ready: false };
   if (S.veh !== 'kart') ensureVeh(S.veh); /* car downloads in parallel with the environment */
   busy(1, 'جاري تحميل البيئة…');
