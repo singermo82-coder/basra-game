@@ -593,7 +593,7 @@ function roadSigns(E) {
   { const FAN = { egypt: 'eg', saudi: 'sa', uae: 'ae', qatar: 'qa', kuwait: 'kw', jordan: 'jo', morocco: 'ma' };
     const code = FAN[({ eg: 'egypt', sa: 'saudi', ae: 'uae', qa: 'qatar', kw: 'kuwait', jo: 'jordan', ma: 'morocco' })[ENV.flag]] || null;
     if (code) {
-      const ft = new THREE.TextureLoader().load('./racing/fx/fans/' + code + '.png'); ft.colorSpace = THREE.SRGBColorSpace;
+      const ft = new THREE.TextureLoader().load('./racing/fx/fans/' + code + '.webp'); ft.colorSpace = THREE.SRGBColorSpace;
       const fm = new THREE.SpriteMaterial({ map: ft, transparent: true, depthWrite: false });
       const step = 17, gap = Math.max(1, Math.round(step / (LEN / NN)));
       for (let sd = -1; sd <= 1; sd += 2) for (let i = 0; i < NN; i += gap) {
@@ -672,7 +672,7 @@ function prepareCars(scene0, hexes) {
   const out = [];
   hexes.forEach((hex) => {
     const root = new THREE.Group(); const matCache = new Map();
-    const mk = (M, parent) => { for (const { mat, gs } of M.values()) { let m = mat; if (mat.name === 'Body_Color') { m = mat.clone(); m.color.set(hex); if (m.clearcoat !== undefined) { m.clearcoat = 1; m.clearcoatRoughness = 0.04; } m.metalness = 0.55; m.roughness = 0.32; } m.envMapIntensity = 0.75; const mesh = new THREE.Mesh(mergeGeometries(gs, false), m); mesh.castShadow = true; parent.add(mesh); } };
+    const mk = (M, parent) => { for (const { mat, gs } of M.values()) { let m = mat.clone(); if (mat.name === 'Body_Color') { m.color.set(hex); if (m.clearcoat !== undefined) { m.clearcoat = 1; m.clearcoatRoughness = 0.04; } m.metalness = 0.55; m.roughness = 0.32; } m.envMapIntensity = 0.75; const mesh = new THREE.Mesh(mergeGeometries(gs, false), m); mesh.castShadow = true; parent.add(mesh); } };
     mk(bodyParts, root);
     const names = { fl: 'wheel-front-left', fr: 'wheel-front-right', rl: 'wheel-back-left', rr: 'wheel-back-right' };
     for (const k of ['fl', 'fr', 'rl', 'rr']) { const piv = new THREE.Group(); piv.name = names[k]; piv.position.copy(wc[k]); mk(wheelParts[k], piv); root.add(piv); }
@@ -1141,7 +1141,7 @@ function setupRaceOnline(info) {
 }
 function setupRace() {
   cars.forEach((c) => scene.remove(c.root)); cars = [];
-  const pm = models[S.car]; player = new Car(pm, true, 'أنت'); cars.push(player);
+  const pm = models[S.car]; player = new Car(pm, true, 'أنت'); cosApply(player.root); cars.push(player);
   const others = [0, 1, 2, 3, 4, 5].filter((k) => k !== S.car); const grid = [[-3.5, -8], [3.5, -8], [-3.5, -17], [3.5, -17], [-3.5, -26], [3.5, -26]];
   const startIdx = (k) => (NN + Math.round(k / SP)) % NN;
   const slots = grid.slice(); const ps = slots.splice(4, 1)[0]; player.reset(startIdx(ps[1]), ps[0]);
@@ -1313,7 +1313,7 @@ function buildMenu() {
   $('#best').textContent = S.best ? `أفضل زمن سباق: ${fmt(S.best)}` : '';
 }
 function useVeh() { models.length = 0; (vmodels[S.veh] && vmodels[S.veh].length ? vmodels[S.veh] : vmodels.kart).forEach((x) => models.push(x)); }
-let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.root); if (!models.length) return; menuCar = new Car(models[S.car], true, ''); photoCar(menuCar, S.env); menuCar.reset(Math.round(8 / SP) % NN, 0); const f = trackFrame(menuCar.idx); menuCar.root.position.set(menuCar.x, f.y, menuCar.z); menuCar.root.rotation.y = menuCar.h; }
+let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.root); if (!models.length) return; menuCar = new Car(models[S.car], true, ''); cosApply(menuCar.root); photoCar(menuCar, S.env); menuCar.reset(Math.round(8 / SP) % NN, 0); const f = trackFrame(menuCar.idx); menuCar.root.position.set(menuCar.x, f.y, menuCar.z); menuCar.root.rotation.y = menuCar.h; }
 function toMenu() { champRace = false; { const nt = document.getElementById('nearTint'); if (nt) nt.style.opacity = '0'; } if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false; }
 function startGame() { if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.add('off');
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
@@ -1362,8 +1362,9 @@ function buildResultsStage() {
 function drawResults(rk, me, rows, total, bank, bestLap, raceTime) {
   buildResultsStage();
   const t = document.getElementById('rTitle'); if (t) t.textContent = me === 1 ? 'فزت بالسباق!' : 'المركز ' + me + ' من ' + rk.length;
-  const set = (i, k, v) => { const e = document.getElementById('rBar' + i); if (!e) return; e.textContent = k + ':  ' + v; };
-  set(0, 'مركزك', me + ' / ' + rk.length);
+  const ISO = (t) => '\u2066' + t + '\u2069'; /* LTR isolate: a number pair keeps its own direction inside RTL text */
+  const set = (i, k, v) => { const e = document.getElementById('rBar' + i); if (!e) return; e.textContent = k + ':  ' + ISO(v); };
+  set(0, 'مركزك', me + '/' + rk.length);
   set(1, 'أفضل لفة', bestLap ? fmt(bestLap) : '—');
   set(2, 'زمن السباق', raceTime ? fmt(raceTime) : '—');
   const p = document.getElementById('rPay'); if (p) p.innerHTML = '<span style="direction:ltr;unicode-bidi:isolate">+' + total.toLocaleString('en-US') + '</span>';
@@ -1484,7 +1485,7 @@ function simulate(dt) {
   }
   if (player && state !== 'menu') {
     const sp = player.speed; { const v = Math.round(sp * (SET.units ? 2.42 : 3.9)); if (v !== _hv.s) { _hv.s = v; hud.spd.textContent = v; } const w = Math.round(player.nitro) + '%'; if (w !== _hv.n) { _hv.n = w; hud.nit.style.width = w; } } hud.nit.classList.toggle('hot', player.boost);
-    { const rk = rankOf(player); cmRank(rk, cars.length); } { const a = `${rankOf(player)}/${cars.length}`, b = `${clamp(player.lap + 1, 1, laps)}/${laps}`, t = fmt(raceT); if (a !== _hv.p) { _hv.p = a; hud.pos.textContent = a; } if (b !== _hv.l) { _hv.l = b; hud.lap.textContent = b; } if (t !== _hv.t) { _hv.t = t; hud.tm.textContent = t; } } mmDraw();
+    { const rk = rankOf(player); cmRank(rk, cars.length); } { const a = `${rankOf(player)}/${cars.length}`, b = `${clamp(player.lap + 1, 1, laps)}/${laps}`, t = fmt(raceT); if (a !== _hv.p) { _hv.p = a; hud.pos.textContent = '\u2066' + a + '\u2069'; } if (b !== _hv.l) { _hv.l = b; hud.lap.textContent = '\u2066' + b + '\u2069'; } if (t !== _hv.t) { _hv.t = t; hud.tm.textContent = t; } } mmDraw();
   }
 }
 const _flashEl = $('#flash'); let _fo = ''; let _farMode = false, _cdt = 1 / 60, _camY = null;
@@ -2128,6 +2129,71 @@ function openChamp() {
   }
 }
 
+/* ---------- the five cosmetics: bought in the garage, worn on his car ---------- */
+const COS = [['livery', 'بدنة خاصة', 600], ['rim', 'جنوط ذهبية', 250], ['tint', 'تظليل زجاج', 200], ['plate', 'لوحة معدنية', 150], ['neon', 'إضاءة أرضية', 400]];
+let garMode = 'upg';
+function cosAll() { try { const o = JSON.parse(localStorage.getItem('ar-cos') || '{}') || {}; o.owned = o.owned || {}; o.worn = o.worn || {}; return o; } catch (e) { return { owned: {}, worn: {} }; } }
+function cosSave(o) { localStorage.setItem('ar-cos', JSON.stringify(o)); }
+function cosPlateTex() {
+  if (cosPlateTex._t) return cosPlateTex._t;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#0b0b10'; g.fillRect(0, 0, 256, 64);
+  g.strokeStyle = '#f4c56f'; g.lineWidth = 6; g.strokeRect(3, 3, 250, 58);
+  g.fillStyle = '#f4c56f'; g.font = 'bold 34px Cairo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const code = { egypt: 'EG', saudi: 'SA', uae: 'AE', qatar: 'QA', kuwait: 'KW', jordan: 'JO', morocco: 'MA', palestine: 'PS', lebanon: 'LB' }[S.env] || 'AR';
+  g.fillText(code + ' 82', 128, 34);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; cosPlateTex._t = t; return t;
+}
+function cosApply(root) {
+  if (!root) return;
+  const W = cosAll().worn;
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const arr = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of arr) {
+      if (!m || !m.name) continue; const n = m.name;
+      if (n === 'Body_Color' && W.livery) { m.color.setHex(0x17171d); m.metalness = 0.9; m.roughness = 0.16; if (m.clearcoat !== undefined) m.clearcoat = 1; }
+      else if (W.rim && /^(metal_chrome|metal_gray|_0098_DodgerBlue)$/.test(n)) { m.color.setHex(0xe8b23c); m.metalness = 1; m.roughness = 0.2; }
+      else if (W.tint && n === 'Glass_Gray') { m.color.setHex(0x0a0c14); m.metalness = 0.7; m.roughness = 0.06; }
+    }
+  });
+  let ng = root.getObjectByName('cosNeon');
+  if (!ng) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0x38d8ff, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    ng = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 5.4), mat); ng.rotation.x = -Math.PI / 2; ng.position.y = 0.08; ng.name = 'cosNeon'; ng.renderOrder = 4; root.add(ng);
+  }
+  ng.visible = !!W.neon;
+  let pl = root.getObjectByName('cosPlate');
+  if (!pl) {
+    const mat = new THREE.MeshBasicMaterial({ map: cosPlateTex(), transparent: true });
+    pl = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.16), mat); pl.position.set(0, 0.62, -1.98); pl.rotation.y = Math.PI; pl.name = 'cosPlate'; root.add(pl);
+  }
+  pl.visible = !!W.plate;
+}
+function garList() { return garMode === 'upg' ? UPGR : COS; }
+function garLevel(k) { return garMode === 'upg' ? upgGet(k) : (cosAll().owned[k] ? 1 : 0); }
+function garLevelText(k, lv) { return garMode === 'upg' ? ('المستوى ' + lv + ' من 4') : (lv ? (cosAll().worn[k] ? 'شغّال' : 'مملوكة') : 'غير مملوكة'); }
+function garPrice(k) {
+  if (garMode === 'upg') { const u = UPGR.find((x) => x[0] === k); return u ? u[2][upgGet(k)] : undefined; }
+  const it = COS.find((x) => x[0] === k); if (!it) return undefined; return cosAll().owned[k] ? undefined : it[2];
+}
+function garBuyLabel(k) {
+  if (garMode === 'upg') { const p = garPrice(k); return p === undefined ? 'أقصى مستوى' : 'تطوير'; }
+  const c = cosAll(); if (!c.owned[k]) return 'شراء';
+  return c.worn[k] ? 'خلع' : 'تلبيس';
+}
+function garBuy(k) {
+  if (garMode === 'upg') {
+    const p = garPrice(k); if (p === undefined || stCoins() < p) return false;
+    const na = upgAll(); na.team = na.team || {}; na.team[k] = upgGet(k) + 1;
+    walletCommit({ coins: stCoins() - p, upg: na }); statAdd('upg'); return true;
+  }
+  const it = COS.find((x) => x[0] === k); if (!it) return false;
+  const c = cosAll();
+  if (!c.owned[k]) { if (stCoins() < it[2]) return false; c.owned[k] = true; c.worn[k] = true; cosSave(c); walletCommit({ coins: stCoins() - it[2] }); }
+  else { c.worn[k] = !c.worn[k]; cosSave(c); }
+  cosApply(player && player.root); cosApply(menuCar && menuCar.root); return true;
+}
 const UPGR = [['tyres','الإطارات',[400,900,1800,3200]],['engine','المحرك',[500,1100,2200,4000]],['nitro','النيترو',[350,800,1600,2800]],['brakes','الفرامل',[300,700,1400,2400]],['chassis','الشاسيه',[450,1000,2000,3600]]];
 function upgAll() { // one shared team garage for all nine cars; old per-car saves migrate to the highest level owned
   try {
@@ -2161,67 +2227,79 @@ function buildGarage() {
 /* ---------- garage on his art stage: slots, pips, price, upgrade ---------- */
 function openGaragePortrait(api) {
   const W = innerWidth, H = innerHeight;
-  const price = (k) => { const u = UPGR.find((x) => x[0] === k); const lv = upgGet(k); return u ? u[2][lv] : undefined; };
-  const top = 78, rowH = 64, gap = 8;
-  UPGR.forEach((u, i) => {
-    const k = u[0], y = top + i * (rowH + gap), lv = upgGet(k);
+  const price = (k) => garPrice(k);
+  [['upg', 'تطوير'], ['cos', 'مظهر']].forEach((t, i) => {
+    const on = garMode === t[0], bw = (W - 36) / 2;
+    const b = api.mk('button', 'left:' + (16 + i * (bw + 4)) + 'px;top:24px;width:' + bw + 'px;height:44px;border-radius:14px;font:800 17px/1 Cairo,sans-serif;z-index:4' + (on ? ';color:#ffe6b0' : ';color:#cfcbc2'), t[1]);
+    b.style.background = on ? 'rgba(255,196,80,.22)' : 'rgba(12,10,10,.62)';
+    b.style.boxShadow = 'inset 0 0 0 2px ' + (on ? 'rgba(255,196,80,.95)' : 'rgba(255,255,255,.14)');
+    b.onclick = () => { if (garMode === t[0]) return; garMode = t[0]; garSel = garList()[0][0]; sfx('click'); scrClose(); openGarage(); };
+  });
+  const top = 112, rowH = 60, gap = 7;
+  const LIST = garList(); if (!LIST.find((x) => x[0] === garSel)) garSel = LIST[0][0];
+  LIST.forEach((u, i) => {
+    const k = u[0], y = top + i * (rowH + gap), lv = garLevel(k);
     api.mk('div', 'left:16px;top:' + y + 'px;width:' + (W - 32) + 'px;height:' + rowH + 'px;border-radius:18px;background:rgba(12,10,10,.62);box-shadow:inset 0 0 0 2px ' + (k === garSel ? 'rgba(255,196,80,.95)' : 'rgba(255,255,255,.14)'));
-    for (let j = 0; j < 4; j++) api.mk('div', 'left:' + (W - 32 - 20 - (3 - j) * 30) + 'px;top:' + (y + rowH / 2 - 11) + 'px;width:22px;height:22px;border-radius:50%;' + (j < lv ? 'background:radial-gradient(circle at 40% 35%,#ffe9a8,#c9921c);box-shadow:0 0 10px rgba(255,200,80,.9)' : 'background:rgba(0,0,0,.5);box-shadow:inset 0 0 0 2px #6d5c2c'));
-    api.mk('div', 'left:26px;top:' + (y + rowH / 2 - 16) + 'px;width:' + (W - 200) + 'px;height:32px;justify-content:flex-start;font:800 18px/32px Cairo,sans-serif;color:#fff;text-shadow:0 2px 6px #000', u[1]).className = 'ln';
+    for (let j = 0; j < (garMode === 'upg' ? 4 : 0); j++) api.mk('div', 'left:' + (W - 32 - 20 - (3 - j) * 30) + 'px;top:' + (y + rowH / 2 - 11) + 'px;width:22px;height:22px;border-radius:50%;' + (j < lv ? 'background:radial-gradient(circle at 40% 35%,#ffe9a8,#c9921c);box-shadow:0 0 10px rgba(255,200,80,.9)' : 'background:rgba(0,0,0,.5);box-shadow:inset 0 0 0 2px #6d5c2c'));
+    api.mk('div', 'left:26px;top:' + (y + rowH / 2 - 16) + 'px;width:' + (W - (garMode === 'cos' ? 60 : 200)) + 'px;height:32px;justify-content:flex-start;font:800 18px/32px Cairo,sans-serif;color:#fff;text-shadow:0 2px 6px #000', u[1]).className = 'ln';
     const b = api.mk('button', 'left:16px;top:' + y + 'px;width:' + (W - 32) + 'px;height:' + rowH + 'px;background:transparent;border:0;cursor:pointer;z-index:2');
     b.setAttribute('aria-label', u[1]);
     b.onclick = () => { if (garSel === k) return; garSel = k; sfx('click'); scrClose(); openGarage(); };
   });
-  const cur = UPGR.find((x) => x[0] === garSel) || UPGR[0], lv = upgGet(cur[0]), pr = price(cur[0]);
+  const cur = LIST.find((x) => x[0] === garSel) || LIST[0], lv = garLevel(cur[0]), pr = price(cur[0]);
   const carY = top + 5 * (rowH + gap) + 12;
   const car = api.mk('img', 'left:' + (W / 2 - 155) + 'px;top:' + carY + 'px;width:310px;height:190px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 18px 26px rgba(0,0,0,.75))');
   car.src = 'racing/env/cars/' + S.env + '.webp'; car.alt = '';
   api.mk('div', 'left:0;top:' + (carY + 194) + 'px;width:100%;height:34px;justify-content:center;font:800 24px/34px Cairo,sans-serif;color:#fff;text-shadow:0 2px 6px #000', cur[1]).className = 'ln';
-  api.mk('div', 'left:0;top:' + (carY + 228) + 'px;width:100%;height:24px;justify-content:center;font:700 15px/24px Cairo,sans-serif;color:#cfcbc2', 'المستوى ' + lv + ' من 4').className = 'ln';
+  api.mk('div', 'left:0;top:' + (carY + 228) + 'px;width:100%;height:24px;justify-content:center;font:' + (garMode === 'cos' ? '800 17px' : '700 15px') + '/24px Cairo,sans-serif;color:' + (garMode === 'cos' ? '#f4e3c6' : '#cfcbc2') + '', garLevelText(cur[0], lv)).className = 'ln';
   const by = Math.min(H - 76, carY + 258);
   const buy = api.mk('button', 'left:16px;top:' + by + 'px;width:' + (W - 32) + 'px;height:60px;font:800 20px/1 Cairo,sans-serif;border-radius:16px;z-index:3');
   const can = pr !== undefined && stCoins() >= pr;
   buy.className = 'bb red' + (pr === undefined || !can ? ' dim' : '');
-  buy.textContent = pr === undefined ? 'أقصى مستوى' : 'تطوير · ' + pr.toLocaleString('en-US');
-  buy.onclick = () => { if (pr === undefined || stCoins() < pr) return; const na = upgAll(); na.team = na.team || {}; na.team[cur[0]] = lv + 1; walletCommit({ coins: stCoins() - pr, upg: na }); statAdd('upg'); sfx('click'); scrClose(); openGarage(); };
-  api.mk('div', 'left:0;top:22px;width:' + (W - 84) + 'px;height:52px;justify-content:flex-end;direction:ltr;font:800 20px/52px Cairo,sans-serif;color:#ffd27a', stCoins().toLocaleString('en-US')).className = 'ln';
+  buy.textContent = garBuyLabel(cur[0]) + (pr === undefined ? '' : ' · ' + pr.toLocaleString('en-US'));
+  buy.onclick = () => { if (!garBuy(cur[0])) return; sfx('click'); scrClose(); openGarage(); };
+  api.mk('div', 'left:0;top:70px;width:' + (W - 24) + 'px;height:24px;justify-content:flex-end;direction:ltr;font:800 16px/24px Cairo,sans-serif;color:#ffd27a', stCoins().toLocaleString('en-US')).className = 'ln';
 }
 function openGarage() {
   scrOpenFn = openGarage;
   const s = scrStage('racing/ui/garage-art.jpg', 1280, 720, '', true, openGaragePortrait);
   if (s.portrait) return;
+  [['upg', 'تطوير'], ['cos', 'مظهر']].forEach((t, i) => {
+    const on = garMode === t[0];
+    const b = s.mk('button', 'left:' + (44 + i * 176) + 'px;top:100px;width:168px;height:40px;border-radius:14px;font:800 17px/1 Cairo,sans-serif;z-index:4' + (on ? ';color:#ffe6b0' : ';color:#cfcbc2'), t[1]);
+    b.style.background = on ? 'rgba(255,196,80,.22)' : 'rgba(12,10,10,.62)';
+    b.style.boxShadow = 'inset 0 0 0 2px ' + (on ? 'rgba(255,196,80,.95)' : 'rgba(255,255,255,.14)');
+    b.onclick = () => { if (garMode === t[0]) return; garMode = t[0]; garSel = garList()[0][0]; sfx('click'); scrClose(); openGarage(); };
+  });
   const ROWY = [190, 280, 370, 460, 550];
-  const price = (k) => { const u = UPGR.find((x) => x[0] === k); const lv = upgGet(k); return u ? u[2][lv] : undefined; };
+  const price = (k) => garPrice(k);
+  const LIST = garList(); if (!LIST.find((x) => x[0] === garSel)) garSel = LIST[0][0];
   s.mk('div', 'left:44px;top:150px;width:344px;height:472px;border-radius:24px;background:rgba(9,8,7,.66);box-shadow:inset 0 0 0 2px rgba(255,196,80,.28)');
-  UPGR.forEach((u, i) => {
-    const k = u[0], y = ROWY[i], lv = upgGet(k);
+  LIST.forEach((u, i) => {
+    const k = u[0], y = ROWY[i], lv = garLevel(k);
     const ring = s.mk('div', 'left:56px;top:' + (y - 34) + 'px;width:320px;height:68px;border-radius:18px;background:rgba(14,12,10,.72);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12);pointer-events:none;' + (k === garSel ? 'box-shadow:0 0 0 2px rgba(255,196,80,.9),0 0 26px rgba(255,170,40,.35) inset' : ''));
-    s.mk('div', 'left:76px;top:' + (y - 18) + 'px;width:96px;height:36px;justify-content:flex-end;font:800 19px/36px Cairo,sans-serif;color:#f4e3c6;text-shadow:0 2px 6px #000', u[1]).className = 'ln';
-    const cover = s.mk('div', 'left:182px;top:' + (y - 18) + 'px;width:172px;height:36px;border-radius:18px;background:linear-gradient(90deg,rgba(8,6,6,0),#0b0908 12%,#0b0908 88%,rgba(8,6,6,0))');
-    for (let j = 0; j < 4; j++) {
+    s.mk('div', 'left:76px;top:' + (y - 18) + 'px;width:' + (garMode === 'cos' ? 250 : 96) + 'px;height:36px;justify-content:flex-end;font:800 ' + (garMode === 'cos' ? 17 : 19) + 'px/36px Cairo,sans-serif;color:#f4e3c6;text-shadow:0 2px 6px #000', u[1]).className = 'ln';
+    const cover = garMode === 'upg' ? s.mk('div', 'left:182px;top:' + (y - 18) + 'px;width:172px;height:36px;border-radius:18px;background:linear-gradient(90deg,rgba(8,6,6,0),#0b0908 12%,#0b0908 88%,rgba(8,6,6,0))') : null;
+    for (let j = 0; j < (garMode === 'upg' ? 4 : 0); j++) {
       s.mk('div', 'left:' + (186 + j * 45) + 'px;top:' + (y - 14) + 'px;width:28px;height:28px;border-radius:50%;' + (j < lv ? 'background:radial-gradient(circle at 40% 35%,#ffe9a8,#c9921c);box-shadow:0 0 10px rgba(255,200,80,.9)' : 'background:rgba(0,0,0,.5);box-shadow:inset 0 0 0 2px #6d5c2c'));
     }
     const b = s.mk('button', 'left:72px;top:' + (y - 34) + 'px;width:282px;height:68px;background:transparent;border:0;cursor:pointer');
     b.setAttribute('aria-label', u[1]);
     b.onclick = () => { if (garSel === k) return; garSel = k; sfx('click'); scrClose(); openGarage(); };
   });
-  const cur = UPGR.find((x) => x[0] === garSel) || UPGR[0], lv = upgGet(cur[0]), pr = price(cur[0]);
+  const cur = LIST.find((x) => x[0] === garSel) || LIST[0], lv = garLevel(cur[0]), pr = price(cur[0]);
   s.mk('div', 'left:392px;top:584px;width:492px;height:62px;border-radius:18px;background:rgba(9,8,7,.78);box-shadow:inset 0 0 0 2px rgba(255,196,80,.22)');
   const car = s.mk('img', 'left:430px;top:296px;width:420px;height:244px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 18px 26px rgba(0,0,0,.75))');
   car.src = 'racing/env/cars/' + S.env + '.webp'; car.alt = '';
   s.mk('div', 'left:560px;top:584px;width:306px;height:32px;justify-content:flex-end;font:800 24px/32px Cairo,sans-serif;color:#fff;text-shadow:0 2px 6px #000', cur[1]).className = 'ln';
-  s.mk('div', 'left:560px;top:616px;width:306px;height:22px;justify-content:flex-end;font:700 14px/22px Cairo,sans-serif;color:#cfcbc2;text-shadow:0 2px 6px #000', 'المستوى ' + lv + ' من 4').className = 'ln';
-  s.mk('div', 'left:415px;top:594px;width:130px;height:36px;justify-content:flex-end;direction:ltr;font:900 19px/36px Cairo,sans-serif;color:#f6dfa0;text-shadow:0 2px 6px #000', pr === undefined ? '—' : pr.toLocaleString('en-US')).className = 'ln';
+  s.mk('div', 'left:560px;top:616px;width:306px;height:22px;justify-content:flex-end;font:' + (garMode === 'cos' ? '800 17px' : '700 14px') + '/22px Cairo,sans-serif;color:' + (garMode === 'cos' ? '#f4e3c6' : '#cfcbc2') + ';text-shadow:0 2px 6px #000', garLevelText(cur[0], lv)).className = 'ln';
+  s.mk('div', 'left:415px;top:594px;width:130px;height:36px;justify-content:flex-end;direction:ltr;font:900 19px/36px Cairo,sans-serif;color:#f6dfa0;text-shadow:0 2px 6px #000', (garMode === 'cos' || pr === undefined) ? '' : pr.toLocaleString('en-US')).className = 'ln';
   s.mk('div', 'left:1096px;top:24px;width:148px;height:52px;justify-content:flex-end;direction:ltr;font:800 19px/52px Cairo,sans-serif;color:#ffd27a', stCoins().toLocaleString('en-US')).className = 'ln';
   const buy = s.mk('button', 'left:894px;top:588px;width:300px;height:62px');
-  const can = pr !== undefined && stCoins() >= pr;
+  const can = (garMode === 'cos' && cosAll().owned[cur[0]]) ? true : (pr !== undefined && stCoins() >= pr);
   buy.className = 'bb red' + (pr === undefined || !can ? ' dim' : '');
-  buy.textContent = pr === undefined ? 'أقصى مستوى' : 'تطوير';
-  buy.onclick = () => {
-    if (pr === undefined || stCoins() < pr) return;
-    const na = upgAll(); na.team = na.team || {}; na.team[cur[0]] = lv + 1;
-    walletCommit({ coins: stCoins() - pr, upg: na }); statAdd('upg'); sfx('click'); scrClose(); openGarage();
-  };
+  buy.textContent = garBuyLabel(cur[0]) + (pr === undefined ? '' : ' · ' + pr.toLocaleString('en-US'));
+  buy.onclick = () => { if (!garBuy(cur[0])) return; sfx('click'); scrClose(); openGarage(); };
   const back = s.mk('button', 'left:36px;top:14px;width:104px;height:82px;background:transparent;border:0;cursor:pointer');
   back.setAttribute('aria-label', 'رجوع'); back.onclick = () => { sfx('click'); scrClose(); };
 }
@@ -2393,3 +2471,29 @@ const BUILD = 'v' + CACHE_V + ' · ' + 'b20261204e-items';
   if (box) { box.addEventListener('touchstart', () => { tm = setTimeout(() => set(!on), 600); }, { passive: true }); box.addEventListener('touchend', () => clearTimeout(tm)); box.addEventListener('mousedown', () => { tm = setTimeout(() => set(!on), 600); }); box.addEventListener('mouseup', () => clearTimeout(tm)); }
   const adv = document.getElementById('adv'); if (adv) { const d = document.createElement('div'); d.style.cssText = 'text-align:center;font-size:11px;opacity:.6;margin-top:8px;direction:ltr'; d.textContent = BUILD; const b = document.createElement('button'); b.className = 'setb'; b.style.marginTop = '8px'; b.textContent = '📈 عدّاد الإطارات'; b.onclick = () => set(!on); adv.appendChild(b); adv.appendChild(d); }
 })();
+
+/* ---------- add to home screen: one quiet offer inside the menu, never a nag ---------- */
+const A2H_KEY = 'ar-a2h';
+let _a2hEv = null;
+const a2hEl = () => document.getElementById('a2h');
+function a2hInstalled() { try { return matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
+function a2hSnoozed() { try { const t = +(JSON.parse(localStorage.getItem(A2H_KEY) || '{}').t || 0); return Date.now() - t < 14 * 864e5; } catch (e) { return false; } }
+function a2hShow() {
+  const b = a2hEl(); if (!b) return;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  b.hidden = !(!a2hInstalled() && !a2hSnoozed() && (_a2hEv || ios));
+}
+function a2hHide() { const b = a2hEl(); if (b) b.hidden = true; const sh = document.getElementById('a2hSheet'); if (sh) sh.hidden = true; }
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); _a2hEv = e; a2hShow(); });
+addEventListener('appinstalled', () => { _a2hEv = null; a2hHide(); });
+document.addEventListener('click', async (e) => {
+  const x = e.target.closest && e.target.closest('#a2hX');
+  const b = e.target.closest && e.target.closest('#a2h');
+  const ok = e.target.closest && e.target.closest('#a2hOk');
+  if (x) { e.stopPropagation(); try { localStorage.setItem(A2H_KEY, JSON.stringify({ t: Date.now() })); } catch (er) { } a2hHide(); return; }
+  if (ok) { a2hHide(); return; }
+  if (!b) return;
+  if (_a2hEv) { const ev = _a2hEv; _a2hEv = null; a2hHide(); try { ev.prompt(); await ev.userChoice; } catch (er) { } return; }
+  const sh = document.getElementById('a2hSheet'); if (sh) sh.hidden = false;
+}, true);
+setTimeout(a2hShow, 1200);

@@ -4,17 +4,24 @@
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./racing.html",
-  "scope": "./racing.html",
+  "scope": "./",
   "id": "./racing.html",
-  "display": "standalone",
+  "display": "fullscreen",
   "display_override": [
     "fullscreen",
-    "standalone"
+    "standalone",
+    "minimal-ui"
   ],
   "orientation": "any",
   "background_color": "#1b1230",
   "theme_color": "#1b1230",
   "icons": [
+    {
+      "src": "racing/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "racing/icon-192.png",
       "sizes": "192x192",
@@ -34,5 +41,6 @@
       "purpose": "maskable"
     }
   ],
-  "description": "ARAB RUSH - سباق كارتينج"
+  "description": "ARAB RUSH - سباق كارتينج",
+  "prefer_related_applications": false
 }

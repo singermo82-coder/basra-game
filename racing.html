@@ -21,7 +21,17 @@ button:active{transform:scale(.96)}
 .ov{position:fixed;inset:0;display:none}.ov.on{display:block}
 /* one-finger pad */
 #pad{position:absolute!important;inset:0;pointer-events:auto;touch-action:none;z-index:0}
-.top,.icons,#mmWrap,.speed{z-index:2}.icons{pointer-events:auto}
+.top,.icons,#mmWrap,.speed{z-index:2}
+#menu #a2h{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:8px;padding:8px 12px 8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(20,10,36,.84);color:var(--cream);font:700 13px/1 Cairo,sans-serif;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);min-height:38px}
+#menu #a2h[hidden]{display:none}
+#menu #a2h svg{color:var(--gold);flex:0 0 auto}
+#menu #a2h i{font-style:normal;opacity:.6;padding:0 2px;font-size:16px;line-height:1}
+#a2hSheet{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;background:rgba(8,4,18,.72)}
+#a2hSheet[hidden]{display:none}
+#a2hSheet .bx{width:min(320px,84vw);border-radius:18px;border:1px solid var(--line);background:rgba(24,12,40,.97);padding:16px;text-align:center;font-family:Cairo,sans-serif}
+#a2hSheet b{display:block;color:var(--gold);font-size:15px;margin-bottom:8px}
+#a2hSheet p{margin:0 0 12px;font-size:13px;line-height:1.7;color:var(--cream)}
+#a2hSheet button{width:100%;min-height:42px;font-weight:800}.icons{pointer-events:auto}
 #ring{position:absolute;width:150px;height:190px;margin:-95px 0 0 -75px;border-radius:75px;border:2px solid rgba(255,255,255,.35);background:rgba(20,10,36,.08);display:none;pointer-events:none}
 #ring.on{display:block}
 #ring .u,#ring .d{position:absolute;left:0;right:0;text-align:center;font-size:12px;font-weight:900;color:#fff;opacity:.55}
@@ -421,6 +431,8 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
   <div id="pad"><div id="ring"><i id="dot"></i><span class="u">نيترو</span><span class="d">درفت</span></div><div id="hint">اسحب الدايرة اللي تحت يمين/شمال عشان توجّه<br>الغاز أوتوماتيك · اسحب الدايرة لفوق = نيترو</div><div id="dial"><i class="ch l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></i><i class="ch r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></i><b id="knob"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4.5 13.5H10l-1 8.5L19 10h-5.5z"/></svg></b></div><div id="nitroBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4.5 13.5H10l-1 8.5L19 10h-5.5z"/></svg><small>نيترو</small></div></div>
 </div>
 <div id="menu" class="ov on">
+  <button id="a2h" hidden aria-label="أضف اللعبة إلى الشاشة الرئيسية"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M7.5 9.5L12 14l4.5-4.5"/><path d="M4 17v3h16v-3"/></svg><span>أضف اللعبة لشاشتك</span><i id="a2hX" role="button" aria-label="إخفاء">×</i></button>
+  <div id="a2hSheet" hidden><div class="bx"><b>أضف اللعبة لشاشتك</b><p>من زر المشاركة في سفاري اختر «إضافة إلى الشاشة الرئيسية».</p><button id="a2hOk">تم</button></div></div>
   <img id="menuBg" src="racing/ui/menu-bg.jpg" alt="">
   <div class="bg" id="bgA"></div><div class="bg" id="bgB"></div><div class="bgv"></div><div class="fg"></div><div class="red"></div>
   <div class="top">
