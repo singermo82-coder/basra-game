@@ -637,16 +637,17 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
   // real crowd in national colours: [colour, share of 100]. The tint multiplies the atlas art, so the
   // whites of the art take the colour and the shading survives.
   const CROWD_COLS = {
-    eg: [[0xffffff, 40], [0xce1126, 38], [0x5c5c5c, 22]],
-    sa: [[0xffffff, 58], [0x0f7a3c, 42]],
-    ae: [[0xffffff, 34], [0xce1126, 28], [0x0f7a3c, 22], [0x5c5c5c, 16]],
-    qa: [[0xffffff, 48], [0x8a1538, 52]],
-    kw: [[0xffffff, 36], [0xce1126, 24], [0x5c5c5c, 20], [0x0f7a3c, 20]],
-    jo: [[0xffffff, 30], [0x5c5c5c, 22], [0x0f7a3c, 24], [0xce1126, 24]],
-    ma: [[0xffffff, 34], [0xc1272d, 52], [0x0f7a3c, 14]],
-    ps: [[0x5c5c5c, 22], [0xffffff, 30], [0x0f7a3c, 24], [0xce1126, 24]],
-    lb: [[0xffffff, 54], [0xee161f, 36], [0x0f7a3c, 10]]
+    eg: [0xffffff, 0xce1126, 0x2f2f2f],
+    sa: [0xffffff, 0x0f7a3c, 0xdfe9e0],
+    ae: [0xffffff, 0xce1126, 0x0f7a3c, 0x2f2f2f],
+    qa: [0xffffff, 0x8a1538, 0xe6d3d8],
+    kw: [0xffffff, 0xce1126, 0x2f2f2f, 0x0f7a3c],
+    jo: [0xffffff, 0x2f2f2f, 0x0f7a3c, 0xce1126],
+    ma: [0xffffff, 0xc1272d, 0x0f7a3c],
+    ps: [0x2f2f2f, 0xffffff, 0x0f7a3c, 0xce1126],
+    lb: [0xffffff, 0xee161f, 0x00a651]
   };
+
   // one atlas per country: eight fan sprites in a 4x2 grid, one request and one draw call for the
   // whole stand; each quad is one person and picks its cell per instance in the vertex shader
   // the fan atlas is decoration and nothing waits on it: the stand is built on a canvas stand-in that exists
@@ -713,20 +714,30 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
   // instance count matches the live build while each cell carries bigger fans at the front
   // one person every ~1.1 world units along each step, which is shoulder to shoulder at this size
   const STEP = Math.max(1, Math.round(0.85 / SP));
+  const DENS = 2;   // two figures per track step, so each tread reads full from the far camera
   const W = SP * STEP * 1.02;
+  const PL = CROWD_COLS[code] || CROWD_COLS.eg;
   const people = [];
   for (const sd of [-1, 1]) {
     for (let k = 0; k < TIERS; k++) {
       const lat0 = (BASE + k * DEPTH + DEPTH * 0.15) * sd;   // stand at the front of the step so the row behind hides the bare tread
       const y0 = k * RISE;
       const h = H * (1 - 0.035 * k);
+      // every flag colour steps along the row, with a random offset per row so rows do not line up
+      const rowOff = (Math.random() * PL.length) | 0;
+      let seat = 0;
       for (let i = 0; i < NN; i += STEP) {
-        const im = (i + Math.floor(STEP / 2)) % NN;
-        const lat = lat0 + (Math.random() - 0.5) * 0.12;
-        const x = px[im] + tz[im] * lat, z = pz[im] - tx[im] * lat;
-        const yaw = Math.atan2(tx[im], tz[im]) + (sd > 0 ? Math.PI : 0) + (Math.random() - 0.5) * 0.05;
-        const sb = SUBS[(Math.random() * SUBS.length) | 0];
-        people.push({ x, y: py[im] + y0 + h / 2, z, yaw, h, tier: k, sub: sb, flip: Math.random() < 0.5 });
+        for (let sp = 0; sp < DENS; sp++) {
+          const f = sp / DENS;
+          const a = (i + Math.floor(STEP / 2)) % NN, b2 = (a + 1) % NN;
+          const bxp = px[a] + (px[b2] - px[a]) * f, bzp = pz[a] + (pz[b2] - pz[a]) * f, byp = py[a] + (py[b2] - py[a]) * f;
+          const txm = tx[a] + (tx[b2] - tx[a]) * f, tzm = tz[a] + (tz[b2] - tz[a]) * f;
+          const lat = lat0 + (Math.random() - 0.5) * 0.12;
+          const x = bxp + tzm * lat, z = bzp - txm * lat;
+          const yaw = Math.atan2(txm, tzm) + (sd > 0 ? Math.PI : 0) + (Math.random() - 0.5) * 0.05;
+          const sb = SUBS[(Math.random() * SUBS.length) | 0];
+          people.push({ x, y: byp + y0 + h / 2, z, yaw, h, tier: k, sub: sb, flip: Math.random() < 0.5, mix: (rowOff + seat++) % PL.length });
+        }
       }
     }
   }
@@ -740,6 +751,9 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
     sh.vertexShader = 'uniform float uCrowdTime;\nattribute vec4 aCell;\nattribute float aPhase;\n' + sh.vertexShader;
     sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vMapUv * aCell.zw + aCell.xy;');
     sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += sin(uCrowdTime * 1.7 + aPhase) * 0.035;');
+    // the atlas art keeps its shading but takes the instance's colour, so a white or a green figure is
+    // possible in a stand whose art is drawn in another colour
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', 'float cl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\ndiffuseColor.rgb = vColor.rgb * (0.22 + 1.75 * cl);');
   };
   const im = new THREE.InstancedMesh(plane, mat, people.length);
   im.frustumCulled = false; im.renderOrder = 3;
@@ -757,10 +771,7 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
     cellAttr[n * 4 + 3] = it.sub[3];
     phaseAttr[n] = Math.random() * 6.283;
     const bri = Math.min(1.06, (1 - it.tier * 0.05) * (0.9 + Math.random() * 0.16));
-    const pl = CROWD_COLS[code] || CROWD_COLS.eg;
-    let rv = Math.random() * 100, pk = pl[0][0];
-    for (let q = 0; q < pl.length; q++) { if (rv < pl[q][1]) { pk = pl[q][0]; break; } rv -= pl[q][1]; }
-    col.setHex(pk).multiplyScalar(bri);
+    col.setHex(PL[it.mix]).multiplyScalar(bri);
     im.setColorAt(n, col);
   });
   plane.setAttribute('aCell', new THREE.InstancedBufferAttribute(cellAttr, 4));
@@ -1777,7 +1788,7 @@ function simulate(dt) {
     // every particle starts narrow at its exhaust and drifts sideways as it ages, which is what widens
     // the plume behind the car and closes the gaps between particles
     if (c.boost && run) {
-      const JET_RATE = 350, JET_LIFE = 0.35;
+      const JET_RATE = 350, JET_LIFE = 0.30;
       c._nAcc = (c._nAcc || 0) + dt;
       const nEmit = Math.min(64, Math.floor(c._nAcc * JET_RATE * 2));
       if (nEmit > 0) {
@@ -1785,14 +1796,14 @@ function simulate(dt) {
         for (let i = 0; i < nEmit; i++) {
           const side = (i % 2) ? 0.31 : -0.31, lat0 = (Math.random() - 0.5) * 0.08;
           const life = JET_LIFE + Math.random() * 0.05, hot = Math.random();
-          const back = 2.15 + Math.random() * 0.35, halfW = 0.26 + Math.random() * 0.14;
+          const back = 1.95 + Math.random() * 0.30, halfW = 0.34 + Math.random() * 0.16;
           // the jet axis is tilted 8 degrees below horizontal: enough to clear the car body, not enough to
           // drive the plume into the road at the far camera's fov 98
           const px2 = c.x - ex * back * 0.990 + ez * (side * 1.2 + lat0), pz2 = c.z - ez * back * 0.990 - ex * (side * 1.2 + lat0);
-          const py2 = c.y + 0.55 - back * 0.139;
+          const py2 = c.y + 0.28 - back * 0.139;   // low, under the rear wing
           let fr2 = 1, fg = 0.46, fb = 0.07;
           if (hot < 0.2) { fr2 = 1; fg = 0.9; fb = 0.66; } else if (hot > 0.76) { fr2 = 0.9; fg = 0.17; fb = 0.02; }
-          const q = nitroFx.emitJet(px2, py2 + (Math.random() - 0.5) * 0.08, pz2, -c.vx * 0.6 * 0.990, -Math.hypot(c.vx, c.vz) * 0.6 * 0.139 + (Math.random() - 0.5) * 0.2, -c.vz * 0.6 * 0.990, life, 3.6 * (0.9 + Math.random() * 0.2), 4.6, fr2, fg, fb, hot < 0.2 ? 0.45 : 0.40, 0.99, ez, -ex, halfW, 0.03 + Math.random() * 0.05);
+          const q = nitroFx.emitJet(px2, py2 + (Math.random() - 0.5) * 0.08, pz2, -c.vx * 0.6 * 0.990, -Math.hypot(c.vx, c.vz) * 0.6 * 0.139 + (Math.random() - 0.5) * 0.2, -c.vz * 0.6 * 0.990, life, 3.0 * (0.9 + Math.random() * 0.2), 3.8, fr2, fg, fb, hot < 0.2 ? 0.45 : 0.40, 0.99, ez, -ex, halfW, 0.03 + Math.random() * 0.05);
           // stagger the batch across the whole life, not one frame, so consecutive batches overlap
           // instead of queueing up into a row of lozenges
           const fb2 = i / nEmit; q.age = fb2 * life * 0.95; q.bx -= q.vx * q.age; q.by -= q.vy * q.age; q.bz -= q.vz * q.age;
@@ -1803,17 +1814,17 @@ function simulate(dt) {
       const grp = new THREE.Group();
       // no cone at all: the plume is made of soft round particles, the group only carries the
       // small white-hot glow that sits at the nozzle
-      const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,246,222,1)', 'rgba(255,138,30,.6)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); core.scale.set(0.55, 0.55, 1); grp.add(core);
+      const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,246,222,1)', 'rgba(255,138,30,.6)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); core.scale.set(0.40, 0.40, 1); grp.add(core);
       grp.visible = false; scene.add(grp); c.flameSp = grp; c.flameOuter = null; c.flameInner = null;
     }
     if (c.boost && run) {
       const fl = c.ud.flame || 1.9;
       c.flameSp.visible = true;
-      c.flameSp.position.set(c.x - ex * fl, c.y + 0.58, c.z - ez * fl);
+      c.flameSp.position.set(c.x - ex * fl, c.y + 0.34, c.z - ez * fl);
       c.flameSp.rotation.y = c.h;
       c.flameSp.scale.setScalar(1 + 0.05 * Math.sin(tAll * 27));
     } else c.flameSp.visible = false;
-    if (c.boost && run) for (const sx of [-0.35, 0.35]) { const wx = c.x - ex * (c.ud.flame || 1.9) + ez * sx * 1.1, wz = c.z - ez * (c.ud.flame || 1.9) - ex * sx * 1.1; glow.emit(wx, c.y + 0.6, wz, -c.vx * 0.5 + (Math.random() - 0.5) * 2, 0.5 + Math.random(), -c.vz * 0.5 + (Math.random() - 0.5) * 2, 0.28, 1.1, 0.2, 0.35, 0.65, 1, 1, 0.9), glow.emit(wx, c.y + 0.6, wz, -c.vx * 0.4, 0.3, -c.vz * 0.4, 0.18, 0.7, 0.1, 1, 0.55, 0.15, 1, 0.9); }
+    if (c.boost && run) for (const sx of [-0.35, 0.35]) { const wx = c.x - ex * (c.ud.flame || 1.9) + ez * sx * 1.1, wz = c.z - ez * (c.ud.flame || 1.9) - ex * sx * 1.1; glow.emit(wx, c.y + 0.34, wz, -c.vx * 0.5 + (Math.random() - 0.5) * 2, 0.5 + Math.random(), -c.vz * 0.5 + (Math.random() - 0.5) * 2, 0.28, 1.1, 0.2, 0.35, 0.65, 1, 1, 0.9), glow.emit(wx, c.y + 0.34, wz, -c.vx * 0.4, 0.3, -c.vz * 0.4, 0.18, 0.7, 0.1, 1, 0.55, 0.15, 1, 0.9); }
     if (run && c.speed > 16 && c.slip > 4.5) for (const sx of [-0.85, 0.85]) { const wx = c.x - ex * 1.2 + ez * sx, wz = c.z - ez * 1.2 - ex * sx; if (Math.random() < 0.8) puffs().emit(wx, c.y + 0.25, wz, (Math.random() - 0.5) * 2, 0.8 + Math.random(), (Math.random() - 0.5) * 2, 0.9 + Math.random() * 0.5, 2.0, 6.6, 0.85, 0.85, 0.85, 0.45, 0.96); }
     if (run && c.speed > 12 && Math.abs(c.lat) > CURB + 0.4) { if (Math.random() < 0.9) puffs().emit(c.x - ex * 1.3, c.y + 0.3, c.z - ez * 1.3, (Math.random() - 0.5) * 3, 1.2, (Math.random() - 0.5) * 3, 1.0, 1.7, 7.4, 0.72, 0.6, 0.42, 0.5, 0.96); }
     else if (run && c.speed > 40 && Math.random() < 0.18) smoke.emit(c.x - ex * 1.6, c.y + 0.2, c.z - ez * 1.6, 0, 0.3, 0, 0.7, 0.8, 2.6, 0.7, 0.7, 0.7, 0.14, 0.96);
@@ -1832,7 +1843,7 @@ function updateCamera(dt0) {
   if (!camInit) { camYaw = c.h; camInit = true; _camSnap = true; }
   camYaw = lerpAngle(camYaw, tgtYaw, ex(5));
   if (camMode !== 0 && camMode !== 1 && camMode !== 2) camMode = 0;
-  const CK = S.veh === 'kart' ? 0.56 : 0.82; const dist = ([9.6, 12.0, 0][camMode] + (camMode < 2 ? sp * 1.2 : 0)) * CK, height = [2.5, 6.0, 1.15][camMode] * (S.veh === 'kart' ? 0.78 : 0.85);
+  const CK = S.veh === 'kart' ? 0.56 : 0.82; const dist = ([5.8, 6.6, 0][camMode] + (camMode < 2 ? sp * 0.8 : 0)) * CK, height = [1.60, 2.40, 1.15][camMode] * (S.veh === 'kart' ? 0.78 : 0.85);   // closer and lower: the car reads big and the horizon sits low in frame
   if (_camSnap) { _camSnap = false; camPos.set(c.x - Math.sin(camYaw) * dist, c.y + height, c.z - Math.cos(camYaw) * dist); _camY = null; }
   const bx = c.x - Math.sin(camYaw) * dist, bz = c.z - Math.cos(camYaw) * dist; let by = c.y + height; if (camMode === 2) { camPos.set(c.x + Math.sin(c.h) * 1.1, by, c.z + Math.cos(c.h) * 1.1); } else { camPos.lerp(new THREE.Vector3(bx, by, bz), camMode === 0 ? ex(KP || 9) : ex(KP || 7)); if (camPos.distanceTo(new THREE.Vector3(c.x, c.y, c.z)) > 25) camPos.set(bx, by, bz); }
   const [ni, nd] = nearest(camPos.x, camPos.z, c.hint); const gh = groundH(camPos.x, camPos.z, ni, nd); const rh = Math.abs(((camPos.x - px[ni]) * tz[ni] + (camPos.z - pz[ni]) * -tx[ni])) < GRAV ? py[ni] : gh; { const ty = Math.max(camPos.y, rh + 0.9); if (OLD || _camY === null || Math.abs(ty - _camY) > 8) _camY = ty; else _camY += (ty - _camY) * ex(12); camPos.y = _camY; }
@@ -1842,7 +1853,7 @@ function updateCamera(dt0) {
   if (camMode !== 2) { const th = Math.tan(fov * Math.PI / 360); const hf = camMode === 1 ? HORIZ_FAR : HORIZ_FRAC; tgtY = camPos.y + (hf * 2 - 1) * th * (dist + la); }
   camera.lookAt(c.x + Math.sin(camYaw) * la, tgtY, c.z + Math.cos(camYaw) * la);
   if (window.__lmView) { camera.position.copy(window.__lmView.p); camera.lookAt(window.__lmView.t); } // debug: landmark screenshots
-  const base = camera.aspect < 0.8 ? 74 : 64; const ft = base + sp * 22 + (c.boost ? 18 : 0); fov += (ft - fov) * Math.min(1, dt * 4); camera.fov = fov; camera.updateProjectionMatrix();
+  const base = camera.aspect < 0.8 ? 74 : 64; const ft = base + sp * 12 + (c.boost ? 10 : 0);   // less zoom-out at speed, so the car keeps its size fov += (ft - fov) * Math.min(1, dt * 4); camera.fov = fov; camera.updateProjectionMatrix();
   { const far = camMode === 1 && !PANO; if (far !== _farMode) { _farMode = far; applyQuality(); const nte = document.getElementById('nearTint'); if (nte) nte.style.setProperty('--nf-top', ((far ? HORIZ_FAR : HORIZ_FRAC) * 100).toFixed(1) + '%'); if (sun && QSET[qLevel].shadow) sun.castShadow = !far; } if (ENV) { scene.fog.far = far ? Math.min(ENV.fogF, 520) : ENV.fogF; scene.fog.near = far ? Math.min(ENV.fogN, 90) : ENV.fogN; camera.far = far ? 700 : 2600; } }
   { const nt = document.getElementById('nearTint'); if (nt && nt.dataset.ready) nt.style.opacity = '1'; }
   sun.position.set(c.x, c.y, c.z).addScaledVector(SUNDIR, 150); sun.target.position.set(c.x, c.y, c.z); sun.target.updateMatrixWorld();
