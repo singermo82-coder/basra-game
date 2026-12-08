@@ -189,9 +189,22 @@ sunSprite.scale.setScalar(520); sunSprite.renderOrder = -9; scene.add(sunSprite)
 
 /* ---------- track ---------- */
 const ROAD = 8, CURB = 9.3, GRAV = 12.4, BARR = 12.8, WALL = 11.6;
-const CP = [[0, 0, 0], [260, 0, 2], [430, -70, 7], [520, -210, 12], [470, -370, 14], [330, -430, 10], [190, -350, 5], [70, -430, 2], [-90, -500, 6], [-260, -430, 10], [-320, -270, 8], [-210, -150, 3], [-270, -40, 0], [-150, 50, 0]];
-const curve = new THREE.CatmullRomCurve3(CP.map((p) => new THREE.Vector3(p[0], p[2], p[1])), true, 'centripetal');
-const LEN = curve.getLength();
+// three layouts: the level picks the curvature profile, the country picks the mirror, so every
+// country has three roads that differ in shape and not only in how fast the AI drives
+const CP_HARD = [[0, 0, 0], [260, 0, 2], [430, -70, 7], [520, -210, 12], [470, -370, 14], [330, -430, 10], [190, -350, 5], [70, -430, 2], [-90, -500, 6], [-260, -430, 10], [-320, -270, 8], [-210, -150, 3], [-270, -40, 0], [-150, 50, 0]];
+const CP_EASY = [[0, 0, 0], [420, 0, 2], [700, -120, 6], [760, -360, 9], [600, -520, 11], [340, -540, 8], [120, -460, 5], [-40, -320, 3], [-240, -380, 6], [-460, -460, 9], [-620, -320, 8], [-600, -120, 5], [-420, -20, 2], [-200, 20, 0]];
+const CP_VHARD = [[0, 0, 0], [200, 0, 1], [300, -70, 3], [240, -160, 5], [110, -150, 6], [60, -250, 8], [190, -300, 9], [150, -400, 10], [20, -380, 8], [-60, -470, 9], [-200, -430, 10], [-230, -320, 8], [-140, -250, 5], [-190, -140, 2]];
+const _cpCurve = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[2], p[1])), true, 'centripetal');
+const LEN_CAP = _cpCurve(CP_HARD).getLength() * 1.15;   // a longer road means more crowd instances, so cap it
+let CP = (S.diff === 0 ? CP_EASY : S.diff === 2 ? CP_VHARD : CP_HARD).map((p) => p.slice());
+if (((S.env || '').length + (S.diff || 0)) % 2) CP = CP.map((p) => [-p[0], p[1], p[2]]);
+let curve = _cpCurve(CP);
+let LEN = curve.getLength();
+if (LEN > LEN_CAP) {
+  let cx = 0, cz = 0; for (const p of CP) { cx += p[0]; cz += p[1]; } cx /= CP.length; cz /= CP.length;
+  const k = LEN_CAP / LEN; CP = CP.map((p) => [cx + (p[0] - cx) * k, cz + (p[1] - cz) * k, p[2]]);
+  curve = _cpCurve(CP); LEN = curve.getLength();
+}
 const N = Math.round(LEN / 2.2);
 const P = curve.getSpacedPoints(N); P.pop();
 const NN = P.length; const SP = LEN / NN;
@@ -1542,6 +1555,8 @@ function buildMenu() {
   if (MENU_CTRY.indexOf(S.env) < 0) S.env = 'egypt';
   const CK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
   { const es = $('#eSel'); es.innerHTML = '';
+    // the level sits under the country grid: the player picks the road here and the race starts from it
+    const ls = $('#lvlSel'); if (ls) { ls.innerHTML = ''; [[0, 'سهل'], [1, 'صعب'], [2, 'صعب جدا']].forEach(([v, tt]) => { const b = document.createElement('button'); b.className = v === S.diff ? 'on' : ''; b.textContent = tt; b.onclick = () => { sfx('click'); audioInit(); S.diff = v; saveS(); try { sessionStorage.setItem('aq-autorun', '1'); } catch (e) { } location.reload(); }; ls.appendChild(b); }); }
     MENU_CTRY.forEach((k) => {
       const b = document.createElement('button'); b.className = 'fc' + (k === S.env ? ' on' : '');
       b.setAttribute('aria-label', LBL[k]); b.dataset.k = k;
@@ -1568,7 +1583,7 @@ function buildMenu() {
   }
   const cs = $('#carSel'); cs.innerHTML = ''; CAR_FILES.forEach((f, k) => { const b = document.createElement('button'); b.className = 'sw' + (S.car === k ? ' on' : ''); b.style.setProperty('--c', CAR_HEX[k]); b.setAttribute('aria-label', CAR_NAMES[k]); b.onclick = () => { S.car = k; saveS(); buildMenu(); sfx('click'); audioInit(); showMenuCar(); }; cs.appendChild(b); });
   const seg = (id, items, cur, cb) => { const el = $(id); el.innerHTML = ''; items.forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; if (v === cur) b.className = 'on'; b.onclick = () => { cb(v); saveS(); buildMenu(); sfx('click'); audioInit(); }; el.appendChild(b); }); };
-  seg('#diffSel', [[0, 'سهل'], [1, 'عادي'], [2, 'صعب']], S.diff, (v) => { S.diff = v; });
+  seg('#diffSel', [[0, 'سهل'], [1, 'صعب'], [2, 'صعب جدا']], S.diff, (v) => { if (v === S.diff) return; S.diff = v; saveS(); try { sessionStorage.setItem('aq-autorun', '1'); } catch (e) { } location.reload(); });   // the level owns the road, so the page reloads onto the new layout and starts the race
   seg('#lapSel', [[2, '٢'], [3, '٣'], [5, '٥']], S.laps, (v) => { S.laps = v; });
   seg('#fSel', [['auto', 'تلقائي'], ['30', '30 (أبرد)'], ['45', '45'], ['60', '60']], S.fpscap, (v) => { S.fpscap = v; saveS(); });
   seg('#qSel', [['auto', 'تلقائي'], ['low', 'منخفضة'], ['med', 'متوسطة'], ['high', 'عالية']], S.quality, (v) => { S.quality = v; if (v !== 'auto') qLevel = QLEVELS.indexOf(v); else qLevel = matchMedia('(pointer:coarse)').matches ? 1 : 2; applyQuality(); buildTrack(); });
@@ -1587,7 +1602,7 @@ function startGame() { if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOA
   updateCamera(1 / 60);
 }
 let lastCd = 4;
-let pendingStart = !!window.__earlyGo; window.__gameLoaded = true;
+let pendingStart = !!window.__earlyGo || (() => { try { const a = sessionStorage.getItem('aq-autorun') === '1'; sessionStorage.removeItem('aq-autorun'); return a; } catch (e) { return false; } })();   // a level pick reloads the page, and the race starts on its own window.__gameLoaded = true;
 $('#go').addEventListener('click', () => { if (busyN > 0 || !(window.__race && window.__race.ready)) { pendingStart = true; const go = $('#go'); go.dataset.t = go.dataset.t || (go.querySelector('span')||go).textContent; (go.querySelector('span')||go).textContent = 'جاري التجهيز… هيبدأ لوحده'; $('#busyMsg').textContent = 'بنجهّز السباق… هيبدأ أول ما يخلص'; $('#busy').classList.add('on'); return; } startGame(); }); $('#again').addEventListener('click', startGame); $('#toMenu').addEventListener('click', toMenu);
 
 /* ---------- results on his art ---------- */
@@ -1913,7 +1928,7 @@ async function boot() {
         out.push({ inst: o.isInstancedMesh ? o.count : 0, chain: chain.join('<'), geo: g && g.type, size: bs, col: m.color ? '#' + m.color.getHexString() : 'none', map: !!m.map, mat: m.type, sx: Math.round(sx), sy: Math.round(sy) });
       } }); return out; };
   window.__ray = (px, py) => { const rc = new THREE.Raycaster(); const v = new THREE.Vector2((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1); rc.setFromCamera(v, camera); const hits = rc.intersectObjects(scene.children, true).filter((h) => h.object.visible && (!h.object.material || h.object.material.visible !== false)); const out = []; for (const h of hits.slice(0, 4)) { const o = h.object; const m = Array.isArray(o.material) ? o.material[0] : o.material; let chain = []; let n = o; for (let k = 0; k < 5 && n; k++) { chain.push(n.name || n.type); n = n.parent; } out.push({ d: Math.round(h.distance), chain: chain.join('<'), geo: o.geometry && o.geometry.type, size: o.geometry && o.geometry.boundingBox ? [Math.round(o.geometry.boundingBox.max.x - o.geometry.boundingBox.min.x), Math.round(o.geometry.boundingBox.max.y - o.geometry.boundingBox.min.y), Math.round(o.geometry.boundingBox.max.z - o.geometry.boundingBox.min.z)] : null, col: m && m.color ? '#' + m.color.getHexString() : 'none', map: !!(m && m.map), mat: m && m.type, inst: o.isInstancedMesh ? o.count : 0, wp: [Math.round(h.point.x), Math.round(h.point.y), Math.round(h.point.z)] }); } return out; };
-  window.__renderer = renderer; window.__scene = scene; window.__race = { results: () => { if (player) { player.finished = player.fin = raceT || 61.5; } showResults(); }, camStep: (dt) => { updateCamera(dt); camera.updateMatrixWorld(); const v = new THREE.Vector3(player.x, player.y + 0.5, player.z).project(camera); return [v.x, v.y, camera.position.distanceTo(new THREE.Vector3(player.x, player.y, player.z))]; }, setCamMode: (m) => { camMode = m; }, get state() { return state; }, get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, fx: () => ({ spark: sparkFx.p.length, dust: dustFx.p.length, smoke: smoke.p.length }), ready: false };
+  window.__renderer = renderer; window.__scene = scene; window.__race = { results: () => { if (player) { player.finished = player.fin = raceT || 61.5; } showResults(); }, camStep: (dt) => { updateCamera(dt); camera.updateMatrixWorld(); const v = new THREE.Vector3(player.x, player.y + 0.5, player.z).project(camera); return [v.x, v.y, camera.position.distanceTo(new THREE.Vector3(player.x, player.y, player.z))]; }, setCamMode: (m) => { camMode = m; }, get state() { return state; }, track: () => ({ n: NN, len: LEN, x: Array.from(px), z: Array.from(pz) }), get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, fx: () => ({ spark: sparkFx.p.length, dust: dustFx.p.length, smoke: smoke.p.length }), ready: false };
   if (S.veh !== 'kart') ensureVeh(S.veh); /* car downloads in parallel with the environment */
   busy(1, 'جاري تحميل البيئة…');
   let ok = false; for (let a = 0; a < 2 && !ok; a++) { try { applyEnv(await prepEnv(S.env)); ok = true; } catch (e) { console.error('env', e); window.__err = String(e); } }
