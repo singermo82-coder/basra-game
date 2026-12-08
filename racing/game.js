@@ -1845,7 +1845,7 @@ function updateCamera(dt0) {
   if (!camInit) { camYaw = c.h; camInit = true; _camSnap = true; }
   camYaw = lerpAngle(camYaw, tgtYaw, ex(5));
   if (camMode !== 0 && camMode !== 1 && camMode !== 2) camMode = 0;
-  const CK = S.veh === 'kart' ? 0.56 : 0.82; const dist = ([5.8, 6.6, 0][camMode] + (camMode < 2 ? sp * 0.8 : 0)) * CK, height = [1.60, 2.40, 1.15][camMode] * (S.veh === 'kart' ? 0.78 : 0.85);   // closer and lower: the car reads big and the horizon sits low in frame
+  const CK = S.veh === 'kart' ? 0.56 : 0.82; const dist = ([5.8, 6.6, 0][camMode] + (camMode < 2 ? sp * 0.8 : 0)) * CK, height = [2.30, 2.60, 1.15][camMode] * (S.veh === 'kart' ? 0.78 : 0.85);   // a step higher over the car, same close distance, so cars ahead separate instead of merging   // closer and lower: the car reads big and the horizon sits low in frame
   if (_camSnap) { _camSnap = false; camPos.set(c.x - Math.sin(camYaw) * dist, c.y + height, c.z - Math.cos(camYaw) * dist); _camY = null; }
   const bx = c.x - Math.sin(camYaw) * dist, bz = c.z - Math.cos(camYaw) * dist; let by = c.y + height; if (camMode === 2) { camPos.set(c.x + Math.sin(c.h) * 1.1, by, c.z + Math.cos(c.h) * 1.1); } else { camPos.lerp(new THREE.Vector3(bx, by, bz), camMode === 0 ? ex(KP || 9) : ex(KP || 7)); if (camPos.distanceTo(new THREE.Vector3(c.x, c.y, c.z)) > 25) camPos.set(bx, by, bz); }
   const [ni, nd] = nearest(camPos.x, camPos.z, c.hint); const gh = groundH(camPos.x, camPos.z, ni, nd); const rh = Math.abs(((camPos.x - px[ni]) * tz[ni] + (camPos.z - pz[ni]) * -tx[ni])) < GRAV ? py[ni] : gh; { const ty = Math.max(camPos.y, rh + 0.9); if (OLD || _camY === null || Math.abs(ty - _camY) > 8) _camY = ty; else _camY += (ty - _camY) * ex(12); camPos.y = _camY; }
