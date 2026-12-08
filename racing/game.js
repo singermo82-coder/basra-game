@@ -652,23 +652,23 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
   // without spending more instances than the old band tiles
   // the crowd as a pre-rendered band: one dense texture strip per tier per side, merged into a single
   // mesh, instead of thousands of instanced figures. Same footprint on the stand, one draw call.
-  // one band per side for the whole stand, set at the front tier so the steps never cut through it:
-  // a strip per tier stacked four overlapping walls and put hard horizontal seams through the crowd
-  const BANDH = 5.2, REPEAT = 65;
+  const BANDH = 2.9, REPEAT = 26;
   const bp = [], bu = [], bidx = [];
   let bn = 0;
   for (const sd of [-1, 1]) {
-    const lat = (BASE + DEPTH * 0.55) * sd;
-    const y0 = 0;
-    let u = 0;
-    for (let i = 0; i <= NN; i++) {
-      const j = i % NN;
-      const x = px[j] + tz[j] * lat, z = pz[j] - tx[j] * lat;
-      if (i > 0) { const q = (i - 1) % NN; u += Math.hypot(px[j] - px[q], pz[j] - pz[q]) / REPEAT; }
-      bp.push(x, py[j] + y0, z, x, py[j] + y0 + BANDH, z);
-      bu.push(u, 0, u, 1);
-      bn += 2;
-      if (i > 0) bidx.push(bn - 4, bn - 3, bn - 1, bn - 4, bn - 1, bn - 2);
+    for (let k = 0; k < TIERS; k++) {
+      const lat = (BASE + k * DEPTH + DEPTH * 0.55) * sd;
+      const y0 = (k + 1) * RISE;
+      let u = 0;
+      for (let i = 0; i <= NN; i++) {
+        const j = i % NN;
+        const x = px[j] + tz[j] * lat, z = pz[j] - tx[j] * lat;
+        if (i > 0) { const q = (i - 1) % NN; u += Math.hypot(px[j] - px[q], pz[j] - pz[q]) / REPEAT; }
+        bp.push(x, py[j] + y0, z, x, py[j] + y0 + BANDH, z);
+        bu.push(u, 0, u, 1);
+        bn += 2;
+        if (i > 0) bidx.push(bn - 4, bn - 3, bn - 1, bn - 4, bn - 1, bn - 2);
+      }
     }
   }
   const bandGeo = new THREE.BufferGeometry();
