@@ -650,29 +650,25 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
   // one quad per tier per segment, the cell baked for that tier: the front cell holds three fans big enough
   // to read as people, the back cells hold six, twelve and twenty smaller ones, so the stands stay full
   // without spending more instances than the old band tiles
-  // the crowd as a pre-rendered band: one dense texture strip per side, merged into a single mesh, instead
-  // of thousands of instanced figures. Same footprint on the stand, one draw call.
-  // two strips per side: the near one at the front tier, and a second one a tier back and a little smaller,
-  // phase-shifted along the texture and stretched at a different rate, so the two crowds never line up and
-  // the stand reads as depth instead of one flat wall
-  const NEAR = { h: 5.2, rep: 130, lat: 0.55, y0: 0, u0: 0 };
-  const FAR = { h: 5.2, rep: 148, lat: 1.35, y0: RISE, u0: 0.37 };
+  // the crowd as a pre-rendered band: one dense texture strip per tier per side, merged into a single
+  // mesh, instead of thousands of instanced figures. Same footprint on the stand, one draw call.
+  // one band per side for the whole stand, set at the front tier so the steps never cut through it:
+  // a strip per tier stacked four overlapping walls and put hard horizontal seams through the crowd
+  const BANDH = 5.2, REPEAT = 65;
   const bp = [], bu = [], bidx = [];
   let bn = 0;
   for (const sd of [-1, 1]) {
-    // far strip first: the strips draw without depth writes, so the near one has to paint last
-    for (const st of [FAR, NEAR]) {
-      const lat = (BASE + DEPTH * st.lat) * sd;
-      let u = st.u0;
-      for (let i = 0; i <= NN; i++) {
-        const j = i % NN;
-        const x = px[j] + tz[j] * lat, z = pz[j] - tx[j] * lat;
-        if (i > 0) { const q = (i - 1) % NN; u += Math.hypot(px[j] - px[q], pz[j] - pz[q]) / st.rep; }
-        bp.push(x, py[j] + st.y0, z, x, py[j] + st.y0 + st.h, z);
-        bu.push(u, 0, u, 1);
-        bn += 2;
-        if (i > 0) bidx.push(bn - 4, bn - 3, bn - 1, bn - 4, bn - 1, bn - 2);
-      }
+    const lat = (BASE + DEPTH * 0.55) * sd;
+    const y0 = 0;
+    let u = 0;
+    for (let i = 0; i <= NN; i++) {
+      const j = i % NN;
+      const x = px[j] + tz[j] * lat, z = pz[j] - tx[j] * lat;
+      if (i > 0) { const q = (i - 1) % NN; u += Math.hypot(px[j] - px[q], pz[j] - pz[q]) / REPEAT; }
+      bp.push(x, py[j] + y0, z, x, py[j] + y0 + BANDH, z);
+      bu.push(u, 0, u, 1);
+      bn += 2;
+      if (i > 0) bidx.push(bn - 4, bn - 3, bn - 1, bn - 4, bn - 1, bn - 2);
     }
   }
   const bandGeo = new THREE.BufferGeometry();
