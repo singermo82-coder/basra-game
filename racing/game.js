@@ -650,58 +650,38 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
   // one quad per tier per segment, the cell baked for that tier: the front cell holds three fans big enough
   // to read as people, the back cells hold six, twelve and twenty smaller ones, so the stands stay full
   // without spending more instances than the old band tiles
-  const H = 2.9;
-  // one quad every ~3.3 world units per tier per side, the same spacing the old band tiles used, so the
-  // instance count matches the live build while each cell carries bigger fans at the front
-  const STEP = Math.max(1, Math.round(3.3 / SP));
-  const W = SP * STEP * 1.02;
-  const people = [];
+  // the crowd as a pre-rendered band: one dense texture strip per tier per side, merged into a single
+  // mesh, instead of thousands of instanced figures. Same footprint on the stand, one draw call.
+  const BANDH = 2.9, REPEAT = 26;
+  const bp = [], bu = [], bidx = [];
+  let bn = 0;
   for (const sd of [-1, 1]) {
     for (let k = 0; k < TIERS; k++) {
-      const lat0 = (BASE + k * DEPTH + DEPTH * 0.55) * sd;
+      const lat = (BASE + k * DEPTH + DEPTH * 0.55) * sd;
       const y0 = (k + 1) * RISE;
-      for (let i = 0; i < NN; i += STEP) {
-        const im = (i + Math.floor(STEP / 2)) % NN;
-        const lat = lat0 + (Math.random() - 0.5) * 0.1;
-        const x = px[im] + tz[im] * lat, z = pz[im] - tx[im] * lat;
-        const yaw = Math.atan2(tx[im], tz[im]) + (sd > 0 ? Math.PI : 0) + (Math.random() - 0.5) * 0.04;
-        people.push({ x, y: py[im] + y0 + H / 2 - 0.05, z, yaw, h: H, tier: k, cell: k });
+      let u = 0;
+      for (let i = 0; i <= NN; i++) {
+        const j = i % NN;
+        const x = px[j] + tz[j] * lat, z = pz[j] - tx[j] * lat;
+        if (i > 0) { const q = (i - 1) % NN; u += Math.hypot(px[j] - px[q], pz[j] - pz[q]) / REPEAT; }
+        bp.push(x, py[j] + y0, z, x, py[j] + y0 + BANDH, z);
+        bu.push(u, 0, u, 1);
+        bn += 2;
+        if (i > 0) bidx.push(bn - 4, bn - 3, bn - 1, bn - 4, bn - 1, bn - 2);
       }
     }
   }
-  const plane = new THREE.PlaneGeometry(1, 1);
-  const cellAttr = new Float32Array(people.length * 4), phaseAttr = new Float32Array(people.length);
-  const cw = 1 / ATL_C, chh = 1 / ATL_R;
-  const mat = new THREE.MeshBasicMaterial({ map: atlas, transparent: true, alphaTest: 0.42, depthWrite: false, side: THREE.DoubleSide, fog: true });
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uCrowdTime = crowdClock;
-    sh.vertexShader = 'uniform float uCrowdTime;\nattribute vec4 aCell;\nattribute float aPhase;\n' + sh.vertexShader;
-    sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vMapUv * aCell.zw + aCell.xy;');
-    sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += sin(uCrowdTime * 1.7 + aPhase) * 0.035;');
-  };
-  const im = new THREE.InstancedMesh(plane, mat, people.length);
-  im.frustumCulled = false; im.renderOrder = 3;
-  const col = new THREE.Color();
-  people.forEach((it, n) => {
-    _cq.setFromEuler(_ce.set(0, it.yaw, 0));
-    _cv.set(it.x, it.y, it.z);
-    _cs.set(W, it.h, 1);
-    _cm4.compose(_cv, _cq, _cs);
-    im.setMatrixAt(n, _cm4);
-    const c = it.cell;
-    cellAttr[n * 4] = (c % ATL_C) * cw;
-    cellAttr[n * 4 + 1] = 1 - (Math.floor(c / ATL_C) + 1) * chh;
-    cellAttr[n * 4 + 2] = cw;
-    cellAttr[n * 4 + 3] = chh;
-    phaseAttr[n] = Math.random() * 6.283;
-    col.setScalar(Math.min(1.08, (1 - it.tier * 0.12) * (0.92 + Math.random() * 0.14)));
-    im.setColorAt(n, col);
-  });
-  plane.setAttribute('aCell', new THREE.InstancedBufferAttribute(cellAttr, 4));
-  plane.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phaseAttr, 1));
-  if (im.instanceColor) im.instanceColor.needsUpdate = true;
-  trackGroup.add(im);
-  crowd.push({ im, list: people });
+  const bandGeo = new THREE.BufferGeometry();
+  bandGeo.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3));
+  bandGeo.setAttribute('uv', new THREE.Float32BufferAttribute(bu, 2));
+  bandGeo.setIndex(bidx);
+  const bandTex = new THREE.TextureLoader().load('./racing/fx/fans/crowd-band.webp');
+  bandTex.colorSpace = THREE.SRGBColorSpace; bandTex.wrapS = THREE.RepeatWrapping; bandTex.wrapT = THREE.ClampToEdgeWrapping;
+  bandTex.minFilter = THREE.LinearMipmapLinearFilter; bandTex.magFilter = THREE.LinearFilter; bandTex.generateMipmaps = true; bandTex.anisotropy = MAXANI;
+  const bandMat = new THREE.MeshBasicMaterial({ map: bandTex, transparent: true, alphaTest: 0.4, depthWrite: false, side: THREE.DoubleSide, fog: true });
+  const bandMesh = new THREE.Mesh(bandGeo, bandMat);
+  bandMesh.frustumCulled = false; bandMesh.renderOrder = 3; trackGroup.add(bandMesh);
+  crowd.push({ im: null, list: [] });
 }
 const _cm4 = new THREE.Matrix4(), _cq = new THREE.Quaternion(), _ce = new THREE.Euler(), _cv = new THREE.Vector3(), _cs = new THREE.Vector3();
 const crowdClock = { value: 0 };
@@ -727,7 +707,7 @@ function mergeGeos(list) {
 }
 const pads = [];
 window.__crowdInfo = () => {
-  const g = crowd[0]; if (!g) return [];
+  const g = crowd[0]; if (!g || !g.im) return [];
   const m = new THREE.Matrix4(), out = [];
   for (let n = 0; n < Math.min(6, g.list.length); n++) { g.im.getMatrixAt(n, m); out.push([+m.elements[12].toFixed(3), +m.elements[13].toFixed(3), +m.elements[5].toFixed(3)]); }
   return out;
