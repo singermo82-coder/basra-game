@@ -555,19 +555,10 @@ var st=document.getElementById('loadStall'),rt=document.getElementById('loadRetr
 function stall(m){if(sm)sm.textContent=m;if(st)st.style.display='flex'}
 window.__bootFail=function(m){mark('failed');stall(m||'حصلت مشكلة في التحميل')};
 if(rt)rt.addEventListener('click',function(e){e.stopPropagation();try{sessionStorage.removeItem('aq-boot-retry')}catch(x){}location.reload()});
-var MODSRC=(function(){var ss=document.querySelectorAll('script[type=module][src]');for(var i=0;i<ss.length;i++){if(/game\.js/.test(ss[i].src))return ss[i].src}return './racing/game.js'})();
-function retryInPlace(){
-  stall('بنحاول تاني…'); if(rt)rt.style.display='none';
-  try{ import(MODSRC+(MODSRC.indexOf('?')<0?'?':'&')+'r='+Date.now()); }catch(e){}
-  setTimeout(function(){
-    if(rdy||window.__race)return;
-    stall('لسه ما اشتغلتش. جرّب إعادة المحاولة');
-    if(rt)rt.style.display='';
-  },20000);
-}
+/* nothing automatic may touch the page while it boots: the retry is a button, never an import */
 setTimeout(function(){if(rdy||!st)return;
- if(!window.__race){ retryInPlace(); return; }
- stall('التحميل واقف. جرّب تقفل التابات التانية وتفتح اللعبة تاني'); if(rt)rt.style.display='';},30000);
+ stall('التحميل واقف. اضغط إعادة المحاولة');
+ if(rt)rt.style.display='';},30000);
 tick();})();
 </script>
 <script src="./racing/earn.js?v=tab65"></script>
