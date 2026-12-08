@@ -6,6 +6,7 @@ import { mergeGeometries } from './BufferGeometryUtils.js';
 import { createOnline } from './online.js?v=tab45';
 
 /* Standalone kart racer (name in racing/brand.json). Assets: Kenney engine sounds (CC0), Ferrari 458 model (CC-BY 4.0), karts generated in code. */
+try{if(window.__bootMark)window.__bootMark('module')}catch(e){}
 const BRAND = await Promise.race([fetch('./racing/brand.json').then((r) => r.json()), new Promise((r) => setTimeout(() => r(null), 3000))]).then((b) => b || { name: 'Racing' }).catch(() => ({ name: 'Racing' }));
 const $ = (s) => document.querySelector(s);
 const Q = new URLSearchParams(location.search);
@@ -31,7 +32,10 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- renderer / scene ---------- */
 const canvas = $('#gl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: QSET[qLevel].aa, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!Q.get('shot') });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: QSET[qLevel].aa, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!Q.get('shot') }); }
+catch (e) { if (window.__bootFail) window.__bootFail('المتصفح مش قادر يشغّل الرسم 3D. اقفل التابات التانية وافتح اللعبة تاني'); throw e; }
+try { if (window.__bootMark) window.__bootMark('renderer'); } catch (e) {}
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -113,7 +117,10 @@ function drawBackdrop(dt) { // place the photo so its horizon row sits on the ga
 const FOG = new THREE.Color(0xf0b58a);
 scene.fog = new THREE.Fog(FOG, 140, 1150);
 scene.background = FOG;
-const MAXANI = renderer.capabilities.getMaxAnisotropy();
+let MAXANI = 4;
+try { MAXANI = renderer.capabilities.getMaxAnisotropy(); }
+catch (e) { if (window.__bootFail) window.__bootFail('المتصفح مش قادر يقرا إمكانيات الرسم 3D'); throw e; }
+try { if (window.__bootMark) window.__bootMark('capabilities'); } catch (e) {}
 
 /* ===== LAPTOP GRAPHICS TIER: pixel ratio (this block + autoRes below are the change) =====
    A fine pointer now renders at the tier's pixel ratio even when the screen reports
@@ -1802,6 +1809,7 @@ async function boot() {
   walletApply(); resize(); addEventListener('resize', resize); applyQuality(); mmInit();
   if (window.EARN) { EARN.ready.then(() => { buildMenu(); buildGarage(); }); addEventListener('earn:state', () => { if (storeEl && storeEl.classList.contains('on')) drawStore(); if (document.getElementById('gar')) buildGarage(); }); }
   vmodels.kart = buildKarts(CAR_HEX); useVeh(); buildMenu();
+  try { if (window.__bootMark) window.__bootMark('menu'); } catch (e) {}
   // the splash art is 16:9 and the screen is not, so a blurred cover copy of the same image sits
   // behind it and fills the screen instead of leaving black bands on his phone
   {
@@ -1838,7 +1846,8 @@ async function boot() {
   busy(1, 'جاري تحميل البيئة…');
   let ok = false; for (let a = 0; a < 2 && !ok; a++) { try { applyEnv(await prepEnv(S.env)); ok = true; } catch (e) { console.error('env', e); window.__err = String(e); } }
   if (!ok) { busyErr('تعذّر تحميل البيئة'); S.env = 'forest'; try { applyEnv(await prepEnv('forest')); ok = true; } catch (e) { } }
-  if (ok) { buildTrack(); useVeh(); showMenuCar(); window.__race.ready = true; window.__err = ''; }
+  try { if (window.__bootMark) window.__bootMark(ok ? 'env' : 'env-failed'); } catch (e) {}
+  if (ok) { buildTrack(); useVeh(); showMenuCar(); window.__race.ready = true; window.__err = ''; try { if (window.__bootMark) window.__bootMark('ready'); } catch (e) {} }
   busy(-1); frame();
   loadGLB('./racing/models/decoration-tents.glb', 1).then((t) => { tentsModel = t; }).catch(() => { });
   if (Q.get('demo')) { startGame(); }
