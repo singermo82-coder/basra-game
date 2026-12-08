@@ -537,9 +537,7 @@ addEventListener('resize',placeHs);
 if(hs)hs.addEventListener('click',function(e){e.stopPropagation();if(!rdy)return;hide();var sb=document.getElementById('setBtn');if(sb)sb.click()});
 var st=document.getElementById('loadStall'),rt=document.getElementById('loadRetry');
 if(rt)rt.addEventListener('click',function(e){e.stopPropagation();location.reload()});
-setTimeout(function(){if(rdy||!st)return;st.style.display='flex'},11000);
-setTimeout(function(){if(rdy)return;try{if(sessionStorage.getItem('aqAutoReload'))return;sessionStorage.setItem('aqAutoReload','1')}catch(e){}location.reload()},24000);
-setTimeout(function(){try{sessionStorage.removeItem('aqAutoReload')}catch(e){}},90000);
+setTimeout(function(){if(rdy||!st)return;st.style.display='flex'},30000);
 tick();})();
 </script>
 <script type="module" src="./racing/game.js?v=tab27"></script>
