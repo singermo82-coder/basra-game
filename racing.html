@@ -517,15 +517,15 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 <div id="lobby" class="ov"><div class="lbox">
   <button class="lx" id="lobX" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <h2 id="lobTitle">العب أونلاين</h2>
+  <button id="lobLeave" style="position:absolute;top:12px;right:12px;min-height:40px;padding:0 14px;font-size:15px;font-weight:900;width:auto;flex:0 0 auto">خروج</button>
   <div class="lname"><label>اسمك</label><input id="lobName" maxlength="14" placeholder="اكتب اسمك"></div>
   <div id="lobPick"><button id="pickPub" class="go" style="min-height:54px;font-size:20px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1.1em;height:1.1em;vertical-align:-.15em;display:inline-block"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 3 2.6 15 0 18M12 3c-2.6 3-2.6 15 0 18"/></svg> ابحث عن سباق عام</button><button id="pickPriv" style="min-height:48px;font-size:17px;margin-top:10px;width:100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1.1em;height:1.1em;vertical-align:-.15em;display:inline-block"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg> غرفة خاصة بكود</button><div class="lnote">مفيش حاجة هتبدأ إلا لما تختار بنفسك</div></div>
   <div id="slots"></div>
   <div class="lcount"><b id="lobCnt">١/٦</b><span id="lobMsg">بندوّر على لاعبين…</span></div>
   <div class="lbar"><i id="lobBar"></i></div>
   <div class="lnote" id="lobNote"></div>
-  <div class="lrow"><button id="lobPriv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1.1em;height:1.1em;vertical-align:-.15em;display:inline-block"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg> غرفة خاصة بكود</button><button id="lobLeave">خروج</button></div>
+  <div class="lrow"><button id="lobPriv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1.1em;height:1.1em;vertical-align:-.15em;display:inline-block"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg> غرفة خاصة بكود</button></div>
   <div id="privP"><div class="lrow"><button id="privNew">أنشئ غرفة</button><input id="privCode" maxlength="6" placeholder="أو اكتب كود" dir="ltr"><button id="privJoin">ادخل</button></div><div id="privOut"></div><button id="privStart" class="go" style="display:none;min-height:48px;font-size:22px">ابدأ السباق</button></div>
-  <div class="lmock">نسخة تجريبية أولى: الاتصال المباشر ممكن يفشل على بعض الشبكات. الأسلحة شغالة أونلاين</div>
 </div></div>
 <div id="results" class="ov"><div class="box"><h2 id="resTitle"></h2><ul id="resList"></ul><div id="resNote"></div><button class="go" id="again" style="min-height:50px;font-size:18px">سباق جديد</button><button id="toMenu">القائمة</button></div></div>
 <div id="busy"><i></i><span id="busyMsg"></span></div>
