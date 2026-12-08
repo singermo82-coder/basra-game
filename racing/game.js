@@ -633,6 +633,20 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
   // eight shallow steps instead of four deep ones: a person is 1.75 tall, so a 0.55 rise shows each row's head
   // and shoulders above the row in front and the stand reads as rows going back, which is what a grandstand is
   const TIERS = 8, RISE = 0.55, DEPTH = 1.2, BASE = BARR + 3.4;
+  // the colours of the plate's flag, spread unevenly across the people in the stand so it reads as a
+  // real crowd in national colours: [colour, share of 100]. The tint multiplies the atlas art, so the
+  // whites of the art take the colour and the shading survives.
+  const CROWD_COLS = {
+    eg: [[0xffffff, 40], [0xce1126, 38], [0x5c5c5c, 22]],
+    sa: [[0xffffff, 58], [0x0f7a3c, 42]],
+    ae: [[0xffffff, 34], [0xce1126, 28], [0x0f7a3c, 22], [0x5c5c5c, 16]],
+    qa: [[0xffffff, 48], [0x8a1538, 52]],
+    kw: [[0xffffff, 36], [0xce1126, 24], [0x5c5c5c, 20], [0x0f7a3c, 20]],
+    jo: [[0xffffff, 30], [0x5c5c5c, 22], [0x0f7a3c, 24], [0xce1126, 24]],
+    ma: [[0xffffff, 34], [0xc1272d, 52], [0x0f7a3c, 14]],
+    ps: [[0x5c5c5c, 22], [0xffffff, 30], [0x0f7a3c, 24], [0xce1126, 24]],
+    lb: [[0xffffff, 54], [0xee161f, 36], [0x0f7a3c, 10]]
+  };
   // one atlas per country: eight fan sprites in a 4x2 grid, one request and one draw call for the
   // whole stand; each quad is one person and picks its cell per instance in the vertex shader
   // the fan atlas is decoration and nothing waits on it: the stand is built on a canvas stand-in that exists
@@ -742,7 +756,11 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
     cellAttr[n * 4 + 2] = it.sub[2];
     cellAttr[n * 4 + 3] = it.sub[3];
     phaseAttr[n] = Math.random() * 6.283;
-    col.setScalar(Math.min(1.06, (1 - it.tier * 0.05) * (0.9 + Math.random() * 0.16)));
+    const bri = Math.min(1.06, (1 - it.tier * 0.05) * (0.9 + Math.random() * 0.16));
+    const pl = CROWD_COLS[code] || CROWD_COLS.eg;
+    let rv = Math.random() * 100, pk = pl[0][0];
+    for (let q = 0; q < pl.length; q++) { if (rv < pl[q][1]) { pk = pl[q][0]; break; } rv -= pl[q][1]; }
+    col.setHex(pk).multiplyScalar(bri);
     im.setColorAt(n, col);
   });
   plane.setAttribute('aCell', new THREE.InstancedBufferAttribute(cellAttr, 4));
