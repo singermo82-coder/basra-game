@@ -2131,6 +2131,8 @@ function openStore() {
       + '#storeStage>img{position:absolute;inset:0;width:1280px;height:801px;display:block}'
       + '#storeStage .sx{position:absolute;border:0;border-radius:14px;font:800 17px/1 Cairo,sans-serif;color:#fff;background:linear-gradient(180deg,#ff3d3d,#9c0b0b);box-shadow:0 0 16px rgba(255,50,50,.6);cursor:pointer}'
       + '#storeStage .sx[disabled]{background:linear-gradient(180deg,#3a3a3e,#1d1d20);color:#8d939a;box-shadow:none;cursor:default}'
+      + '#storeStage .sx.short{background:linear-gradient(180deg,#3a3a3e,#1d1d20);color:#8d939a;box-shadow:none;cursor:pointer}'
+      + '#storeStage .stmsg{position:absolute;left:262px;top:735px;width:773px;height:26px;text-align:center;font:700 15px/1.2 Cairo,sans-serif;color:#ffb37a;display:none}'
       + '#storeStage .stab{position:absolute;border:0;background:transparent;cursor:pointer;backdrop-filter:none;-webkit-backdrop-filter:none}'
       + '#storeStage .stab.on{box-shadow:0 0 0 3px rgba(255,60,60,.95) inset,0 0 22px rgba(255,50,50,.55);border-radius:22px}'
       + '#storeStage .sx.sx7,#storeStage .sx.sx7[disabled]{border-radius:10px;font:800 15px/1 Cairo,sans-serif;background:linear-gradient(180deg,#ffd873,#a86206);color:#2a1400;box-shadow:0 0 18px rgba(255,180,60,.5)}'
@@ -2142,6 +2144,7 @@ function openStore() {
     const art = document.createElement('img'); art.src = 'racing/screens/store.jpg'; art.alt = ''; st.appendChild(art);
     const mk = (tag, c, txt) => { const e = document.createElement(tag); e.style.cssText = 'position:absolute;' + c; if (txt) e.textContent = txt; st.appendChild(e); return e; };
     mk('div', 'left:370px;top:26px;width:540px;height:48px').className = 'stbar';
+    mk('div', 'left:262px;top:735px;width:773px;height:26px;text-align:center;font:700 15px/1.2 Cairo,sans-serif;color:#ffb37a;display:none').className = 'stmsg';
     const x = mk('button', 'left:1178px;top:22px;width:74px;height:74px;border-radius:50%;border:2px solid rgba(255,190,190,.65);background:radial-gradient(circle at 40% 34%,#ff4d4d,#8c0707);box-shadow:0 0 22px rgba(255,50,50,.8);cursor:pointer');
     x.innerHTML = '<svg viewBox="0 0 24 24" width="34" height="34" style="display:block;margin:0 auto"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';
     x.setAttribute('aria-label', 'إغلاق'); x.onclick = () => { sfx('click'); storeEl.classList.remove('on'); };
@@ -2173,8 +2176,8 @@ function drawStore() {
       b.textContent = gday === 1 ? (wait ? 'استلمت' : 'استلام · ' + val) : (done >= gday ? 'تم' : 'يوم ' + gday + ' · ' + val);
       b.disabled = gday !== 1 || wait;
     }
-    else if (t.pay === 'gem') { b.textContent = it[0].toLocaleString('en-US') + ' عملة · ' + it[1] + ' جوهرة'; b.style.font = '800 15px/1 Cairo,sans-serif'; b.disabled = gemsGet() < it[1]; }
-    else { b.textContent = it[0] + ' جوهرة · ' + it[1].toLocaleString('en-US') + ' عملة'; b.style.font = '800 15px/1 Cairo,sans-serif'; b.disabled = stCoins() < it[1]; }
+    else if (t.pay === 'gem') { b.textContent = it[0].toLocaleString('en-US') + ' عملة · ' + it[1] + ' جوهرة'; b.style.font = '800 15px/1 Cairo,sans-serif'; b.disabled = false; b.classList.toggle('short', gemsGet() < it[1]); }
+    else { b.textContent = it[0] + ' جوهرة · ' + it[1].toLocaleString('en-US') + ' عملة'; b.style.font = '800 15px/1 Cairo,sans-serif'; b.disabled = false; b.classList.toggle('short', stCoins() < it[1]); }
   });
   storeBar();
 }
@@ -2184,6 +2187,8 @@ function buyStore(i, btn) {
   if (!window.EARN) return;
   if (t.pay === 'gift') { EARN.claim().then(() => { drawStore(); }); sfx('click'); return; }
   const key = STORE_ITEM[t.pay === 'gem' ? 0 : 1][i]; if (!key) return;
+  const price = it[1], bal = t.pay === 'gem' ? gemsGet() : stCoins();
+  if (bal < price) { const el = storeEl && storeEl.querySelector('.stmsg'); if (el) { el.textContent = 'محتاج ' + price.toLocaleString('en-US') + ' ' + (t.pay === 'gem' ? 'جوهرة' : 'عملة') + ' · معاك ' + bal.toLocaleString('en-US') + ' — ' + (t.pay === 'gem' ? 'الجواهر بتيجي من السباق والهدايا' : 'العملات بتيجي من السباق والهدايا'); el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; }, 3000); } return; }
   EARN.buy(key).then((r) => { if (r.ok) sfx('click'); drawStore(); });
 }
 
