@@ -1694,6 +1694,15 @@ async function ensureVeh(v) {
 async function boot() {
   walletApply(); resize(); addEventListener('resize', resize); applyQuality(); mmInit();
   vmodels.kart = buildKarts(CAR_HEX); useVeh(); buildMenu();
+  // the splash art is 16:9 and the screen is not, so a blurred cover copy of the same image sits
+  // behind it and fills the screen instead of leaving black bands on his phone
+  {
+    const art = document.getElementById('splashArt');
+    if (art && art.parentNode && !document.getElementById('splashBg')) {
+      const bg = document.createElement('img'); bg.id = 'splashBg'; bg.alt = ''; bg.src = art.src;
+      art.parentNode.insertBefore(bg, art);
+    }
+  }
   // the splash stays up until he taps his own start button; the menu is already usable behind it
   if (window.__splashReady) window.__splashReady(); else $('#loading').classList.add('off');
   window.__greyAudit = () => { const out = []; const v = new THREE.Vector3();

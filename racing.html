@@ -103,7 +103,7 @@ button:active{transform:scale(.96)}
 #resList li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.07)}
 #resList li.me{background:rgba(244,197,111,.28);border:1px solid var(--gold);font-weight:900}#resList em{font-style:normal;direction:ltr;color:#ffe7bd}
 #resNote{font-size:13px;color:#ffe7bd;min-height:16px}
-#loading{position:fixed;inset:0;background:#08060c;z-index:9;transition:opacity .45s}#loading.off{opacity:0;pointer-events:none}
+#loading{position:fixed;inset:0;background:#08060c;z-index:9;transition:opacity .45s}#loading.off{opacity:0;pointer-events:none}#splashBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(26px) brightness(.5) saturate(1.15);transform:scale(1.15);z-index:-1}
 #loading.ready{cursor:pointer}
 #loadStall{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;padding-bottom:calc(26px + var(--sab));z-index:2;pointer-events:none}#loadStall button{font-family:Cairo,Lalezar,sans-serif;font-weight:900;font-size:20px;color:#1a1208;background:linear-gradient(180deg,#ffe08a,#f4c56f);border:0;border-radius:14px;padding:14px 30px;box-shadow:0 10px 26px rgba(0,0,0,.55);cursor:pointer;-webkit-tap-highlight-color:transparent;pointer-events:auto}#splashArt{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 #splashBar{position:absolute;left:calc(10px + var(--sal));right:calc(10px + var(--sar));bottom:calc(10px + var(--sab));height:5px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
@@ -433,7 +433,7 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 #hud .speed{bottom:auto!important;top:calc(var(--sat) + 104px)!important;left:50%!important;right:auto!important;margin:0!important;transform:translateX(-50%)!important;padding:0 10px 2px!important}
 @media (min-width:1000px) and (min-height:600px){#hud .speed{top:calc(var(--sat) + 124px)!important}}
 </style>
-<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab29"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
+<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab30"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
 </head>
 <body class="skinned">
@@ -540,7 +540,7 @@ if(rt)rt.addEventListener('click',function(e){e.stopPropagation();location.reloa
 setTimeout(function(){if(rdy||!st)return;st.style.display='flex'},30000);
 tick();})();
 </script>
-<script type="module" src="./racing/game.js?v=tab29"></script>
+<script type="module" src="./racing/game.js?v=tab30"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('./racing-sw.js?v=1',{scope:'./racing.html'}).catch(function(){})})</script>
 </body>
 </html>
