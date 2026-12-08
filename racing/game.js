@@ -2359,7 +2359,8 @@ function openBoardPortrait(api) {
     api.mk('div', 'left:120px;top:' + (y + 30) + 'px;width:' + (W - 250) + 'px;height:18px;justify-content:flex-end;direction:ltr;font:700 13px/18px Cairo,sans-serif;color:#c9b89c', v == null ? '—' : (boardTab === 'lap' ? fmt(v) : String(v))).className = 'ln';
   });
 }
-function openBoard() {
+function openBoard(fresh) {
+  if (fresh) ctryBoard = { code: null, rows: null, err: null, busy: false, settled: false };
   scrOpenFn = openBoard;
   const s = scrStage('racing/screens/leaderboard.jpg', 1280, 799, 'الترتيب', false, openBoardPortrait);
   if (s.portrait) return;
@@ -2815,7 +2816,7 @@ function closeSettings() { if (setEl) setEl.classList.remove('on'); }
   const ax = $('#advX'); if (ax) ax.onclick = () => { adv.classList.remove('on'); sb.setAttribute('aria-expanded', 'false'); sfx('click'); };
   const SCREEN_ART = { 'الجراج': 'racing/ui/garage-art.jpg', 'السيارات': 'racing/ui/garage-art.jpg', 'التحديات': 'racing/screens/challenges.jpg', 'التحديات اليومية': 'racing/screens/challenges.jpg', 'الترتيب': 'racing/screens/leaderboard.jpg', 'المتجر': 'racing/screens/store.jpg', 'طور القصة': 'racing/screens/challenges.jpg', 'الإعدادات': 'racing/screens/settings.jpg' };
   const stubOpen = (t) => { const s = $('#scrT'); if (s) s.textContent = t; const el = $('#scr'); if (el) { const a = SCREEN_ART[t]; el.style.backgroundImage = a ? 'url(' + a + ')' : 'none'; el.classList.add('on'); } };
-  document.querySelectorAll('#menu [data-st]').forEach((el) => { el.addEventListener('click', () => { const t = el.getAttribute('data-st'); if (!t) return; sfx('click'); audioInit(); if (t === 'المتجر') { openStore(); return; } if (t === 'التحديات' || t === 'التحديات اليومية') { openChallenges(); return; } if (t === 'الترتيب') { openBoard(); return; } if (t === 'السيارات') { openCars(); return; } if (t === 'طور القصة') { openChamp(); return; } stubOpen(t); }); });
+  document.querySelectorAll('#menu [data-st]').forEach((el) => { el.addEventListener('click', () => { const t = el.getAttribute('data-st'); if (!t) return; sfx('click'); audioInit(); if (t === 'المتجر') { openStore(); return; } if (t === 'التحديات' || t === 'التحديات اليومية') { openChallenges(); return; } if (t === 'الترتيب') { openBoard(true); return; } if (t === 'السيارات') { openCars(); return; } if (t === 'طور القصة') { openChamp(); return; } stubOpen(t); }); });
   { const gb = $('#garageBtn'); if (gb) gb.addEventListener('click', () => { sfx('click'); audioInit(); openGarage(); });
     const gbk = $('#garBack'); if (gbk) gbk.onclick = () => { sfx('click'); $('#gar').classList.remove('on'); };
     const gbuy = $('#garBuy'); if (gbuy) gbuy.onclick = () => { const k = garSel; if (garBuy(k)) sfx('click'); };
@@ -2867,13 +2868,13 @@ function ctrySet(v, cb) {   /* local cache first, then the server; it answers wi
 const ctryNow = () => ctryServer() || ctryGet() || ctryGuess();
 
 /* ---------- country board: the server's rows, or an honest empty state ---------- */
-let ctryBoard = { code: null, rows: null, err: null, busy: false };
+let ctryBoard = { code: null, rows: null, err: null, busy: false, settled: false };
 function ctryBoardLoad() {
   const code = CTRY_FLAG[ctryNow()];
-  if (ctryBoard.code === code && (ctryBoard.busy || (ctryBoard.rows && ctryBoard.rows.length))) return;   /* an empty board is re-checked every visit */
-  if (!(window.EARN && EARN.board)) { ctryBoard = { code, rows: [], err: 'nofn', busy: false }; return; }
-  ctryBoard = { code, rows: null, err: null, busy: true };
-  const done = (rows, err) => { ctryBoard = { code, rows: rows || [], err: err || null, busy: false }; if (boardTab === 'ctry') { scrClose(); openBoard(); } };
+  if (ctryBoard.code === code && (ctryBoard.busy || ctryBoard.settled || (ctryBoard.rows && ctryBoard.rows.length))) return;   /* an empty board is drawn once and left alone; a fresh visit re-checks */
+  if (!(window.EARN && EARN.board)) { ctryBoard = { code, rows: [], err: 'nofn', busy: false, settled: true }; return; }
+  ctryBoard = { code, rows: null, err: null, busy: true, settled: false };
+  const done = (rows, err) => { ctryBoard = { code, rows: rows || [], err: err || null, busy: false, settled: true }; if (boardTab === 'ctry') { scrClose(); openBoard(); } };
   try { EARN.board(code, 50).then((r) => done(Array.isArray(r) ? r : (r && r.rows) || [], null)).catch(() => done([], 'offline')); }
   catch (e) { done([], 'offline'); }
 }
