@@ -701,7 +701,10 @@ window.__crowdInfo = () => {
 /* ---------- particles ---------- */
 class Particles {
   constructor(max, tex, additive) {
-    this.max = max; this.p = []; const g = new THREE.BufferGeometry();
+    this.max = max; this.head = 0; this.p = new Array(max);
+    // one preallocated slot per particle, reused through a write index: the emit path allocates nothing and never shifts the array
+    for (let i = 0; i < max; i++) this.p[i] = { x: 0, y: 0, z: 0, bx: 0, by: 0, bz: 0, vx: 0, vy: 0, vz: 0, life: 1, age: 0, s0: 0, s1: 0, r: 1, g: 1, b: 1, a: 1, drag: 0.9, isJet: false, jetAx: 0, jetAz: 0, jetW: 0, jetWob: 0, ph: 0, alive: false };
+    const g = new THREE.BufferGeometry();
     this.pos = new Float32Array(max * 3); this.col = new Float32Array(max * 3); this.siz = new Float32Array(max); this.alp = new Float32Array(max);
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('aCol', new THREE.BufferAttribute(this.col, 3)); g.setAttribute('aSize', new THREE.BufferAttribute(this.siz, 1)); g.setAttribute('aAlpha', new THREE.BufferAttribute(this.alp, 1));
     this.geo = g; this.mat = new THREE.ShaderMaterial({
@@ -711,22 +714,32 @@ class Particles {
     });
     this.pts = new THREE.Points(g, this.mat); this.pts.frustumCulled = false; this.pts.renderOrder = 5; scene.add(this.pts);
   }
-  emit(x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a, drag) { if (this.p.length >= this.max) this.p.shift(); this.p.push({ x, y, z, vx, vy, vz, life, age: 0, s0, s1, r, g, b, a, drag: drag || 0.9 }); }
+  emit(x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a, drag) {
+    const q = this.p[this.head]; this.head = (this.head + 1) % this.max;
+    q.x = x; q.y = y; q.z = z; q.vx = vx; q.vy = vy; q.vz = vz; q.life = life; q.age = 0;
+    q.s0 = s0; q.s1 = s1; q.r = r; q.g = g; q.b = b; q.a = a; q.drag = drag || 0.9;
+    q.isJet = false; q.alive = true; return q;
+  }
   // a jet particle keeps a base position and is displaced sideways by a profile over its life:
   // it opens fast off the nozzle, peaks around a third of life, then closes to a point at death
-  emitJet(x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a, drag, ax, az, w, wob) { if (this.p.length >= this.max) this.p.shift(); const q = { x, y, z, bx: x, by: y, bz: z, vx, vy, vz, life, age: 0, s0, s1, r, g, b, a, drag: drag || 0.9, jet: { ax, az, w, wob }, ph: Math.random() * 6.283 }; this.p.push(q); return q; }
+  emitJet(x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a, drag, ax, az, w, wob) {
+    const q = this.emit(x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a, drag);
+    q.bx = x; q.by = y; q.bz = z; q.isJet = true; q.jetAx = ax; q.jetAz = az; q.jetW = w; q.jetWob = wob; q.ph = Math.random() * 6.283;
+    return q;
+  }
   update(dt) {
     let n = 0; const P = this.p;
-    for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.age += dt; if (q.age >= q.life) { P.splice(i, 1); } }
-    for (const q of P) {
+    for (let i = 0; i < this.max; i++) {
+      const q = P[i]; if (!q.alive) continue;
+      q.age += dt; if (q.age >= q.life) { q.alive = false; continue; }
       const t = q.age / q.life; const d = Math.pow(q.drag, dt * 60); q.vx *= d; q.vy *= d; q.vz *= d;
-      if (q.jet) {
+      if (q.isJet) {
         q.bx += q.vx * dt; q.by += q.vy * dt; q.bz += q.vz * dt;
         // mild taper: open fast off the nozzle, hold the width through most of life, close only in the last fifth
-        const pf = Math.min(1, t / 0.1) * (t > 0.8 ? Math.max(0, (1 - t) / 0.2) : 1); const wob = Math.sin(tAll * 4.2 + q.ph) * q.jet.wob;
-        q.x = q.bx + q.jet.ax * (q.jet.w * pf + wob); q.y = q.by; q.z = q.bz + q.jet.az * (q.jet.w * pf + wob);
+        const pf = Math.min(1, t / 0.1) * (t > 0.8 ? Math.max(0, (1 - t) / 0.2) : 1); const wob = Math.sin(tAll * 4.2 + q.ph) * q.jetWob;
+        q.x = q.bx + q.jetAx * (q.jetW * pf + wob); q.y = q.by; q.z = q.bz + q.jetAz * (q.jetW * pf + wob);
       } else { q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; }
-      const fl = q.jet ? 1 + 0.16 * Math.sin(tAll * 21 + q.ph) : 1;
+      const fl = q.isJet ? 1 + 0.16 * Math.sin(tAll * 21 + q.ph) : 1;
       this.pos[n * 3] = q.x; this.pos[n * 3 + 1] = q.y; this.pos[n * 3 + 2] = q.z; this.col[n * 3] = q.r; this.col[n * 3 + 1] = q.g; this.col[n * 3 + 2] = q.b; this.siz[n] = lerp(q.s0, q.s1, t) * fl; this.alp[n] = q.a * (1 - t) * Math.min(1, t * 12) * (0.85 + 0.15 * fl); n++;
     }
     for (let i = n; i < this.max; i++) this.alp[i] = 0; // hidden
@@ -1213,7 +1226,7 @@ function aiInput(c, dt, base) {
   c.rubber = c.rubber === undefined ? 1 : c.rubber;
   c.rubber += ((c.rubberWant || 1) - c.rubber) * Math.min(1, dt * 0.8);
   // base is deliberately not in here: it put every car 9-12% down before the rubber did anything, so the field could never hold station; skill carries the difficulty spread and the rubber covers the rest inside the 1.0 cap
-  c.speedMul = Math.min(1, ceiling * (c.skill || 1) * c.rubber);
+  c.speedMul = Math.min(1, ceiling * base * (c.skill || 1) * c.rubber);
   return { steer, throttle: true, brake: false, nitro: false };
 }
 
@@ -1267,9 +1280,10 @@ function setupRace() {
   const others = [0, 1, 2, 3, 4, 5].filter((k) => k !== S.car); const grid = [[-3.5, -8], [3.5, -8], [-3.5, -17], [3.5, -17], [-3.5, -26], [3.5, -26]];
   const startIdx = (k) => (NN + Math.round(k / SP)) % NN;
   const slots = grid.slice(); const ps = slots.splice(4, 1)[0]; player.reset(startIdx(ps[1]), ps[0]);
-  const diffBase = [0.84, 0.92, 1.0][S.diff];
+  // difficulty is an explicit ceiling term again: easy 0.90, normal and hard 1.0, so the default keeps the ceiling it has today and easy is the one that changes
+  const diffBase = [0.90, 1.0, 1.0][S.diff];
   const RIVAL_CARS = ['egypt', 'uae', 'qatar', 'kuwait', 'morocco', 'jordan', 'lebanon', 'palestine'];
-  for (let k = 0; k < 5; k++) { const c = new Car(models[others[k % 5]], false, AINAMES[k]); const s = slots[k]; c.reset(startIdx(s[1]), s[0]); c.laneGoal = s[0]; c.laneT = s[0]; c.skill = 0.93 + rnd() * 0.09 - k * 0.006; const rid = RIVAL_CARS[(k + RIVAL_CARS.indexOf(S.env) + 1) % RIVAL_CARS.length]; if (rid !== S.env) photoRival(c, rid); cars.push(c); }
+  for (let k = 0; k < 5; k++) { const c = new Car(models[others[k % 5]], false, AINAMES[k]); const s = slots[k]; c.reset(startIdx(s[1]), s[0]); c.laneGoal = s[0]; c.laneT = s[0]; c.skill = (S.diff === 2 ? 0.99 + rnd() * 0.01 : 0.93 + rnd() * 0.09) - k * 0.006; const rid = RIVAL_CARS[(k + RIVAL_CARS.indexOf(S.env) + 1) % RIVAL_CARS.length]; if (rid !== S.env) photoRival(c, rid); cars.push(c); }
   { const rest = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'palestine', 'morocco', 'jordan', 'lebanon'].filter((k) => k !== S.env); photoCar(player, S.env); cars.slice(1).forEach((c, k) => photoCar(c, rest[k % rest.length])); }
   cars.forEach((c) => { c.vx = c.vz = 0; });
   laps = S.laps; finishOrder = []; raceT = 0; fx.shake = 0; camInit = false; player.diffBase = diffBase;
