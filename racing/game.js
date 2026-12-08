@@ -2133,6 +2133,7 @@ function openStore() {
       + '#storeStage .sx[disabled]{background:linear-gradient(180deg,#3a3a3e,#1d1d20);color:#8d939a;box-shadow:none;cursor:default}'
       + '#storeStage .stab{position:absolute;border:0;background:transparent;cursor:pointer;backdrop-filter:none;-webkit-backdrop-filter:none}'
       + '#storeStage .stab.on{box-shadow:0 0 0 3px rgba(255,60,60,.95) inset,0 0 22px rgba(255,50,50,.55);border-radius:22px}'
+      + '#storeStage .sx.sx7,#storeStage .sx.sx7[disabled]{border-radius:10px;font:800 15px/1 Cairo,sans-serif;background:linear-gradient(180deg,#ffd873,#a86206);color:#2a1400;box-shadow:0 0 18px rgba(255,180,60,.5)}'
       + '#storeStage .stbar{position:absolute;left:370px;top:26px;width:540px;height:48px;display:flex;align-items:center;justify-content:center;font:700 20px/1 Cairo,sans-serif;color:#ffd9a0;text-shadow:0 0 12px rgba(255,120,40,.7)}'
       + '#storeStage .stx{position:absolute;left:1195px;top:16px;width:64px;height:64px;border:0;background:transparent;cursor:pointer}';
     document.head.appendChild(css);
@@ -2148,6 +2149,7 @@ function openStore() {
     STORE_TABS.forEach((t, i) => { const b = mk('button', 'left:' + tabX[i][0] + 'px;top:130px;width:' + tabX[i][1] + 'px;height:76px'); b.className = 'stab' + (i === storeTab ? ' on' : ''); b.setAttribute('aria-label', t.name); b.onclick = () => { storeTab = i; sfx('click'); openStore(); }; });
     const bx = [[262, 193], [545, 200], [835, 200]], by = [412, 652];
     for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { const i = r * 3 + c; const b = mk('button', 'left:' + bx[c][0] + 'px;top:' + by[r] + 'px;width:' + bx[c][1] + 'px;height:38px'); b.dataset.i = i; b.className = 'sx'; b.onclick = () => buyStore(i, b); }
+    { const b = mk('button', 'left:262px;top:764px;width:773px;height:30px'); b.dataset.i = 6; b.className = 'sx sx7'; b.onclick = () => buyStore(6, b); }
     storeEl.appendChild(st); bgFill(storeEl, 'racing/screens/store.jpg'); document.body.appendChild(storeEl);
     addEventListener('resize', () => storeFit());
   }
@@ -2159,15 +2161,17 @@ function drawStore() {
   const t = STORE_TABS[storeTab], g = giftState();
   storeEl.querySelectorAll('.stab').forEach((b, i) => b.classList.toggle('on', i === storeTab));
   storeEl.querySelectorAll('.sx').forEach((b) => {
-    const i = +b.dataset.i, it = t.items[i]; if (!it) { b.style.display = 'none'; return; } b.style.display = '';
+    const i = +b.dataset.i, it = t.items[i]; if (!it && !(i === 6 && t.pay === 'gift')) { b.style.display = 'none'; return; } b.style.display = '';
+    b.style.font = (t.pay === 'gift' && i < 6) ? '800 14px/1 Cairo,sans-serif' : '';
     if (t.pay === 'gift') {
       const st = window.EARN ? EARN.state() : null;
       const wait = !!(st && st.next > Date.now());
       const done = st ? Math.min(st.streak || 0, 7) : 0;
-      const slotDay = i < 5 ? i + 1 : 7;
-      const r = (st && st.daily && st.daily[slotDay - 1]) || { coins: 0, gems: 0 };
-      b.textContent = i === 0 ? (wait ? 'استلمت' : 'استلام') : (done >= slotDay ? 'تم' : r.coins.toLocaleString('en-US') + ' عملة');
-      b.disabled = i !== 0 || wait;
+      const gday = [3, 2, 1, 6, 5, 4, 7][i];
+      const r = (st && st.daily && st.daily[gday - 1]) || { coins: 0, gems: 0 };
+      const val = r.coins.toLocaleString('en-US') + ' عملة' + (r.gems > 0 ? ' · ' + r.gems + ' ' + (r.gems === 1 ? 'جوهرة' : 'جواهر') : '');
+      b.textContent = gday === 1 ? (wait ? 'استلمت' : 'استلام · ' + val) : (done >= gday ? 'تم' : 'يوم ' + gday + ' · ' + val);
+      b.disabled = gday !== 1 || wait;
     }
     else if (t.pay === 'gem') { b.textContent = it[1] + ' جوهرة'; b.disabled = gemsGet() < it[1]; }
     else { b.textContent = it[1].toLocaleString('en-US') + ' عملة'; b.disabled = stCoins() < it[1]; }
@@ -2176,7 +2180,7 @@ function drawStore() {
 }
 const STORE_ITEM = [['x_c1', 'x_c2', 'x_c3', 'x_c4', 'x_c5', 'x_c6'], ['x_g1', 'x_g2', 'x_g3', 'x_g4', 'x_g5', 'x_g6']];
 function buyStore(i, btn) {
-  const t = STORE_TABS[storeTab], it = t.items[i]; if (!it) return;
+  const t = STORE_TABS[storeTab], it = t.items[i]; if (!it && !(i === 6 && t.pay === 'gift')) return;
   if (!window.EARN) return;
   if (t.pay === 'gift') { EARN.claim().then(() => { drawStore(); }); sfx('click'); return; }
   const key = STORE_ITEM[t.pay === 'gem' ? 0 : 1][i]; if (!key) return;
@@ -2786,7 +2790,7 @@ window.__hitBanner = hitBanner;
     $('#lobCnt').textContent = `${ar(pl.length)}/${ar(seats)}`; $('#lobBar').style.width = Math.min(100, pl.length / seats * 100) + '%';
     if (info && info.code) roomSeats = seats; else if (!info) roomSeats = 0; /* landing screen: back to the picker; a peek keeps the size it found */
     roomHost = !!(info && info.role === 'host'); capPaint();
-    if (waBtn) waBtn.style.display = (info && info.code && info.mode === 'priv') ? '' : 'none'; /* only a room with a code has something to share */
+    if (waBtn) waBtn.style.display = (info && info.code && info.mode === 'priv') ? 'flex' : 'none'; /* only a room with a code has something to share */
     const host = info && info.role === 'host', pub = info && info.mode === 'pub';
     if (info && info.code && info.mode === 'priv') { $('#privOut').textContent = 'الكود: ' + '\u2068' + info.code + '\u2069' + ' (اضغط للنسخ)'; $('#privOut').dataset.c = info.code; }
     if (pub) $('#lobMsg').textContent = pl.length < 2 ? 'منتظرين لاعبين…' + (info.left ? ` (${ar(info.left)})` : '') : (info.left != null ? `تبدأ بعد ${ar(info.left)} ث أو لما تكتمل ٦` : 'جاري الانتظار');
@@ -2844,9 +2848,10 @@ window.__hitBanner = hitBanner;
   /* ---- one tap: the code and the link, already written, straight into WhatsApp (the copy button is untouched) ---- */
   waBtn = document.createElement('button');
   waBtn.id = 'privWa';
+  /* unmistakably WhatsApp: brand green, white glyph on the leading edge, the lobby's own radius and height */
+  waBtn.style.cssText = 'min-height:44px;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;gap:9px;margin-top:2px;background:#25d366;border:1px solid #25d366;border-radius:14px;color:#fff';
   waBtn.style.display = 'none';
-  waBtn.style.cssText = 'min-height:44px;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:2px';
-  waBtn.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.8 14.06c-.24.68-1.4 1.3-1.93 1.35-.53.05-1.02.23-3.45-.72-2.92-1.15-4.75-4.2-4.89-4.39-.14-.19-1.14-1.52-1.14-2.9 0-1.38.72-2.06.98-2.34.26-.28.56-.35.75-.35.19 0 .38 0 .54.01.17.01.4-.07.63.48.24.56.81 1.97.88 2.11.07.14.12.31.02.5-.09.19-.19.31-.38.53-.19.22-.28.33-.4.52-.12.19-.26.4-.11.66.15.26.66 1.09 1.42 1.77.97.87 1.79 1.14 2.05 1.27.26.13.41.11.56-.07.15-.18.65-.76.82-1.02.17-.26.35-.22.59-.13.24.09 1.53.72 1.79.85.26.13.43.19.5.3.06.11.06.65-.18 1.33z"/></svg><span>شارك الكود على واتساب</span>';
+  waBtn.innerHTML = '<svg viewBox="0 0 24 24" width="23" height="23" fill="currentColor" aria-hidden="true" style="flex:0 0 auto"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.8 14.06c-.24.68-1.4 1.3-1.93 1.35-.53.05-1.02.23-3.45-.72-2.92-1.15-4.75-4.2-4.89-4.39-.14-.19-1.14-1.52-1.14-2.9 0-1.38.72-2.06.98-2.34.26-.28.56-.35.75-.35.19 0 .38 0 .54.01.17.01.4-.07.63.48.24.56.81 1.97.88 2.11.07.14.12.31.02.5-.09.19-.19.31-.38.53-.19.22-.28.33-.4.52-.12.19-.26.4-.11.66.15.26.66 1.09 1.42 1.77.97.87 1.79 1.14 2.05 1.27.26.13.41.11.56-.07.15-.18.65-.76.82-1.02.17-.26.35-.22.59-.13.24.09 1.53.72 1.79.85.26.13.43.19.5.3.06.11.06.65-.18 1.33z"/></svg><span>شارك الكود على واتساب</span>';
   const waText = (code) => 'تعالى نلعب سباق أونلاين 🏁\nكود الغرفة: ' + code + '\n' + location.origin + location.pathname + '?room=' + code;
   const waUrl = (code) => 'https://wa.me/?text=' + encodeURIComponent(waText(code)).replace(/%20/g, '+');
   window.__waUrl = waUrl; /* diag: the exact link the button opens */
