@@ -905,15 +905,18 @@ const PLATE_TINT = {
 };
 const PLATE_FILE = { uae: 'ae-src.jpg', qatar: 'qa-src.jpg', kuwait: 'kw-src.jpg', palestine: 'ps-src.jpg', morocco: 'ma-src.jpg', jordan: 'jo-src.jpg', lebanon: 'lb-src.jpg' };
 const PHOTO_PRESET = { bg: null, pano: null, panoSkyTex: null, trees: [], rocks: [], bgFov: 96, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279 };
-for (const id of Object.keys(PLATE_FILE)) { ENVS[id] = { ...ENVS[id], ...PHOTO_PRESET, ...(PLATE_TINT[id] || {}), bgPhoto: 'src/' + id + '-sky.webp', bgHorizon: 0.60 }; }
-ENVS.saudi = { ...ENVS.saudi, ...PHOTO_PRESET, ...PLATE_TINT.saudi, pano: null, bgPhoto: 'src/saudi-sky.webp', bgHorizon: 0.599 };
-ENVS.egypt = { ...ENVS.egypt, ...PLATE_TINT.egypt, bg: null, pano: null, panoSkyTex: null, bgPhoto: 'src/egypt-sky.webp', bgHorizon: 0.563, bgFov: 96, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279, alt: 0xbc9066, far: 0x9c7d5c, roadCol: 0x9a8d84, gravCol: 0xbb9b73 };
+// measured horizon row per plate, read off the pixels. The eight composites are now cut at this row
+// and use 1 (bottom edge); Egypt keeps the whole photo, so it keeps its own measured row.
+const BG_HOR = { egypt: 0.563 };
+// the eight composites are cut at their own horizon row: the plate carries sky and skyline only and
+// its bottom edge is the horizon, so bgHorizon 1 pins that edge to the game horizon and the 3D ground
+// owns everything below. Egypt keeps the whole photo, it is a track shot and reads right as it is.
+for (const id of Object.keys(PLATE_FILE)) { ENVS[id] = { ...ENVS[id], ...PHOTO_PRESET, ...(PLATE_TINT[id] || {}), bgPhoto: 'src/' + id + '-skyp.webp', bgHorizon: 1 }; }
+ENVS.saudi = { ...ENVS.saudi, ...PHOTO_PRESET, ...PLATE_TINT.saudi, pano: null, bgPhoto: 'src/saudi-skyp.webp', bgHorizon: 1 };
+ENVS.egypt = { ...ENVS.egypt, ...PLATE_TINT.egypt, bg: null, pano: null, panoSkyTex: null, bgPhoto: 'src/egypt-sky.webp', bgHorizon: BG_HOR.egypt, bgFov: 96, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279, alt: 0xbc9066, far: 0x9c7d5c, roadCol: 0x9a8d84, gravCol: 0xbb9b73 };
 // match Egypt's panorama scale and horizon so the two tracks read as one game
-ENVS.palestine = { ...ENVS.palestine, bgZoom: 1, bgHorizon: 0.563 };
+ENVS.palestine = { ...ENVS.palestine, bgZoom: 1, bgHorizon: 1 };
 ENVS.saudi = { ...ENVS.saudi, bg: null, pano: null, panoRep: 2.0, panoH: 942.5, panoFog: 0xaf7e62, panoSky: 0x6d85a5, fogN: 200, fogF: 880, sunI: 3.3, sunC: 0xffe6c4, hemiS: 0xbfd4f0, hemiG: 0xa8815a, hemiI: 0.78, tint: 0xcfae80, near: 0xc4a176, alt: 0xb8975f, far: 0x9c7f5c, roadCol: 0xa89a90, gravCol: 0xc2a479 };
-// per-country horizon rows measured off the 2560x1440 plate re-cuts (egypt keeps its own 0.563)
-const PLATE_HZ = { saudi: 0.5165, jordan: 0.5399, lebanon: 0.5122, qatar: 0.5058, uae: 0.5154, kuwait: 0.5090, palestine: 0.5058, morocco: 0.5143 };
-for (const id of Object.keys(PLATE_HZ)) if (ENVS[id]) ENVS[id] = { ...ENVS[id], bgHorizon: PLATE_HZ[id] };
 // no plate lift: translating the plate up pushed his landmarks off the top edge and uncovered a band of the plate's own sand above the horizon
 
 
