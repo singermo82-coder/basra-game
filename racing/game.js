@@ -3156,9 +3156,20 @@ setTimeout(a2hShow, 1200);
   if (haveName() && serverSays()) return;   /* named and plated: nothing to ask */
   let el = null;
   function done(pick) {
-    try { localStorage.setItem(KEY, '1'); } catch (e) { }
     const nm = el && el.querySelector('#introName');
-    if (nm) nameSave(nm.value);          /* name first: the same player, renamed, never a second profile */
+    const nmv = nm ? String(nm.value || '').trim().replace(/\s+/g, ' ') : '';
+    if (!nmv) {   /* a nameless player does not get past this card */
+      if (nm) {
+        nm.value = '';
+        nm.style.borderColor = '#ff5a5a';
+        nm.style.boxShadow = '0 0 0 2px rgba(255,90,90,.35)';
+        nm.placeholder = 'اكتب اسمك الأول';
+        try { nm.focus(); nm.select(); } catch (e) { }
+      }
+      return;
+    }
+    try { localStorage.setItem(KEY, '1'); } catch (e) { }
+    nameSave(nmv);          /* name first: the same player, renamed, never a second profile */
     if (pick) ctrySet(pick);
     if (el && el.parentNode) el.parentNode.removeChild(el); el = null;
     paintMenuName();
@@ -3196,7 +3207,7 @@ setTimeout(a2hShow, 1200);
     el.querySelector('#introGo').onclick = () => { sfx('click'); done(pick); try { const b = document.getElementById('onlineBtn'); if (b) b.click(); } catch (e) { } };
   }
   function tryShow(tries) {
-    if (seen() || el) return;
+    if (el || nameNow()) return;
     const mn = document.getElementById('menu'), lb = document.getElementById('lobby'), ld = document.getElementById('loading');
     const inMenu = state === 'menu' && mn && mn.classList.contains('on') && !(lb && lb.classList.contains('on'));
     let covering = false;
