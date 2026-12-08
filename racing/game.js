@@ -3,7 +3,7 @@ import { GLTFLoader } from './GLTFLoader.js';
 import { DRACOLoader } from './DRACOLoader.js';
 import { RGBELoader } from './RGBELoader.js';
 import { mergeGeometries } from './BufferGeometryUtils.js';
-import { createOnline } from './online.js?v=tab41';
+import { createOnline } from './online.js?v=tab42';
 
 /* Standalone kart racer (name in racing/brand.json). Assets: Kenney engine sounds (CC0), Ferrari 458 model (CC-BY 4.0), karts generated in code. */
 const BRAND = await Promise.race([fetch('./racing/brand.json').then((r) => r.json()), new Promise((r) => setTimeout(() => r(null), 3000))]).then((b) => b || { name: 'Racing' }).catch(() => ({ name: 'Racing' }));
@@ -275,6 +275,7 @@ function asphFor(id) {
   return (ASPH_TEX[id] = t);
 }
 const FLAG_TEX = {};
+const flagClock = { value: 0 };
 function flagTex(cc) { if (FLAG_TEX[cc]) return FLAG_TEX[cc]; const t = new THREE.TextureLoader().load('./racing/flags/' + cc + '.png'); t.colorSpace = THREE.SRGBColorSpace; return (FLAG_TEX[cc] = t); }
 const tx_of = (f) => f.tx, tz_of = (f) => f.tz;
 const crowd = [];
@@ -302,12 +303,17 @@ function buildTrack() {
     bi.setColorAt(n, col.set(ENVR ? (k % 2 ? (ENV.barrCol2 || 0xaeada7) : (ENV.barrCol || 0xc4c2bb)) : (k % 2 ? 0xd82b25 : 0xf4f1ea))); n++;
   }
   bi.castShadow = true; bi.receiveShadow = true; bi.frustumCulled = false; trackGroup.add(bi);
-  if (ENV.flag) { // his country's flag on the barrier, near field
-    const ft = flagTex(ENV.flag), fg = new THREE.PlaneGeometry(1.6, 1.05);
+  if (ENV.flag) { // his country's flag on the barrier, near field: one instanced mesh, the flutter is a vertex wave
+    const ft = flagTex(ENV.flag), fg = new THREE.PlaneGeometry(1.6, 1.05, 12, 1);
     const fm = new THREE.MeshBasicMaterial({ map: ft, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+    fm.onBeforeCompile = (sh) => { sh.uniforms.uFlagT = flagClock; sh.vertexShader = 'uniform float uFlagT;\nattribute float aPhase;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat fw = (position.x + 0.8) / 1.6;\nfloat fp = aPhase + uFlagT * 4.5 + fw * 5.0;\ntransformed.z += sin(fp) * 0.11 * fw;\ntransformed.y += cos(fp * 0.7) * 0.03 * fw;'); };
+    const fph = new Float32Array(40); fg.setAttribute('aPhase', new THREE.InstancedBufferAttribute(fph, 1));
+    const fi = new THREE.InstancedMesh(fg, fm, 40); let fn = 0;
     for (let k = 0; k < 20; k++) { const i = Math.floor((k / 20) * NN); for (const side of [-1, 1]) {
       const fx = px[i] + tz[i] * BARR * side, fz = pz[i] - tx[i] * BARR * side;
-      const f = new THREE.Mesh(fg, fm); f.position.set(fx, py[i] + 1.85, fz); f.rotation.y = Math.atan2(tx[i], tz[i]); trackGroup.add(f); } }
+      m4.compose(new THREE.Vector3(fx, py[i] + 1.85, fz), q.setFromEuler(e.set(0, Math.atan2(tx[i], tz[i]), 0)), new THREE.Vector3(1, 1, 1));
+      fi.setMatrixAt(fn, m4); fph[fn] = (k / 20) * Math.PI * 2 + side * 0.7; fn++; } }
+    fi.instanceMatrix.needsUpdate = true; fi.frustumCulled = false; trackGroup.add(fi);
   }
   if (ENVR) { // roadside delineator posts
     const pc = Math.floor(LEN / 28) * 2, pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 1.0, 0.16), new THREE.MeshLambertMaterial({ color: 0xf2f2ee }), pc); let pn = 0; const pq = new THREE.Quaternion(), pv = new THREE.Vector3(), ps1 = new THREE.Vector3(1, 1, 1);
@@ -372,7 +378,7 @@ function buildTrack() {
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.2, 0.9), gm); p.position.set(sx * (WALL - 0.8), 3.1, 0); p.castShadow = true; gant.add(p); }
   const bn = new THREE.Mesh(new THREE.BoxGeometry(WALL * 2, 3, 0.7), [gm, gm, gm, gm, bannerMat, bannerMat]); bn.name = 'startBanner'; bn.position.set(0, 6.4, 0); bn.castShadow = true; gant.add(bn); trackGroup.add(gant);
   /* his race official with the chequered flag, standing on the gravel at the finish line */
-  { const ot = new THREE.TextureLoader().load('./racing/fx/race-official.png?v=tab41'); ot.colorSpace = THREE.SRGBColorSpace;
+  { const ot = new THREE.TextureLoader().load('./racing/fx/race-official.png?v=tab42'); ot.colorSpace = THREE.SRGBColorSpace;
     const om = new THREE.SpriteMaterial({ map: ot, transparent: true, depthWrite: false });
     const off = new THREE.Sprite(om); off.scale.set(6.52, 9.8, 1);
     const lat = ROAD + 0.6, ahead = 4.0; off.position.set(fg.x + tx_of(fg) * ahead + tz_of(fg) * lat, fg.y + 1.22, fg.z + tz_of(fg) * ahead - tx_of(fg) * lat);
@@ -1645,7 +1651,7 @@ function frame(ts) {
   const cm = capMs(); if (cm && ts - _lastR < cm - 2) return; _lastR = ts;
   autoRes(ts || performance.now());
   let dt = Math.min(clock.getDelta(), 0.1); const realDt = dt; if (Q.get("fixed")) dt = 1 / 30; tAll += dt;
-  advance(dt);
+  advance(dt); flagClock.value = tAll;
   if (state === 'race') updateCrowd(tAll);
   if (state === 'menu') { menuAng += dt * 0.35; if (menuCar) { const c = menuCar; const r = 10.5; camera.position.set(c.x + Math.sin(menuAng + c.h) * r, c.y + 2.6 + Math.sin(menuAng * 0.7) * 0.4, c.z + Math.cos(menuAng + c.h) * r); camera.lookAt(c.x, c.y - 1.6, c.z); camera.fov = 44; camera.updateProjectionMatrix(); menuCar.root.position.y = c.y; sun.position.set(c.x, 0, c.z).addScaledVector(SUNDIR, 120); sun.target.position.set(c.x, c.y, c.z); sun.target.updateMatrixWorld(); } else { const f = trackFrame(5); camera.position.set(f.x + 20, f.y + 8, f.z - 20); camera.lookAt(f.x, f.y + 1, f.z + 60); } }
   else updateCamera(dt);
