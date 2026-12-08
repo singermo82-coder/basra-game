@@ -1,6 +1,3 @@
-/* one boot per page: an in-place retry re-imports this module with a fresh buster, and a second instance must not build a second renderer */
-if (window.__bootOnce) throw new Error('game already booting');
-window.__bootOnce = 1;
 import * as THREE from 'three';
 import { GLTFLoader } from './GLTFLoader.js';
 import { DRACOLoader } from './DRACOLoader.js';
@@ -1494,7 +1491,7 @@ function buildMenu() {
   const MENU_CTRY = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'palestine', 'morocco', 'jordan', 'lebanon'];
   const FLAG = { egypt: 'eg', saudi: 'sa', uae: 'ae', qatar: 'qa', kuwait: 'kw', palestine: 'ps', morocco: 'ma', jordan: 'jo', lebanon: 'lb' };
   const LBL = { egypt: 'مصر', saudi: 'السعودية', uae: 'الإمارات', qatar: 'قطر', kuwait: 'الكويت', palestine: 'فلسطين', morocco: 'المغرب', jordan: 'الأردن', lebanon: 'لبنان' };
-  const PLATE = { egypt: 'racing/env/src/eg-track.webp', saudi: 'racing/env/src/sa-track.jpg', uae: 'racing/env/src/ae-src.jpg', qatar: 'racing/env/src/qa-src.jpg', kuwait: 'racing/env/src/kw-src.jpg', palestine: 'racing/env/src/ps-src.jpg', morocco: 'racing/env/src/ma-src.jpg', jordan: 'racing/env/src/jo-src.jpg', lebanon: 'racing/env/src/lb-src.jpg' };
+  const PLATE = { egypt: 'racing/env/src/eg-track.jpg', saudi: 'racing/env/src/sa-track.jpg', uae: 'racing/env/src/ae-src.jpg', qatar: 'racing/env/src/qa-src.jpg', kuwait: 'racing/env/src/kw-src.jpg', palestine: 'racing/env/src/ps-src.jpg', morocco: 'racing/env/src/ma-src.jpg', jordan: 'racing/env/src/jo-src.jpg', lebanon: 'racing/env/src/lb-src.jpg' };
   if (MENU_CTRY.indexOf(S.env) < 0) S.env = 'egypt';
   const CK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
   { const es = $('#eSel'); es.innerHTML = '';
@@ -2481,7 +2478,7 @@ function openCars() {
   const L = CARLIST;
   if (carBrowse < 0) carBrowse = Math.max(0, L.indexOf(S.env));
   carIdx = carBrowse;
-  const s = scrStage('racing/ui/garage-art.webp', 1280, 720, '', true, openCarsPortrait);
+  const s = scrStage('racing/ui/garage-art.jpg', 1280, 720, '', true, openCarsPortrait);
   if (s.portrait) return;
   const id = L[carIdx], best = bestAll()[id];
   const pic = s.mk('img', 'left:398px;top:288px;width:484px;height:280px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 16px 22px rgba(0,0,0,.8))');
@@ -2724,7 +2721,7 @@ function openGaragePortrait(api) {
 }
 function openGarage() {
   scrOpenFn = openGarage;
-  const s = scrStage('racing/ui/garage-art.webp', 1280, 720, '', true, openGaragePortrait);
+  const s = scrStage('racing/ui/garage-art.jpg', 1280, 720, '', true, openGaragePortrait);
   if (s.portrait) return;
   [['upg', 'تطوير'], ['cos', 'مظهر']].forEach((t, i) => {
     const on = garMode === t[0];
@@ -2916,7 +2913,7 @@ function closeSettings() { if (setEl) setEl.classList.remove('on'); }
   const sb = $('#setBtn'), adv = $('#adv');
   if (sb) sb.onclick = () => { sfx('click'); audioInit(); openSettings(); };
   const ax = $('#advX'); if (ax) ax.onclick = () => { adv.classList.remove('on'); sb.setAttribute('aria-expanded', 'false'); sfx('click'); };
-  const SCREEN_ART = { 'الجراج': 'racing/ui/garage-art.webp', 'السيارات': 'racing/ui/garage-art.webp', 'التحديات': 'racing/screens/challenges.jpg', 'التحديات اليومية': 'racing/screens/challenges.jpg', 'الترتيب': 'racing/screens/leaderboard.jpg', 'المتجر': 'racing/screens/store.jpg', 'طور القصة': 'racing/screens/challenges.jpg', 'الإعدادات': 'racing/screens/settings.jpg' };
+  const SCREEN_ART = { 'الجراج': 'racing/ui/garage-art.jpg', 'السيارات': 'racing/ui/garage-art.jpg', 'التحديات': 'racing/screens/challenges.jpg', 'التحديات اليومية': 'racing/screens/challenges.jpg', 'الترتيب': 'racing/screens/leaderboard.jpg', 'المتجر': 'racing/screens/store.jpg', 'طور القصة': 'racing/screens/challenges.jpg', 'الإعدادات': 'racing/screens/settings.jpg' };
   const stubOpen = (t) => { const s = $('#scrT'); if (s) s.textContent = t; const el = $('#scr'); if (el) { const a = SCREEN_ART[t]; el.style.backgroundImage = a ? 'url(' + a + ')' : 'none'; el.classList.add('on'); } };
   document.querySelectorAll('#menu [data-st]').forEach((el) => { el.addEventListener('click', () => { const t = el.getAttribute('data-st'); if (!t) return; sfx('click'); audioInit(); if (t === 'المتجر') { openStore(); return; } if (t === 'التحديات' || t === 'التحديات اليومية') { openChallenges(); return; } if (t === 'الترتيب') { openBoard(true); return; } if (t === 'السيارات') { openCars(); return; } if (t === 'طور القصة') { openChamp(); return; } stubOpen(t); }); });
   { const gb = $('#garageBtn'); if (gb) gb.addEventListener('click', () => { sfx('click'); audioInit(); openGarage(); });
@@ -3159,20 +3156,9 @@ setTimeout(a2hShow, 1200);
   if (haveName() && serverSays()) return;   /* named and plated: nothing to ask */
   let el = null;
   function done(pick) {
-    const nm = el && el.querySelector('#introName');
-    const nmv = nm ? String(nm.value || '').trim().replace(/\s+/g, ' ') : '';
-    if (!nmv) {   /* a nameless player does not get past this card: both buttons save, and an empty field blocks */
-      if (nm) {
-        nm.value = '';   /* blank, so the placeholder is what he reads */
-        nm.style.borderColor = '#ff5a5a';
-        nm.style.boxShadow = '0 0 0 2px rgba(255,90,90,.35)';
-        nm.placeholder = 'اكتب اسمك الأول';
-        try { nm.focus(); nm.select(); } catch (e) { }
-      }
-      return;
-    }
     try { localStorage.setItem(KEY, '1'); } catch (e) { }
-    nameSave(nmv);          /* name first: the same player, renamed, never a second profile */
+    const nm = el && el.querySelector('#introName');
+    if (nm) nameSave(nm.value);          /* name first: the same player, renamed, never a second profile */
     if (pick) ctrySet(pick);
     if (el && el.parentNode) el.parentNode.removeChild(el); el = null;
     paintMenuName();
@@ -3180,14 +3166,13 @@ setTimeout(a2hShow, 1200);
   function build() {
     el = document.createElement('div');
     el.id = 'introSheet';
-    el.style.cssText = 'position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,4,18,.74);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);direction:rtl';
-    el.innerHTML = '<div style="width:min(340px,88vw);border-radius:18px;border:1px solid rgba(244,197,111,.35);background:rgba(24,12,40,.97);padding:18px;text-align:center;font-family:Cairo,sans-serif;color:#f2e6d2"><b style="display:block;color:#ffd45a;font-size:19px;margin-bottom:10px">اسمك إيه؟</b><div style="margin:0 0 12px;text-align:right"><div style="display:flex;gap:6px;align-items:center"><input id="introName" maxlength="16" autocomplete="off" style="flex:1;min-width:0;min-height:46px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#fff;font:800 16px/1 Cairo,sans-serif;padding:0 12px;direction:rtl;text-align:right"><button id="introRoll" aria-label="اسم تاني" style="flex:0 0 auto;width:46px;min-height:46px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#ffd45a;font:800 18px/1 Cairo,sans-serif;cursor:pointer">↻</button></div><div style="font-size:12px;opacity:.72;margin:7px 0 0">بيظهر في الترتيب والغرف</div></div><div style="margin:0 0 12px;text-align:right"><div style="font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px">بلدك · تختارها انت، وتقدر تغيّرها من الإعدادات</div><div id="introCtry" style="display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch"></div></div><button id="introGo" class="go" style="width:100%;min-height:46px;font-weight:900;font-size:17px;margin-bottom:8px">العب مع صحابك</button><button id="introOk" style="width:100%;min-height:40px;font-weight:800">تمام</button></div>';
+    el.style.cssText = 'position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,4,18,.74);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);direction:rtl';
+    el.innerHTML = '<div style="width:min(340px,88vw);border-radius:18px;border:1px solid rgba(244,197,111,.35);background:rgba(24,12,40,.97);padding:18px;text-align:center;font-family:Cairo,sans-serif;color:#f2e6d2"><b style="display:block;color:#ffd45a;font-size:17px;margin-bottom:8px">إيه اللعبة دي؟</b><p style="margin:0 0 12px;font-size:14px;line-height:1.75">سباق سيارات سريع على موبايلك. تلعب لوحدك ضد الكمبيوتر، أو أونلاين مع صحابك: اعمل غرفة وابعت الكود أو اللينك على واتساب، وأول ما تدخلوا اضغط «ابدأ».</p><div style="margin:0 0 12px;text-align:right"><div style="font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px">اسمك · بيظهر في الترتيب والغرف</div><div style="display:flex;gap:6px;align-items:center"><input id="introName" maxlength="16" autocomplete="off" style="flex:1;min-width:0;min-height:46px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#fff;font:800 16px/1 Cairo,sans-serif;padding:0 12px;direction:rtl;text-align:right"><button id="introRoll" aria-label="اسم تاني" style="flex:0 0 auto;width:46px;min-height:46px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#ffd45a;font:800 18px/1 Cairo,sans-serif;cursor:pointer">↻</button></div></div><div style="margin:0 0 12px;text-align:right"><div style="font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px">بلدك · تختارها انت، وتقدر تغيّرها من الإعدادات</div><div id="introCtry" style="display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch"></div></div><button id="introGo" class="go" style="width:100%;min-height:46px;font-weight:900;font-size:17px;margin-bottom:8px">العب مع صحابك</button><button id="introOk" style="width:100%;min-height:40px;font-weight:800">تمام</button></div>';
     document.body.appendChild(el);
     /* the plate is his own pick: the network only decides what is selected when the card opens */
     let pick = ctryNow();
     const nameInp = el.querySelector('#introName');
     nameInp.value = nameNow() || nameSuggest();
-    nameInp.addEventListener('input', () => { nameInp.style.borderColor = 'rgba(255,212,90,.45)'; nameInp.style.boxShadow = ''; });
     el.querySelector('#introRoll').onclick = () => { sfx('click'); nameInp.value = nameSuggest(); try { nameInp.focus(); nameInp.select(); } catch (e) { } };
     const strip = el.querySelector('#introCtry');
     const paintCtry = () => {
@@ -3211,7 +3196,7 @@ setTimeout(a2hShow, 1200);
     el.querySelector('#introGo').onclick = () => { sfx('click'); done(pick); try { const b = document.getElementById('onlineBtn'); if (b) b.click(); } catch (e) { } };
   }
   function tryShow(tries) {
-    if (el || nameNow()) return;
+    if (seen() || el) return;
     const mn = document.getElementById('menu'), lb = document.getElementById('lobby'), ld = document.getElementById('loading');
     const inMenu = state === 'menu' && mn && mn.classList.contains('on') && !(lb && lb.classList.contains('on'));
     let covering = false;
@@ -3220,7 +3205,7 @@ setTimeout(a2hShow, 1200);
     if (inMenu && (!covering || tries <= 0)) { build(); return; }
     if (tries > 0) setTimeout(() => tryShow(tries - 1), 700);
   }
-  setTimeout(() => tryShow(40), 250);
+  setTimeout(() => tryShow(14), 1800);
 })();
 
 /* the header keeps up with the profile once boot answers */
