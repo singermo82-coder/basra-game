@@ -1204,7 +1204,8 @@ function aiInput(c, dt, base) {
   const tx_ = px[j] + tz[j] * c.laneT, tz_ = pz[j] - tx[j] * c.laneT; const want = Math.atan2(tx_ - c.x, tz_ - c.z);
   let d = want - c.h; d = Math.atan2(Math.sin(d), Math.cos(d)); const steer = -clamp(d * 2.4, -1, 1);
   let kmax = 0; for (let k = 0; k <= 22; k += 2) kmax = Math.max(kmax, cv[(i + k) % NN]); const vmax = Math.sqrt(36 / Math.max(kmax, 1e-4)); // same corner ceiling the player is held to (cornerMul)
-  c.speedMul = clamp(Math.min(vmax, MAXV * 1.2) / MAXV, 0.35, 1.2) * base * (c.skill || 1);
+  // the field may never have a higher ceiling than the player: this used to allow 1.2 x MAXV, so on every straight the AI could run 20% faster than the player's own top speed
+  c.speedMul = Math.min(1, clamp(Math.min(vmax, MAXV * 1.2) / MAXV, 0.35, 1.2) * base * (c.skill || 1));
   return { steer, throttle: true, brake: false, nitro: false };
 }
 
