@@ -2317,13 +2317,33 @@ function openBoardPortrait(api) {
   const val = (c) => boardTab === 'lap' ? (best[c] == null ? null : best[c]) : (stt['w:' + c] || 0);
   const keys = Object.keys(CLBL);
   const list = keys.slice().sort((a, b) => { const A = val(a), B = val(b); if (A == null && B == null) return 0; if (A == null) return 1; if (B == null) return -1; return boardTab === 'lap' ? A - B : B - A; });
-  const hw = (W - 44) / 2;
-  const tabL = api.mk('button', 'left:16px;top:78px;width:' + hw + 'px;height:52px;font:800 17px/1 Cairo,sans-serif;border-radius:14px;z-index:3');
-  tabL.className = 'bb ' + (boardTab === 'lap' ? 'red' : 'dark'); tabL.textContent = 'أسرع لفة';
-  tabL.onclick = () => { if (boardTab !== 'lap') { boardTab = 'lap'; sfx('click'); scrClose(); openBoard(); } };
-  const tabR = api.mk('button', 'left:' + (28 + hw) + 'px;top:78px;width:' + hw + 'px;height:52px;font:800 17px/1 Cairo,sans-serif;border-radius:14px;z-index:3');
-  tabR.className = 'bb ' + (boardTab === 'win' ? 'red' : 'dark'); tabR.textContent = 'أكثر فوزًا';
-  tabR.onclick = () => { if (boardTab !== 'win') { boardTab = 'win'; sfx('click'); scrClose(); openBoard(); } };
+  const hw = (W - 44) / 3;
+  const mkTab = (i, label, key) => {
+    const b = api.mk('button', 'left:' + (16 + i * (hw + 6)) + 'px;top:78px;width:' + hw + 'px;height:52px;font:800 15px/1 Cairo,sans-serif;border-radius:14px;z-index:3');
+    b.className = 'bb ' + (boardTab === key ? 'red' : 'dark'); b.textContent = label;
+    b.onclick = () => { if (boardTab !== key) { boardTab = key; sfx('click'); scrClose(); openBoard(); } };
+  };
+  mkTab(0, 'أسرع لفة', 'lap'); mkTab(1, 'أكثر فوزًا', 'win'); mkTab(2, 'بالدولة', 'ctry');
+  if (boardTab === 'ctry') {   /* rows come from earn_board, split by the player's own plate */
+    ctryBoardLoad();
+    const mine = ctryNow();
+    api.mk('div', 'left:16px;top:138px;width:' + (W - 32) + 'px;height:22px;justify-content:center;font:800 13px/22px Cairo,sans-serif;color:#ffd27a', 'ترتيب ' + CTRY_LABEL[mine]).className = 'ln';
+    if (ctryBoard.busy) { api.mk('div', 'left:16px;top:180px;width:' + (W - 32) + 'px;height:40px;justify-content:center;font:800 15px/40px Cairo,sans-serif;color:#cfc3ae', 'بنجيب الترتيب…').className = 'ln'; return; }
+    if (!ctryBoard.rows || !ctryBoard.rows.length) {
+      api.mk('div', 'left:16px;top:186px;width:' + (W - 32) + 'px;height:40px;justify-content:center;font:800 15px/40px Cairo,sans-serif;color:#cfc3ae', ctryBoard.err === 'offline' ? 'مفيش اتصال دلوقتي' : 'لسه محدش كسب سباق').className = 'ln';
+      return;
+    }
+    ctryBoard.rows.slice(0, 7).forEach((r, i) => {
+      const y = 168 + i * 62;
+      api.mk('div', 'left:16px;top:' + y + 'px;width:' + (W - 32) + 'px;height:54px;border-radius:14px;background:rgba(12,10,10,.6);box-shadow:inset 0 0 0 2px ' + (i < 3 ? 'rgba(255,196,80,.55)' : 'rgba(255,255,255,.1)'));
+      api.mk('div', 'left:' + (W - 60) + 'px;top:' + y + 'px;width:44px;height:54px;justify-content:center;font:800 16px/54px Cairo,sans-serif;color:#e8c78a', String(r.rank || i + 1)).className = 'ln';
+      const av = api.mk('div', 'left:' + (W - 116) + 'px;top:' + (y + 5) + 'px;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#0b0b0d');
+      const im = document.createElement('img'); im.src = flagSrc(CTRY_ID[(r.country || '').toUpperCase()] || mine); im.style.cssText = 'width:44px;height:44px;object-fit:cover;display:block'; av.appendChild(im);
+      api.mk('div', 'left:120px;top:' + (y + 6) + 'px;width:' + (W - 250) + 'px;height:26px;justify-content:flex-end;font:800 17px/26px Cairo,sans-serif;color:#fff', String(r.name || 'لاعب')).className = 'ln';
+      api.mk('div', 'left:120px;top:' + (y + 30) + 'px;width:' + (W - 250) + 'px;height:18px;justify-content:flex-end;direction:rtl;font:700 13px/18px Cairo,sans-serif;color:#c9b89c', (r.wins || 0) + ' فوز').className = 'ln';
+    });
+    return;
+  }
   list.forEach((c, i) => {
     const y = 148 + i * 62, v = val(c);
     api.mk('div', 'left:16px;top:' + y + 'px;width:' + (W - 32) + 'px;height:54px;border-radius:14px;background:rgba(12,10,10,.6);box-shadow:inset 0 0 0 2px ' + (i < 3 ? 'rgba(255,196,80,.55)' : 'rgba(255,255,255,.1)'));
@@ -2348,6 +2368,26 @@ function openBoard() {
   const tabR = s.mk('button', 'left:654px;top:286px;width:258px;height:46px');
   tabR.className = 'bb ' + (boardTab === 'win' ? 'red' : 'dark'); tabR.textContent = 'أكثر فوزًا';
   tabR.onclick = () => { if (boardTab !== 'win') { boardTab = 'win'; sfx('click'); scrClose(); openBoard(); } };
+  const tabC = s.mk('button', 'left:932px;top:286px;width:200px;height:46px');
+  tabC.className = 'bb ' + (boardTab === 'ctry' ? 'red' : 'dark'); tabC.textContent = 'بالدولة';
+  tabC.onclick = () => { if (boardTab !== 'ctry') { boardTab = 'ctry'; sfx('click'); scrClose(); openBoard(); } };
+  if (boardTab === 'ctry') {
+    ctryBoardLoad();
+    const mine = ctryNow();
+    s.mk('div', 'left:283px;top:336px;width:700px;height:24px;justify-content:center;font:800 15px/24px Cairo,sans-serif;color:#ffd27a', 'ترتيب ' + CTRY_LABEL[mine]).className = 'ln';
+    if (ctryBoard.busy) { s.mk('div', 'left:283px;top:400px;width:700px;height:40px;justify-content:center;font:800 15px/40px Cairo,sans-serif;color:#cfc3ae', 'بنجيب الترتيب…').className = 'ln'; return; }
+    if (!ctryBoard.rows || !ctryBoard.rows.length) { s.mk('div', 'left:283px;top:400px;width:700px;height:40px;justify-content:center;font:800 15px/40px Cairo,sans-serif;color:#cfc3ae', ctryBoard.err === 'offline' ? 'مفيش اتصال دلوقتي' : 'لسه محدش كسب سباق').className = 'ln'; return; }
+    const tops = [366, 419, 472, 534, 588, 643, 700];
+    ctryBoard.rows.slice(0, tops.length).forEach((r, i) => {
+      const top = tops[i];
+      if (i >= 3) s.mk('div', 'left:283px;top:' + top + 'px;width:60px;height:46px;justify-content:center;font:800 15px/46px Cairo,sans-serif;color:#e8c78a', String(r.rank || i + 1)).className = 'ln';
+      const av = s.mk('div', 'left:400px;top:' + (top + 1) + 'px;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#0b0b0d');
+      const im = document.createElement('img'); im.src = flagSrc(CTRY_ID[(r.country || '').toUpperCase()] || mine); im.style.cssText = 'width:44px;height:44px;object-fit:cover;display:block'; av.appendChild(im);
+      s.mk('div', 'left:460px;top:' + top + 'px;width:372px;height:46px;justify-content:flex-end;font:700 16px/46px Cairo,sans-serif;color:#fff', String(r.name || 'لاعب')).className = 'ln';
+      s.mk('div', 'left:846px;top:' + top + 'px;width:146px;height:46px;justify-content:center;font:800 15px/46px Cairo,sans-serif;color:#ffd27a', (r.wins || 0) + ' فوز').className = 'ln';
+    });
+    return;
+  }
   [[378, 0], [600, 1], [826, 2]].forEach((pp) => {
     const c = list[pp[1]];
     s.mk('div', 'left:' + (pp[0] - 80) + 'px;top:100px;width:160px;height:28px;justify-content:center;font:800 15px/28px Cairo,sans-serif;color:#ffe0a6;text-shadow:0 2px 8px #000,0 0 14px rgba(0,0,0,.95)', CLBL[c]).className = 'ln';
@@ -2795,6 +2835,7 @@ window.__hitBanner = hitBanner;
 const CTRY_LIST = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'jordan', 'morocco', 'palestine', 'lebanon'];
 const CTRY_LABEL = { egypt: 'مصر', saudi: 'السعودية', uae: 'الإمارات', qatar: 'قطر', kuwait: 'الكويت', jordan: 'الأردن', morocco: 'المغرب', palestine: 'فلسطين', lebanon: 'لبنان' };
 const CTRY_FLAG = { egypt: 'eg', saudi: 'sa', uae: 'ae', qatar: 'qa', kuwait: 'kw', jordan: 'jo', morocco: 'ma', palestine: 'ps', lebanon: 'lb' };
+const CTRY_ID = { EG: 'egypt', SA: 'saudi', AE: 'uae', QA: 'qatar', KW: 'kuwait', JO: 'jordan', MA: 'morocco', PS: 'palestine', LB: 'lebanon' };
 const flagSrc = (cc) => './racing/flags/' + (CTRY_FLAG[cc] || 'eg') + '.png';
 function ctryGuess() {   /* what the network suggests, nothing more: the plate is never verified */
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { }
@@ -2805,13 +2846,32 @@ function ctryGuess() {   /* what the network suggests, nothing more: the plate i
   return R[lang.split('-')[1]] || 'egypt';
 }
 function ctryGet() { try { const v = localStorage.getItem('ar-cc'); if (v && CTRY_LABEL[v]) return v; } catch (e) { } return null; }
-function ctrySet(v) {
+function ctryServer() {   /* what the account already holds, or null on a first run */
+  try { const st = window.EARN && EARN.state ? EARN.state() : null; const c = st && st.country; if (typeof c === 'string' && c) return CTRY_ID[c.toUpperCase()] || null; } catch (e) { }
+  return null;
+}
+function ctrySet(v, cb) {   /* local cache first, then the server; it answers with the plate it now holds */
   if (!CTRY_LABEL[v]) return;
   try { localStorage.setItem('ar-cc', v); } catch (e) { }
-  /* the server side (earn_set_country) is not wired yet: this is the hook it will land on */
-  try { if (window.EARN && EARN.setCountry) EARN.setCountry(CTRY_FLAG[v]); } catch (e) { }
+  const code = CTRY_FLAG[v];
+  if (window.EARN && EARN.setCountry) {
+    try { EARN.setCountry(code).then((r) => { if (cb) cb(r || { ok: true }); }).catch(() => { if (cb) cb({ ok: false, err: 'offline' }); }); return; } catch (e) { }
+  }
+  if (cb) cb({ ok: true, local: true, country: code });
 }
-const ctryNow = () => ctryGet() || ctryGuess();
+const ctryNow = () => ctryServer() || ctryGet() || ctryGuess();
+
+/* ---------- country board: the server's rows, or an honest empty state ---------- */
+let ctryBoard = { code: null, rows: null, err: null, busy: false };
+function ctryBoardLoad() {
+  const code = CTRY_FLAG[ctryNow()];
+  if (ctryBoard.code === code && (ctryBoard.busy || (ctryBoard.rows && ctryBoard.rows.length))) return;   /* an empty board is re-checked every visit */
+  if (!(window.EARN && EARN.board)) { ctryBoard = { code, rows: [], err: 'nofn', busy: false }; return; }
+  ctryBoard = { code, rows: null, err: null, busy: true };
+  const done = (rows, err) => { ctryBoard = { code, rows: rows || [], err: err || null, busy: false }; if (boardTab === 'ctry') { scrClose(); openBoard(); } };
+  try { EARN.board(code, 50).then((r) => done(Array.isArray(r) ? r : (r && r.rows) || [], null)).catch(() => done([], 'offline')); }
+  catch (e) { done([], 'offline'); }
+}
 
 /* ---------- online: lobby UI + glue to online.js ---------- */
 {
@@ -2984,7 +3044,10 @@ setTimeout(a2hShow, 1200);
 (function () {
   const KEY = 'ar-intro';
   const seen = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return true; } };
-  if (seen()) return;
+  /* the account is the authority: a plate already on it means no first run, whatever this device remembers */
+  const serverSays = () => { try { const st = window.EARN && EARN.state ? EARN.state() : null; if (!st) return undefined; if (typeof st.country === 'string') return st.country; return st.country === null ? null : undefined; } catch (e) { return undefined; } };
+  if (seen() && serverSays() !== null) return;
+  if (serverSays()) return;
   let el = null;
   function done(pick) { try { localStorage.setItem(KEY, '1'); } catch (e) { } if (pick) ctrySet(pick); if (el && el.parentNode) el.parentNode.removeChild(el); el = null; }
   function build() {

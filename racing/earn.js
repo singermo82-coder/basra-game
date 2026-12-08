@@ -33,7 +33,7 @@
 
   const S = {
     coins: 0, gems: 0, owned: {}, items: {}, daily: [], streak: 0,
-    next: 0, bonus: [], online: false, booted: false
+    next: 0, bonus: [], online: false, booted: false, country: null, race_wins: 0
   };
 
   const listeners = {};
@@ -85,6 +85,8 @@
     if (typeof st.streak === 'number') S.streak = st.streak;
     if (st.next_claim_at !== undefined) S.next = st.next_claim_at ? Date.parse(st.next_claim_at) : 0;
     if (st.bonus) S.bonus = st.bonus;
+    if (st.country !== undefined) S.country = st.country || null;
+    if (typeof st.race_wins === 'number') S.race_wins = st.race_wins;
     mirror();
     if (!silent) { paint(); emit('state', S); }
     return S;
@@ -113,7 +115,7 @@
       }
       localStorage.setItem(LSC, JSON.stringify({
         coins: S.coins, gems: S.gems, owned: S.owned, items: S.items, daily: S.daily,
-        streak: S.streak, next: S.next, bonus: S.bonus, t: Date.now()
+        streak: S.streak, next: S.next, bonus: S.bonus, country: S.country, race_wins: S.race_wins, t: Date.now()
       }));
     } catch (e) { }
   }
@@ -173,6 +175,8 @@
         apply({
           coins: cached.coins, gems: cached.gems, owned: cached.owned, items: cached.items,
           daily: cached.daily, streak: cached.streak, bonus: cached.bonus,
+          country: cached.country === undefined ? null : cached.country,
+          race_wins: cached.race_wins || 0,
           next_claim_at: cached.next ? new Date(cached.next).toISOString() : null
         }, true);
         paint();
@@ -244,6 +248,31 @@
     return Promise.resolve({ ok: true, local: true, price: price });
   }
 
+  /* ---------------------------------------------------------------- plate -- */
+
+  /* the plate is the player's own choice and is never checked against where the
+     device is. the server owns the three-changes-a-day rule and answers with the
+     plate it actually stored, so a refusal corrects the screen instead of lying. */
+  function setCountry(code) {
+    const c = String(code == null ? '' : code).trim().toUpperCase();
+    if (c !== 'OTHER' && !/^[A-Z]{2}$/.test(c)) return Promise.resolve({ ok: false, err: 'bad-country' });
+    return rpc('earn_set_country', { p_secret: secret(), p_code: c }).then((st) => {
+      if (st && st.ok) { S.online = true; apply(st); }
+      else if (st && st.country !== undefined) { S.country = st.country || null; mirror(); emit('state', S); }
+      return st || { ok: false, err: 'offline' };
+    }).catch(() => ({ ok: false, err: 'offline' }));
+  }
+
+  /* the board: [{ rank, name, country, wins }]. a dead network is an empty
+     board, never an exception, so the tab always has something to draw. */
+  function board(code, limit) {
+    const n = Math.min(Math.max(Math.round(limit || 50), 1), 100);
+    const body = { p_country: code ? String(code).trim().toUpperCase() : null, p_limit: n };
+    return rpc('earn_board', body)
+      .then((rows) => (Array.isArray(rows) ? rows : []))
+      .catch(() => []);
+  }
+
   /* ------------------------------------------------------------- rewarded -- */
   function adAvailable() { return !!AD.url; }
 
@@ -291,6 +320,8 @@
     boot: boot,
     claim: claim,
     buy: buy,
+    setCountry: setCountry,
+    board: board,
     race: race,
     bonus: bonus,
     paint: paint,
