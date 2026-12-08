@@ -2173,8 +2173,8 @@ function drawStore() {
       b.textContent = gday === 1 ? (wait ? 'استلمت' : 'استلام · ' + val) : (done >= gday ? 'تم' : 'يوم ' + gday + ' · ' + val);
       b.disabled = gday !== 1 || wait;
     }
-    else if (t.pay === 'gem') { b.textContent = it[1] + ' جوهرة'; b.disabled = gemsGet() < it[1]; }
-    else { b.textContent = it[1].toLocaleString('en-US') + ' عملة'; b.disabled = stCoins() < it[1]; }
+    else if (t.pay === 'gem') { b.textContent = it[0].toLocaleString('en-US') + ' عملة · ' + it[1] + ' جوهرة'; b.style.font = '800 15px/1 Cairo,sans-serif'; b.disabled = gemsGet() < it[1]; }
+    else { b.textContent = it[0] + ' جوهرة · ' + it[1].toLocaleString('en-US') + ' عملة'; b.style.font = '800 15px/1 Cairo,sans-serif'; b.disabled = stCoins() < it[1]; }
   });
   storeBar();
 }
