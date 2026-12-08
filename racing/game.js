@@ -3,7 +3,7 @@ import { GLTFLoader } from './GLTFLoader.js';
 import { DRACOLoader } from './DRACOLoader.js';
 import { RGBELoader } from './RGBELoader.js';
 import { mergeGeometries } from './BufferGeometryUtils.js';
-import { createOnline } from './online.js?v=tab42';
+import { createOnline } from './online.js?v=tab45';
 
 /* Standalone kart racer (name in racing/brand.json). Assets: Kenney engine sounds (CC0), Ferrari 458 model (CC-BY 4.0), karts generated in code. */
 const BRAND = await Promise.race([fetch('./racing/brand.json').then((r) => r.json()), new Promise((r) => setTimeout(() => r(null), 3000))]).then((b) => b || { name: 'Racing' }).catch(() => ({ name: 'Racing' }));
@@ -2730,6 +2730,28 @@ function openSettings() {
       draw(); return box; };
     seg(578, 386, 357, 46, [['auto', 'تلقائي'], ['low', 'منخفضة'], ['high', 'عالية']], () => SET.quality, (v) => { SET.quality = v; S.quality = v; qLevel = v === 'auto' ? (matchMedia('(pointer:coarse)').matches ? 1 : 2) : QLEVELS.indexOf(v); applyQuality(); setSave(); });
     seg(630, 461, 305, 46, [[0, 'كم/س'], [1, 'ميل/س']], () => SET.units, (v) => { SET.units = v; setSave(); });
+    /* the plate, changeable here at any time: his own choice, nothing is verified */
+    const ctryBox = mk('div', 'left:330px;top:632px;width:620px;height:50px;display:flex;gap:5px;align-items:center');
+    ctryBox.id = 'setCtry';
+    const ctryDraw = () => {
+      ctryBox.innerHTML = '';
+      const lab = document.createElement('span'); lab.textContent = 'الدولة'; lab.style.cssText = 'font:800 14px/1 Cairo,sans-serif;color:#ffe0a6;white-space:nowrap;margin-inline-end:4px';
+      ctryBox.appendChild(lab);
+      const cur = ctryNow();
+      for (const id of CTRY_LIST) {
+        const on = id === cur;
+        const b = document.createElement('button');
+        b.style.cssText = 'flex:1;min-height:44px;padding:2px;border:0;border-radius:11px;cursor:pointer;font:800 10px/1.15 Cairo,sans-serif;'
+          + 'background:' + (on ? 'linear-gradient(180deg,#ff3d3d,#a80d0d)' : 'rgba(12,12,14,.88)') + ';color:' + (on ? '#fff' : '#cfd4da') + ';'
+          + 'box-shadow:' + (on ? '0 0 16px rgba(255,50,50,.7),inset 0 0 0 2px rgba(255,140,140,.85)' : 'inset 0 0 0 2px rgba(255,70,70,.30)');
+        const im = document.createElement('img'); im.src = flagSrc(id); im.alt = ''; im.style.cssText = 'width:18px;height:12px;border-radius:2px;object-fit:cover;display:block;margin:0 auto 3px';
+        const t = document.createElement('span'); t.textContent = CTRY_LABEL[id]; t.style.cssText = 'display:block';
+        b.appendChild(im); b.appendChild(t);
+        b.onclick = () => { ctrySet(id); sfx('click'); ctryDraw(); };
+        ctryBox.appendChild(b);
+      }
+    };
+    ctryDraw();
     const done = mk('button', 'left:330px;top:562px;width:295px;height:56px', 'تم'); done.className = 'bb red'; done.onclick = () => { sfx('click'); setSave(); closeSettings(); };
     const rst = mk('button', 'left:665px;top:562px;width:285px;height:56px', 'الافتراضي'); rst.className = 'bb dark';
     rst.onclick = () => { SET = Object.assign({}, SET_DEF); setAudio(); S.quality = SET.quality; applyQuality(); setSave(); sfx('click'); closeSettings(); openSettings(); };
@@ -2769,6 +2791,28 @@ function lockUpdate() {
 }
 window.__hitBanner = hitBanner;
 
+/* ---------- country plate: his own pick, guessed from the network, never verified ---------- */
+const CTRY_LIST = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'jordan', 'morocco', 'palestine', 'lebanon'];
+const CTRY_LABEL = { egypt: 'مصر', saudi: 'السعودية', uae: 'الإمارات', qatar: 'قطر', kuwait: 'الكويت', jordan: 'الأردن', morocco: 'المغرب', palestine: 'فلسطين', lebanon: 'لبنان' };
+const CTRY_FLAG = { egypt: 'eg', saudi: 'sa', uae: 'ae', qatar: 'qa', kuwait: 'kw', jordan: 'jo', morocco: 'ma', palestine: 'ps', lebanon: 'lb' };
+const flagSrc = (cc) => './racing/flags/' + (CTRY_FLAG[cc] || 'eg') + '.png';
+function ctryGuess() {   /* what the network suggests, nothing more: the plate is never verified */
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { }
+  const TZ = { 'Africa/Cairo': 'egypt', 'Asia/Riyadh': 'saudi', 'Asia/Dubai': 'uae', 'Asia/Qatar': 'qatar', 'Asia/Kuwait': 'kuwait', 'Asia/Amman': 'jordan', 'Africa/Casablanca': 'morocco', 'Asia/Gaza': 'palestine', 'Asia/Hebron': 'palestine', 'Asia/Beirut': 'lebanon' };
+  if (TZ[tz]) return TZ[tz];
+  const R = { eg: 'egypt', sa: 'saudi', ae: 'uae', qa: 'qatar', kw: 'kuwait', jo: 'jordan', ma: 'morocco', ps: 'palestine', lb: 'lebanon' };
+  let lang = ''; try { lang = (navigator.language || '').toLowerCase(); } catch (e) { }
+  return R[lang.split('-')[1]] || 'egypt';
+}
+function ctryGet() { try { const v = localStorage.getItem('ar-cc'); if (v && CTRY_LABEL[v]) return v; } catch (e) { } return null; }
+function ctrySet(v) {
+  if (!CTRY_LABEL[v]) return;
+  try { localStorage.setItem('ar-cc', v); } catch (e) { }
+  /* the server side (earn_set_country) is not wired yet: this is the hook it will land on */
+  try { if (window.EARN && EARN.setCountry) EARN.setCountry(CTRY_FLAG[v]); } catch (e) { }
+}
+const ctryNow = () => ctryGet() || ctryGuess();
+
 /* ---------- online: lobby UI + glue to online.js ---------- */
 {
   const COL = ['#d63a3a', '#e8b10c', '#2c9a4a', '#7a45c8', '#2f6fd8', '#cfd4dc'];
@@ -2786,7 +2830,7 @@ window.__hitBanner = hitBanner;
   function draw(info) {
     const el = $('#slots'); el.innerHTML = ''; const pl = (info && info.players) || [];
     const seats = Math.max(2, Math.min(9, (info && info.seats) || 6));
-    for (let i = 0; i < seats; i++) { const p = pl[i]; const d = document.createElement('div'); d.className = 'sl' + (p ? (info.me === p.id ? ' me' : '') : ' emp'); d.style.setProperty('--c', COL[i % 6]); d.innerHTML = p ? `<div class="av">${p.name[0]}</div><div class="nm"></div><div class="tg">${info.me === p.id ? 'أنت' : 'جاهز ✓'}</div>` : '<div class="av">+</div><div class="nm">في الانتظار</div><div class="tg"></div>'; if (p) d.querySelector('.nm').textContent = p.name; el.appendChild(d); }
+    for (let i = 0; i < seats; i++) { const p = pl[i]; const d = document.createElement('div'); d.className = 'sl' + (p ? (info.me === p.id ? ' me' : '') : ' emp'); d.style.setProperty('--c', COL[i % 6]); d.innerHTML = p ? `<div class="av">${p.name[0]}</div><div class="nm"></div><div class="tg">${info.me === p.id ? 'أنت' : 'جاهز ✓'}</div>` : '<div class="av">+</div><div class="nm">في الانتظار</div><div class="tg"></div>'; if (p) { const nm = d.querySelector('.nm'); if (p.cc && CTRY_FLAG[p.cc]) { const fl = document.createElement('img'); fl.src = flagSrc(p.cc); fl.alt = ''; fl.style.cssText = 'width:16px;height:11px;border-radius:2px;object-fit:cover;vertical-align:-1px;margin-inline-end:6px;box-shadow:0 0 0 1px rgba(0,0,0,.4)'; nm.appendChild(fl); } nm.appendChild(document.createTextNode(p.name)); } el.appendChild(d); }
     $('#lobCnt').textContent = `${ar(pl.length)}/${ar(seats)}`; $('#lobBar').style.width = Math.min(100, pl.length / seats * 100) + '%';
     if (info && info.code) roomSeats = seats; else if (!info) roomSeats = 0; /* landing screen: back to the picker; a peek keeps the size it found */
     roomHost = !!(info && info.role === 'host'); capPaint();
@@ -2805,17 +2849,17 @@ window.__hitBanner = hitBanner;
   async function go(mode) {
     $('#lobby').classList.remove('pick'); $('#privP').classList.toggle('on', mode === 'priv'); $('#lobTitle').textContent = mode === 'pub' ? 'غرفة عامة' : 'غرفة خاصة'; draw(null);
     $('#lobNote').textContent = mode === 'pub' ? 'بتبدأ لما تكتمل ٦، أو بعد المهلة لو فيه ٢ على الأقل. تقدر تخرج في أي وقت' : 'مفيش بدء تلقائي. صاحب الغرفة بس هو اللي بيضغط ابدأ'; sfx('click');
-    if (mode === 'pub') { cleanup(); O = createOnline(cb()); try { await O.publicSearch(myName(), S.car, capGet()); } catch (e) { $('#lobMsg').textContent = 'تعذّر الاتصال. جرّب تاني'; } }
+    if (mode === 'pub') { cleanup(); O = createOnline(cb()); try { await O.publicSearch(myName(), S.car, capGet(), ctryNow()); } catch (e) { $('#lobMsg').textContent = 'تعذّر الاتصال. جرّب تاني'; } }
     else $('#lobMsg').textContent = 'أنشئ غرفة أو اكتب كود صاحبك';
   }
   $('#pickPub').onclick = () => go('pub'); $('#pickPriv').onclick = () => go('priv');
   $('#onlineBtn').onclick = open; $('#lobX').onclick = $('#lobLeave').onclick = close;
   $('#lobName').oninput = () => localStorage.setItem('aq-name', $('#lobName').value);
-  $('#privNew').onclick = async () => { cleanup(); O = createOnline(cb()); $('#lobMsg').textContent = 'بنجهّز الغرفة…'; try { await O.host('priv', myName(), S.car, capGet()); } catch (e) { $('#lobMsg').textContent = 'تعذّر إنشاء الغرفة'; } };
+  $('#privNew').onclick = async () => { cleanup(); O = createOnline(cb()); $('#lobMsg').textContent = 'بنجهّز الغرفة…'; try { await O.host('priv', myName(), S.car, capGet(), ctryNow()); } catch (e) { $('#lobMsg').textContent = 'تعذّر إنشاء الغرفة'; } };
   $('#privJoin').onclick = async () => {
     const c = $('#privCode').value.trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(c)) { $('#lobMsg').textContent = 'الكود ٦ حروف/أرقام'; return; }
     cleanup(); O = createOnline(cb()); $('#lobMsg').textContent = 'بندخل الغرفة…';
-    try { await O.join(c, myName(), S.car, 20000); } catch (e) { $('#lobMsg').textContent = e.message === 'nocode' ? 'مفيش غرفة بالكود ده' : e.message === 'full' ? 'الغرفة مليانة' : 'تعذّر الاتصال (الشبكة ممكن تمنع الاتصال المباشر)'; cleanup(); }
+    try { await O.join(c, myName(), S.car, 20000, ctryNow()); } catch (e) { $('#lobMsg').textContent = e.message === 'nocode' ? 'مفيش غرفة بالكود ده' : e.message === 'full' ? 'الغرفة مليانة' : 'تعذّر الاتصال (الشبكة ممكن تمنع الاتصال المباشر)'; cleanup(); }
   };
   $('#privStart').onclick = () => { if (O) O.start(); };
   $('#privOut').onclick = () => { const c = $('#privOut').dataset.c; if (!c) return; const url = location.origin + location.pathname + '?room=' + c; try { if (navigator.share) navigator.share({ title: 'سباق', text: 'ادخل غرفتي: ' + c, url }); else navigator.clipboard.writeText(url); } catch (e) { /* ignore */ } };
@@ -2942,15 +2986,35 @@ setTimeout(a2hShow, 1200);
   const seen = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return true; } };
   if (seen()) return;
   let el = null;
-  function done() { try { localStorage.setItem(KEY, '1'); } catch (e) { } if (el && el.parentNode) el.parentNode.removeChild(el); el = null; }
+  function done(pick) { try { localStorage.setItem(KEY, '1'); } catch (e) { } if (pick) ctrySet(pick); if (el && el.parentNode) el.parentNode.removeChild(el); el = null; }
   function build() {
     el = document.createElement('div');
     el.id = 'introSheet';
     el.style.cssText = 'position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,4,18,.74);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);direction:rtl';
-    el.innerHTML = '<div style="width:min(340px,88vw);border-radius:18px;border:1px solid rgba(244,197,111,.35);background:rgba(24,12,40,.97);padding:18px;text-align:center;font-family:Cairo,sans-serif;color:#f2e6d2"><b style="display:block;color:#ffd45a;font-size:17px;margin-bottom:8px">إيه اللعبة دي؟</b><p style="margin:0 0 14px;font-size:14px;line-height:1.75">سباق سيارات سريع على موبايلك. تلعب لوحدك ضد الكمبيوتر، أو أونلاين مع صحابك: اعمل غرفة وابعت الكود أو اللينك على واتساب، وأول ما تدخلوا اضغط «ابدأ».</p><button id="introGo" class="go" style="width:100%;min-height:46px;font-weight:900;font-size:17px;margin-bottom:8px">العب مع صحابك</button><button id="introOk" style="width:100%;min-height:40px;font-weight:800">تمام</button></div>';
+    el.innerHTML = '<div style="width:min(340px,88vw);border-radius:18px;border:1px solid rgba(244,197,111,.35);background:rgba(24,12,40,.97);padding:18px;text-align:center;font-family:Cairo,sans-serif;color:#f2e6d2"><b style="display:block;color:#ffd45a;font-size:17px;margin-bottom:8px">إيه اللعبة دي؟</b><p style="margin:0 0 12px;font-size:14px;line-height:1.75">سباق سيارات سريع على موبايلك. تلعب لوحدك ضد الكمبيوتر، أو أونلاين مع صحابك: اعمل غرفة وابعت الكود أو اللينك على واتساب، وأول ما تدخلوا اضغط «ابدأ».</p><div style="margin:0 0 12px;text-align:right"><div style="font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px">بلدك · تختارها انت، وتقدر تغيّرها من الإعدادات</div><div id="introCtry" style="display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch"></div></div><button id="introGo" class="go" style="width:100%;min-height:46px;font-weight:900;font-size:17px;margin-bottom:8px">العب مع صحابك</button><button id="introOk" style="width:100%;min-height:40px;font-weight:800">تمام</button></div>';
     document.body.appendChild(el);
-    el.querySelector('#introOk').onclick = () => { sfx('click'); done(); };
-    el.querySelector('#introGo').onclick = () => { sfx('click'); done(); try { const b = document.getElementById('onlineBtn'); if (b) b.click(); } catch (e) { } };
+    /* the plate is his own pick: the network only decides what is selected when the card opens */
+    let pick = ctryNow();
+    const strip = el.querySelector('#introCtry');
+    const paintCtry = () => {
+      strip.innerHTML = '';
+      for (const id of CTRY_LIST) {
+        const on = id === pick;
+        const b = document.createElement('button');
+        b.style.cssText = 'flex:0 0 auto;width:58px;min-height:54px;padding:4px 2px;border-radius:11px;cursor:pointer;'
+          + 'border:1px solid ' + (on ? 'rgba(255,212,90,.95)' : 'rgba(255,255,255,.14)') + ';'
+          + 'background:' + (on ? 'rgba(255,212,90,.20)' : 'rgba(255,255,255,.06)') + ';'
+          + 'color:' + (on ? '#ffe6a6' : '#e9dcc6') + ';font:800 10px/1.2 Cairo,sans-serif';
+        const im = document.createElement('img'); im.src = flagSrc(id); im.alt = ''; im.style.cssText = 'width:24px;height:16px;border-radius:2px;object-fit:cover;display:block;margin:0 auto 4px';
+        const t = document.createElement('span'); t.textContent = CTRY_LABEL[id]; t.style.cssText = 'display:block';
+        b.appendChild(im); b.appendChild(t);
+        b.onclick = () => { pick = id; paintCtry(); sfx('click'); };
+        strip.appendChild(b);
+      }
+    };
+    paintCtry();
+    el.querySelector('#introOk').onclick = () => { sfx('click'); done(pick); };
+    el.querySelector('#introGo').onclick = () => { sfx('click'); done(pick); try { const b = document.getElementById('onlineBtn'); if (b) b.click(); } catch (e) { } };
   }
   function tryShow(tries) {
     if (seen() || el) return;
