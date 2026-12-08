@@ -1212,7 +1212,8 @@ function aiInput(c, dt, base) {
   // the rubber band is a persistent multiplier lerped toward its target, so a car that is behind closes over a second or two instead of being nudged for a single frame; the result is capped at the same 1.0 ceiling
   c.rubber = c.rubber === undefined ? 1 : c.rubber;
   c.rubber += ((c.rubberWant || 1) - c.rubber) * Math.min(1, dt * 0.8);
-  c.speedMul = Math.min(1, ceiling * base * (c.skill || 1) * c.rubber);
+  // base is deliberately not in here: it put every car 9-12% down before the rubber did anything, so the field could never hold station; skill carries the difficulty spread and the rubber covers the rest inside the 1.0 cap
+  c.speedMul = Math.min(1, ceiling * (c.skill || 1) * c.rubber);
   return { steer, throttle: true, brake: false, nitro: false };
 }
 
@@ -1587,7 +1588,9 @@ function simulate(dt) {
       if (state === 'cd') inp = { steer: 0, throttle: false, brake: true, nitro: false };
       else if (c.human && !c.finishedAuto && !Q.get('autopilot')) inp = playerInput();
       else if (c.human) { const a = aiInput(c, h, 1); inp = a; if (Q.get('autopilot')) { inp.nitro = c.nitro > 60; } c.speedMul = Math.min(1.1, c.speedMul * 1.0); if (c.finishedAuto) c.speedMul = 0.5; }
-      else { inp = aiInput(c, h, player ? player.diffBase : 0.92); if (state !== 'cd' && player) { const gap = (c.prog - player.prog) * SP; c.rubberWant = gap > 160 ? 0.94 : (gap < -110 ? (S.diff === 2 ? 1.12 : 1.16) : 1); if (c.nitro > 70 && Math.random() < 0.01) inp.nitro = true; } if (c.finished) c.speedMul = 0.5; }
+      else { inp = aiInput(c, h, player ? player.diffBase : 0.92); if (state !== 'cd' && player) { const gap = (c.prog - player.prog) * SP; // the rubber band works off the gap in seconds, not track units: about 0.97 when the car is ahead of the player and up to 1.15 when it is behind, and the product is still capped at 1.0 so the field can hold station but never pass on a straight
+        const gapSec = (c.prog - player.prog) * SP / Math.max(player.speed, 10);
+        c.rubberWant = clamp(1 - gapSec * 0.08, 0.95, 1.15); if (c.nitro > 70 && Math.random() < 0.01) inp.nitro = true; } if (c.finished) c.speedMul = 0.5; }
       if (state === 'cd') { c.vx *= 0.9; c.vz *= 0.9; }
       if (c.stun > 0) { c.stun -= h; c.vx *= 1 - 3.5 * h; c.vz *= 1 - 3.5 * h; inp.throttle = false; inp.nitro = false; }
       stepCar(c, h, inp, state === 'race' || state === 'finished');
