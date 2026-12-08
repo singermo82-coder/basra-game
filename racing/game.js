@@ -3196,7 +3196,7 @@ setTimeout(a2hShow, 1200);
     el.querySelector('#introGo').onclick = () => { sfx('click'); done(pick); try { const b = document.getElementById('onlineBtn'); if (b) b.click(); } catch (e) { } };
   }
   function tryShow(tries) {
-    if (seen() || el) return;
+    if (el || nameNow()) return;
     const mn = document.getElementById('menu'), lb = document.getElementById('lobby'), ld = document.getElementById('loading');
     const inMenu = state === 'menu' && mn && mn.classList.contains('on') && !(lb && lb.classList.contains('on'));
     let covering = false;
