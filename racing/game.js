@@ -2152,7 +2152,7 @@ function openStore() {
     STORE_TABS.forEach((t, i) => { const b = mk('button', 'left:' + tabX[i][0] + 'px;top:130px;width:' + tabX[i][1] + 'px;height:76px'); b.className = 'stab' + (i === storeTab ? ' on' : ''); b.setAttribute('aria-label', t.name); b.onclick = () => { storeTab = i; sfx('click'); openStore(); }; });
     const bx = [[262, 193], [545, 200], [835, 200]], by = [412, 652];
     for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { const i = r * 3 + c; const b = mk('button', 'left:' + bx[c][0] + 'px;top:' + by[r] + 'px;width:' + bx[c][1] + 'px;height:38px'); b.dataset.i = i; b.className = 'sx'; b.onclick = () => buyStore(i, b); }
-    { const b = mk('button', 'left:262px;top:764px;width:773px;height:30px'); b.dataset.i = 6; b.className = 'sx sx7'; b.onclick = () => buyStore(6, b); }
+    { const b = mk('button', 'left:262px;top:700px;width:773px;height:28px'); b.dataset.i = 6; b.className = 'sx sx7'; b.onclick = () => buyStore(6, b); }
     storeEl.appendChild(st); bgFill(storeEl, 'racing/screens/store.jpg'); document.body.appendChild(storeEl);
     addEventListener('resize', () => storeFit());
   }
