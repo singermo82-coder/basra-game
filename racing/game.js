@@ -2318,7 +2318,7 @@ addEventListener('orientationchange', () => { setTimeout(scrRelayout, 200); setT
 addEventListener('resize', () => { clearTimeout(scrRotT); scrRotT = setTimeout(scrRelayout, 200); setTimeout(scrRelayout, 700); });
 function openBoardPortrait(api) {
   const W = innerWidth, best = bestAll(), stt = statAll();
-  api.mk('div', 'inset:0;background:rgba(5,4,6,.55);backdrop-filter:blur(7px) saturate(.85)');
+  const veil = api.mk('div', 'inset:0;background:rgba(5,4,6,.55);backdrop-filter:blur(7px) saturate(.85)');
   const val = (c) => boardTab === 'lap' ? (best[c] == null ? null : best[c]) : (stt['w:' + c] || 0);
   const keys = Object.keys(CLBL);
   const list = keys.slice().sort((a, b) => { const A = val(a), B = val(b); if (A == null && B == null) return 0; if (A == null) return 1; if (B == null) return -1; return boardTab === 'lap' ? A - B : B - A; });
@@ -2335,6 +2335,7 @@ function openBoardPortrait(api) {
     api.mk('div', 'left:16px;top:138px;width:' + (W - 32) + 'px;height:22px;justify-content:center;font:800 13px/22px Cairo,sans-serif;color:#ffd27a', 'ترتيب ' + CTRY_LABEL[mine]).className = 'ln';
     if (ctryBoard.busy) { api.mk('div', 'left:16px;top:180px;width:' + (W - 32) + 'px;height:40px;justify-content:center;font:800 15px/40px Cairo,sans-serif;color:#cfc3ae', 'بنجيب الترتيب…').className = 'ln'; return; }
     if (!ctryBoard.rows || !ctryBoard.rows.length) {
+      if (veil) veil.remove();   /* an empty board shows the panel art sharp, the same as the wide layout */
       api.mk('div', 'left:16px;top:186px;width:' + (W - 32) + 'px;height:40px;justify-content:center;font:800 15px/40px Cairo,sans-serif;color:#cfc3ae', ctryBoard.err === 'offline' ? 'مفيش اتصال دلوقتي' : 'لسه محدش كسب سباق').className = 'ln';
       return;
     }
@@ -2875,7 +2876,7 @@ function ctryBoardLoad() {
   if (!(window.EARN && EARN.board)) { ctryBoard = { code, rows: [], err: 'nofn', busy: false, settled: true }; return; }
   ctryBoard = { code, rows: null, err: null, busy: true, settled: false };
   const done = (rows, err) => { ctryBoard = { code, rows: rows || [], err: err || null, busy: false, settled: true }; if (boardTab === 'ctry') { scrClose(); openBoard(); } };
-  try { EARN.board(code, 50).then((r) => done(Array.isArray(r) ? r : (r && r.rows) || [], null)).catch(() => done([], 'offline')); }
+  try { Promise.race([EARN.board(code, 50), new Promise((res) => setTimeout(() => res('__timeout'), 6000))]).then((r) => { if (r === '__timeout') { done([], 'timeout'); return; } done(Array.isArray(r) ? r : (r && r.rows) || [], null); }).catch(() => done([], 'offline')); }
   catch (e) { done([], 'offline'); }
 }
 
