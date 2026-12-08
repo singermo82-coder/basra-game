@@ -2332,10 +2332,13 @@ function openBoardPortrait(api) {
   if (boardTab === 'ctry') {   /* rows come from earn_board, split by the player's own plate */
     ctryBoardLoad();
     const mine = ctryNow();
+    const pill = (top, h, w) => api.mk('div', 'left:' + Math.round((W - w) / 2) + 'px;top:' + top + 'px;width:' + w + 'px;height:' + h + 'px;border-radius:' + Math.round(h / 2) + 'px;background:rgba(8,6,8,.7);box-shadow:0 0 0 1px rgba(255,190,90,.3)');
+    pill(134, 30, Math.min(W - 40, 300));
     api.mk('div', 'left:16px;top:138px;width:' + (W - 32) + 'px;height:22px;justify-content:center;font:800 13px/22px Cairo,sans-serif;color:#ffd27a', 'ترتيب ' + CTRY_LABEL[mine]).className = 'ln';
-    if (ctryBoard.busy) { api.mk('div', 'left:16px;top:180px;width:' + (W - 32) + 'px;height:40px;justify-content:center;font:800 15px/40px Cairo,sans-serif;color:#cfc3ae', 'بنجيب الترتيب…').className = 'ln'; return; }
+    if (ctryBoard.busy) { pill(182, 44, Math.min(W - 40, 320)); api.mk('div', 'left:16px;top:180px;width:' + (W - 32) + 'px;height:40px;justify-content:center;font:800 15px/40px Cairo,sans-serif;color:#cfc3ae', 'بنجيب الترتيب…').className = 'ln'; return; }
     if (!ctryBoard.rows || !ctryBoard.rows.length) {
       if (veil) veil.remove();   /* an empty board shows the panel art sharp, the same as the wide layout */
+      pill(182, 44, Math.min(W - 40, 320));
       api.mk('div', 'left:16px;top:186px;width:' + (W - 32) + 'px;height:40px;justify-content:center;font:800 15px/40px Cairo,sans-serif;color:#cfc3ae', ctryBoard.err === 'offline' ? 'مفيش اتصال دلوقتي' : 'لسه محدش كسب سباق').className = 'ln';
       return;
     }
