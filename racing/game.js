@@ -1325,7 +1325,7 @@ function netEvent(m) {
   if (m.e === 'box') { const b = itemBoxes[m.i]; if (b) { b.t = 6; b.m.visible = false; } }
   else if (m.e === 'mine') useItem(from, { it: 'mine', x: m.x, z: m.z, id: m.id });
   else if (m.e === 'rkt') useItem(from, { it: 'rocket', h: m.h, sp: m.sp, tg: m.tg });
-  else if (m.e === 'hit') { if (m.to === player.pid) stunCar(player, from); }
+  else if (m.e === 'hit') { if (m.to === player.pid) { const sh = player.shield > 0; stunCar(player, from); if (!sh) hitFx('rocket'); } }
   else if (m.e === 'mineX') { for (let k = mines.length - 1; k >= 0; k--) if (mines[k].id === m.id) { scene.remove(mines[k].m); mines.splice(k, 1); } if (m.by === player.pid) { const t = cars.find((k) => k.pid === m.to); if (t) hitBanner(`🎯 أصبت ${nm(t)}`, 'ok'); } }
 }
 function peerLeft(id) { const c = cars.find((k) => k.pid === id); if (c) { c.root.visible = false; c.left = true; c.finished = true; c.fin = 1e6; c.prog = -1; c.remote = true; c.net = null; flashMsg(c.name + ' خرج من السباق'); } }
@@ -1989,9 +1989,43 @@ function giveItem(c) {
   c.item = pool[Math.floor(Math.random() * pool.length)]; c.itemT = 2.5 + Math.random() * 5; if (c.human) { sfx('pick'); updItemBtn(); }
 }
 function hitBanner(t, cls) { let b = $('#hitb'); if (!b) { b = document.createElement('div'); b.id = 'hitb'; document.getElementById('hud').appendChild(b); } b.textContent = t; b.className = cls + ' on'; clearTimeout(hitBanner._t); hitBanner._t = setTimeout(() => { b.className = ''; }, 2600); }
+/* ---------- hit feedback on his own car: a quick tint, plus one line of his own words where he wants words; both clear themselves ---------- */
+const HIT_FX = { /* [his words where he wants words, and the colour the flash takes] */
+  rocket: { c: '226,46,40' },                        /* red, no line: the existing banner is the rocket's message */
+  oil: { t: 'اتزحلقت في الزيت', c: '166,112,14' },   /* dark amber */
+  caltrops: { t: 'لبست المسامير', c: '126,138,152' } /* steel grey */
+};
+const HIT_FX_CSS = '#hitTint{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0}'
+  + '#hitTint.on{animation:hitTintGo .62s ease-out both}'
+  + '@keyframes hitTintGo{0%{opacity:0}12%{opacity:1}30%{opacity:1}100%{opacity:0}}'
+  /* centred, below the speed pill (sat+104/124, about 52px tall) and well above the controls at the bottom */
+  + '#hitTxt{position:absolute;left:0;right:0;top:max(calc(var(--sat,0px) + 200px),calc(var(--sat,0px) + 24vh));z-index:5;text-align:center;pointer-events:none;opacity:0;transition:opacity .28s ease-out}'
+  + '#hitTxt b{display:inline-block;font:900 clamp(19px,4.4vmin,32px)/1.35 "Tajawal","Cairo",Tahoma,Arial,sans-serif;color:#fff;padding:.3em .9em;border-radius:999px;background:rgba(10,5,20,.76);border:2px solid #fff;box-shadow:0 6px 22px #000a;text-shadow:0 2px 6px #000;white-space:nowrap}'
+  + '#hitTxt.on{animation:hitTxtGo 1.5s ease-out both}'
+  + '@keyframes hitTxtGo{0%{opacity:0;transform:translateY(-9px)}8%{opacity:1;transform:none}78%{opacity:1;transform:none}100%{opacity:0;transform:none}}';
+let hitTintEl = null, hitTxtEl = null, hitTxtB = null;
+function hitFx(kind) {
+  const d = HIT_FX[kind]; if (!d || !player) return;
+  const hud = document.getElementById('hud'); if (!hud) return;
+  if (!hitTintEl) {
+    const st = document.createElement('style'); st.id = 'hitFxCss'; st.textContent = HIT_FX_CSS; document.head.appendChild(st);
+    hitTintEl = document.createElement('div'); hitTintEl.id = 'hitTint'; hud.appendChild(hitTintEl);
+    hitTxtEl = document.createElement('div'); hitTxtEl.id = 'hitTxt'; hitTxtB = document.createElement('b'); hitTxtEl.appendChild(hitTxtB); hud.appendChild(hitTxtEl);
+  }
+  hitTintEl.style.background = 'radial-gradient(ellipse at 50% 55%,rgba(' + d.c + ',.14) 0%,rgba(' + d.c + ',.32) 100%)';
+  hitTintEl.classList.remove('on'); void hitTintEl.offsetWidth; hitTintEl.classList.add('on');
+  /* a second hit replaces the line and restarts both clocks, never stacks */
+  if (d.t) {
+    hitTxtB.textContent = d.t; hitTxtB.style.borderColor = 'rgba(' + d.c + ',1)';
+    hitTxtEl.classList.remove('on'); void hitTxtEl.offsetWidth; hitTxtEl.classList.add('on');
+    /* the animation is what clears it; this timer is only a backstop if the frame clock stalls */
+    clearTimeout(hitFx._t); hitFx._t = setTimeout(() => hitTxtEl.classList.remove('on'), 1600);
+  } else if (hitTxtEl) hitTxtEl.classList.remove('on'); /* a cause with no words of its own must not leave an older line standing */
+}
+window.__hitFx = hitFx;
 const nm = (c) => (c.human ? 'أنت' : c.name || 'منافس');
 function stunCar(c, by, src) {
-  if (by && (by.human || c.human)) { if (c.shield > 0) hitBanner(c.human ? `🛡️ درعك صدّ ضربة ${nm(by)}` : `🛡️ ${nm(c)} صدّ ضربتك`, 'sh'); else if (by.human) hitBanner(`🎯 أصبت ${nm(c)}`, 'ok'); else hitBanner(`💥 ${nm(by)} ضربك`, 'bad'); }
+  if (by && (by.human || c.human)) { if (c.shield > 0) hitBanner(c.human ? `🛡️ درعك صدّ ضربة ${nm(by)}` : `🛡️ ${nm(c)} صدّ ضربتك`, 'sh'); else if (by.human) hitBanner(`🎯 أصبت ${nm(c)}`, 'ok'); else hitBanner(`${nm(by)} ضربك`, 'bad'); }
   if (c.shield > 0) { c.shield = 0; if (c.human) cm('shield'); return; }
   c.stun = 1.6; c.spin = 1.3; c.fly = { y: 0, vy: 17, t: 0 }; for (let j = 0; j < 70; j++) glow.emit(c.x, c.y + 0.8, c.z, (Math.random() - 0.5) * 26, Math.random() * 16, (Math.random() - 0.5) * 26, 0.7 + Math.random() * 0.7, 2.4, 0.3, 1, 0.5 + Math.random() * 0.3, 0.1, 1, 0.94); for (let j = 0; j < 30; j++) glow.emit(c.x, c.y + 1, c.z, (Math.random() - 0.5) * 10, 3 + Math.random() * 8, (Math.random() - 0.5) * 10, 1.2, 3, 5, 0.35, 0.33, 0.3, 0.7, 0.97); if (by && by.human || c.human) fx.flash = Math.max(fx.flash, 0.7);
   if (Math.hypot(c.x - player.x, c.z - player.z) < 60) sfx('boom'); if (c.human) { c.clean = false; fx.shake = Math.max(fx.shake, 1); cm('hurt', 1); } else if (by && by.human) cm('hit', 1);
@@ -2089,7 +2123,7 @@ function itemsUpdate(dt) {
       const dx = p.tg.x - g.position.x, dz = p.tg.z - g.position.z, d = Math.hypot(dx, dz) || 1;
       const th = Math.atan2(dx, dz);
       p.h += clamp(((th - p.h + Math.PI * 3) % (Math.PI * 2)) - Math.PI, -9 * dt, 9 * dt);
-      if (d < 3) { if (!ONLINE || p.owner.human) { stunCar(p.tg, p.owner); if (ONLINE && p.tg.pid) netEv({ e: 'hit', to: p.tg.pid }); } done = true; }
+      if (d < 3) { if (!ONLINE || p.owner.human) { const sh = p.tg.shield > 0; stunCar(p.tg, p.owner); if (p.tg.human && !sh) hitFx('rocket'); if (ONLINE && p.tg.pid) netEv({ e: 'hit', to: p.tg.pid }); } done = true; }
     }
     g.position.x += Math.sin(p.h) * p.sp * dt; g.position.z += Math.cos(p.h) * p.sp * dt; g.rotation.y = p.h; glow.emit(g.position.x, g.position.y, g.position.z, 0, 0.5, 0, 0.35, 1.8, 0.4, 1, 0.7, 0.2, 1, 0.94); glow.emit(g.position.x, g.position.y, g.position.z, 0, 0.8, 0, 1.1, 1.2, 3.2, 0.75, 0.75, 0.72, 0.75, 0.97);
     if (done) { scene.remove(g); projectiles.splice(k, 1); }
@@ -2101,8 +2135,8 @@ function itemsUpdate(dt) {
       if (c.finished || c.left || c.dnf) continue;
       if (ONLINE && !c.human) continue;
       if (Math.hypot(c.x - hz.x, c.z - hz.z) > hz.r) continue;
-      if (hz.type === 'oil') { if (!(c.oil > 0)) { c.oil = 1.7; if (c.human) { fx.shake = Math.max(fx.shake, 0.35); sfx('pass'); } } }
-      else if (!(c.punct > 0)) { c.punct = 2.6; for (let j = 0; j < 12; j++) sparkFx.emit(c.x, c.y + 0.35, c.z, (Math.random() - 0.5) * 11, 2 + Math.random() * 6, (Math.random() - 0.5) * 11, 0.45, 1.5, 0.35, 1, 0.86, 0.3, 1, 0.95); if (c.human) { fx.shake = Math.max(fx.shake, 0.7); sfx('boom'); } }
+      if (hz.type === 'oil') { if (!(c.oil > 0)) { c.oil = 1.7; if (c.human) { fx.shake = Math.max(fx.shake, 0.35); sfx('pass'); hitFx('oil'); } } }
+      else if (!(c.punct > 0)) { c.punct = 2.6; for (let j = 0; j < 12; j++) sparkFx.emit(c.x, c.y + 0.35, c.z, (Math.random() - 0.5) * 11, 2 + Math.random() * 6, (Math.random() - 0.5) * 11, 0.45, 1.5, 0.35, 1, 0.86, 0.3, 1, 0.95); if (c.human) { fx.shake = Math.max(fx.shake, 0.7); sfx('boom'); hitFx('caltrops'); } }
     }
   }
   for (let k = mines.length - 1; k >= 0; k--) {
