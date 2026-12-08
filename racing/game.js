@@ -1,3 +1,6 @@
+/* one boot per page: an in-place retry re-imports this module with a fresh buster, and a second instance must not build a second renderer */
+if (window.__bootOnce) throw new Error('game already booting');
+window.__bootOnce = 1;
 import * as THREE from 'three';
 import { GLTFLoader } from './GLTFLoader.js';
 import { DRACOLoader } from './DRACOLoader.js';
@@ -2478,7 +2481,7 @@ function openCars() {
   const L = CARLIST;
   if (carBrowse < 0) carBrowse = Math.max(0, L.indexOf(S.env));
   carIdx = carBrowse;
-  const s = scrStage('racing/ui/garage-art.jpg', 1280, 720, '', true, openCarsPortrait);
+  const s = scrStage('racing/ui/garage-art.webp', 1280, 720, '', true, openCarsPortrait);
   if (s.portrait) return;
   const id = L[carIdx], best = bestAll()[id];
   const pic = s.mk('img', 'left:398px;top:288px;width:484px;height:280px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 16px 22px rgba(0,0,0,.8))');
@@ -2721,7 +2724,7 @@ function openGaragePortrait(api) {
 }
 function openGarage() {
   scrOpenFn = openGarage;
-  const s = scrStage('racing/ui/garage-art.jpg', 1280, 720, '', true, openGaragePortrait);
+  const s = scrStage('racing/ui/garage-art.webp', 1280, 720, '', true, openGaragePortrait);
   if (s.portrait) return;
   [['upg', 'تطوير'], ['cos', 'مظهر']].forEach((t, i) => {
     const on = garMode === t[0];
@@ -2913,7 +2916,7 @@ function closeSettings() { if (setEl) setEl.classList.remove('on'); }
   const sb = $('#setBtn'), adv = $('#adv');
   if (sb) sb.onclick = () => { sfx('click'); audioInit(); openSettings(); };
   const ax = $('#advX'); if (ax) ax.onclick = () => { adv.classList.remove('on'); sb.setAttribute('aria-expanded', 'false'); sfx('click'); };
-  const SCREEN_ART = { 'الجراج': 'racing/ui/garage-art.jpg', 'السيارات': 'racing/ui/garage-art.jpg', 'التحديات': 'racing/screens/challenges.jpg', 'التحديات اليومية': 'racing/screens/challenges.jpg', 'الترتيب': 'racing/screens/leaderboard.jpg', 'المتجر': 'racing/screens/store.jpg', 'طور القصة': 'racing/screens/challenges.jpg', 'الإعدادات': 'racing/screens/settings.jpg' };
+  const SCREEN_ART = { 'الجراج': 'racing/ui/garage-art.webp', 'السيارات': 'racing/ui/garage-art.webp', 'التحديات': 'racing/screens/challenges.jpg', 'التحديات اليومية': 'racing/screens/challenges.jpg', 'الترتيب': 'racing/screens/leaderboard.jpg', 'المتجر': 'racing/screens/store.jpg', 'طور القصة': 'racing/screens/challenges.jpg', 'الإعدادات': 'racing/screens/settings.jpg' };
   const stubOpen = (t) => { const s = $('#scrT'); if (s) s.textContent = t; const el = $('#scr'); if (el) { const a = SCREEN_ART[t]; el.style.backgroundImage = a ? 'url(' + a + ')' : 'none'; el.classList.add('on'); } };
   document.querySelectorAll('#menu [data-st]').forEach((el) => { el.addEventListener('click', () => { const t = el.getAttribute('data-st'); if (!t) return; sfx('click'); audioInit(); if (t === 'المتجر') { openStore(); return; } if (t === 'التحديات' || t === 'التحديات اليومية') { openChallenges(); return; } if (t === 'الترتيب') { openBoard(true); return; } if (t === 'السيارات') { openCars(); return; } if (t === 'طور القصة') { openChamp(); return; } stubOpen(t); }); });
   { const gb = $('#garageBtn'); if (gb) gb.addEventListener('click', () => { sfx('click'); audioInit(); openGarage(); });
