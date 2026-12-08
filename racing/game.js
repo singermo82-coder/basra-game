@@ -630,7 +630,9 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
   const code = FAN[ENV.flag === undefined ? S.env : (({ eg: 'egypt', sa: 'saudi', ae: 'uae', qa: 'qatar', kw: 'kuwait', jo: 'jordan', ma: 'morocco', ps: 'palestine', lb: 'lebanon' })[ENV.flag] || S.env)] || null;
   crowd.length = 0;
   if (!code) return;
-  const TIERS = 4, RISE = 1.05, DEPTH = 2.35, BASE = BARR + 3.4;
+  // eight shallow steps instead of four deep ones: a person is 1.75 tall, so a 0.55 rise shows each row's head
+  // and shoulders above the row in front and the stand reads as rows going back, which is what a grandstand is
+  const TIERS = 8, RISE = 0.55, DEPTH = 1.2, BASE = BARR + 3.4;
   // one atlas per country: eight fan sprites in a 4x2 grid, one request and one draw call for the
   // whole stand; each quad is one person and picks its cell per instance in the vertex shader
   // the fan atlas is decoration and nothing waits on it: the stand is built on a canvas stand-in that exists
@@ -679,22 +681,38 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
   // one quad per tier per segment, the cell baked for that tier: the front cell holds three fans big enough
   // to read as people, the back cells hold six, twelve and twenty smaller ones, so the stands stay full
   // without spending more instances than the old band tiles
-  const H = 2.9;
+  // each atlas cell holds a grid of separate fans, measured off the art: cell 0 is 3x1, cell 1 is 4x2,
+  // cell 2 is 4x3 and cell 3 is 5x4. One instance can therefore show one person instead of a packed block,
+  // which is what turned the old crowd into identical posts
+  const CELL_GRID = [[3, 1], [4, 2], [4, 3], [5, 4]];
+  const SUBS = [];
+  {
+    const cw0 = 1 / ATL_C, ch0 = 1 / ATL_R;
+    for (let c = 0; c < CELL_GRID.length; c++) {
+      const gc = CELL_GRID[c][0], gr = CELL_GRID[c][1];
+      const ox = (c % ATL_C) * cw0, oy = 1 - (Math.floor(c / ATL_C) + 1) * ch0;
+      for (let gy = 0; gy < gr; gy++) for (let gx = 0; gx < gc; gx++) SUBS.push([ox + gx * cw0 / gc, oy + (gr - 1 - gy) * ch0 / gr, cw0 / gc, ch0 / gr]);
+    }
+  }
+  const H = 1.75;
   // one quad every ~3.3 world units per tier per side, the same spacing the old band tiles used, so the
   // instance count matches the live build while each cell carries bigger fans at the front
-  const STEP = Math.max(1, Math.round(3.3 / SP));
+  // one person every ~1.1 world units along each step, which is shoulder to shoulder at this size
+  const STEP = Math.max(1, Math.round(0.85 / SP));
   const W = SP * STEP * 1.02;
   const people = [];
   for (const sd of [-1, 1]) {
     for (let k = 0; k < TIERS; k++) {
-      const lat0 = (BASE + k * DEPTH + DEPTH * 0.55) * sd;
-      const y0 = (k + 1) * RISE;
+      const lat0 = (BASE + k * DEPTH + DEPTH * 0.15) * sd;   // stand at the front of the step so the row behind hides the bare tread
+      const y0 = k * RISE;
+      const h = H * (1 - 0.035 * k);
       for (let i = 0; i < NN; i += STEP) {
         const im = (i + Math.floor(STEP / 2)) % NN;
-        const lat = lat0 + (Math.random() - 0.5) * 0.1;
+        const lat = lat0 + (Math.random() - 0.5) * 0.12;
         const x = px[im] + tz[im] * lat, z = pz[im] - tx[im] * lat;
-        const yaw = Math.atan2(tx[im], tz[im]) + (sd > 0 ? Math.PI : 0) + (Math.random() - 0.5) * 0.04;
-        people.push({ x, y: py[im] + y0 + H / 2 - 0.05, z, yaw, h: H, tier: k, cell: k });
+        const yaw = Math.atan2(tx[im], tz[im]) + (sd > 0 ? Math.PI : 0) + (Math.random() - 0.5) * 0.05;
+        const sb = SUBS[(Math.random() * SUBS.length) | 0];
+        people.push({ x, y: py[im] + y0 + h / 2, z, yaw, h, tier: k, sub: sb, flip: Math.random() < 0.5 });
       }
     }
   }
@@ -715,16 +733,16 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
   people.forEach((it, n) => {
     _cq.setFromEuler(_ce.set(0, it.yaw, 0));
     _cv.set(it.x, it.y, it.z);
-    _cs.set(W, it.h, 1);
+    const du = it.sub[2], dv = it.sub[3];
+    _cs.set(it.h * (du * 768) / (dv * 688) * (it.flip ? -1 : 1), it.h, 1);
     _cm4.compose(_cv, _cq, _cs);
     im.setMatrixAt(n, _cm4);
-    const c = it.cell;
-    cellAttr[n * 4] = (c % ATL_C) * cw;
-    cellAttr[n * 4 + 1] = 1 - (Math.floor(c / ATL_C) + 1) * chh;
-    cellAttr[n * 4 + 2] = cw;
-    cellAttr[n * 4 + 3] = chh;
+    cellAttr[n * 4] = it.sub[0];
+    cellAttr[n * 4 + 1] = it.sub[1];
+    cellAttr[n * 4 + 2] = it.sub[2];
+    cellAttr[n * 4 + 3] = it.sub[3];
     phaseAttr[n] = Math.random() * 6.283;
-    col.setScalar(Math.min(1.08, (1 - it.tier * 0.12) * (0.92 + Math.random() * 0.14)));
+    col.setScalar(Math.min(1.06, (1 - it.tier * 0.05) * (0.9 + Math.random() * 0.16)));
     im.setColorAt(n, col);
   });
   plane.setAttribute('aCell', new THREE.InstancedBufferAttribute(cellAttr, 4));
