@@ -2319,6 +2319,7 @@ addEventListener('resize', () => { clearTimeout(scrRotT); scrRotT = setTimeout(s
 function openBoardPortrait(api) {
   const W = innerWidth, best = bestAll(), stt = statAll();
   const veil = api.mk('div', 'inset:0;background:rgba(5,4,6,.55);backdrop-filter:blur(7px) saturate(.85)');
+  api.mk('div', 'left:0;top:26px;width:100%;height:44px;justify-content:center;font:800 24px/44px Cairo,sans-serif;color:#ffdf9a;text-shadow:0 0 16px rgba(255,140,40,.65)', 'الترتيب').className = 'ln';
   const val = (c) => boardTab === 'lap' ? (best[c] == null ? null : best[c]) : (stt['w:' + c] || 0);
   const keys = Object.keys(CLBL);
   const list = keys.slice().sort((a, b) => { const A = val(a), B = val(b); if (A == null && B == null) return 0; if (A == null) return 1; if (B == null) return -1; return boardTab === 'lap' ? A - B : B - A; });
@@ -2333,15 +2334,17 @@ function openBoardPortrait(api) {
     ctryBoardLoad();
     const mine = ctryNow();
     const pill = (top, h, w) => api.mk('div', 'left:' + Math.round((W - w) / 2) + 'px;top:' + top + 'px;width:' + w + 'px;height:' + h + 'px;border-radius:' + Math.round(h / 2) + 'px;background:rgba(8,6,8,.7);box-shadow:0 0 0 1px rgba(255,190,90,.3)');
-    pill(134, 30, Math.min(W - 40, 300));
-    api.mk('div', 'left:16px;top:138px;width:' + (W - 32) + 'px;height:22px;justify-content:center;font:800 13px/22px Cairo,sans-serif;color:#ffd27a', 'ترتيب ' + CTRY_LABEL[mine]).className = 'ln';
-    if (ctryBoard.busy) { pill(182, 44, Math.min(W - 40, 320)); api.mk('div', 'left:16px;top:180px;width:' + (W - 32) + 'px;height:40px;justify-content:center;font:800 15px/40px Cairo,sans-serif;color:#cfc3ae', 'بنجيب الترتيب…').className = 'ln'; return; }
+    const lbl = (top) => api.mk('div', 'left:16px;top:' + top + 'px;width:' + (W - 32) + 'px;height:22px;justify-content:center;font:800 13px/22px Cairo,sans-serif;color:#ffd27a', 'ترتيب ' + CTRY_LABEL[mine]).className = 'ln';
+    if (ctryBoard.busy) { pill(134, 30, Math.min(W - 40, 300)); lbl(138); pill(182, 44, Math.min(W - 40, 320)); api.mk('div', 'left:16px;top:180px;width:' + (W - 32) + 'px;height:40px;justify-content:center;font:800 15px/40px Cairo,sans-serif;color:#cfc3ae', 'بنجيب الترتيب…').className = 'ln'; return; }
     if (!ctryBoard.rows || !ctryBoard.rows.length) {
       if (veil) veil.remove();   /* an empty board shows the panel art sharp, the same as the wide layout */
-      pill(182, 44, Math.min(W - 40, 320));
-      api.mk('div', 'left:16px;top:186px;width:' + (W - 32) + 'px;height:40px;justify-content:center;font:800 15px/40px Cairo,sans-serif;color:#cfc3ae', ctryBoard.err === 'offline' ? 'مفيش اتصال دلوقتي' : 'لسه محدش كسب سباق').className = 'ln';
+      const ptop = Math.round(W * 0.49);   /* the row area starts under the podium, wherever the art lands */
+      api.mk('div', 'left:0;top:' + ptop + 'px;width:100%;height:' + Math.max(140, innerHeight - ptop) + 'px;background:#0b0a0c;border-top:2px solid rgba(255,190,90,.35)');
+      lbl(ptop + 26);
+      api.mk('div', 'left:16px;top:' + (ptop + 74) + 'px;width:' + (W - 32) + 'px;height:40px;justify-content:center;font:800 15px/40px Cairo,sans-serif;color:#cfc3ae', ctryBoard.err === 'offline' ? 'مفيش اتصال دلوقتي' : 'لسه محدش كسب سباق').className = 'ln';
       return;
     }
+    pill(134, 30, Math.min(W - 40, 300)); lbl(138);
     ctryBoard.rows.slice(0, 7).forEach((r, i) => {
       const y = 168 + i * 62;
       api.mk('div', 'left:16px;top:' + y + 'px;width:' + (W - 32) + 'px;height:54px;border-radius:14px;background:rgba(12,10,10,.6);box-shadow:inset 0 0 0 2px ' + (i < 3 ? 'rgba(255,196,80,.55)' : 'rgba(255,255,255,.1)'));
@@ -2386,7 +2389,7 @@ function openBoard(fresh) {
     const mine = ctryNow();
     s.mk('div', 'left:283px;top:336px;width:700px;height:24px;justify-content:center;font:800 15px/24px Cairo,sans-serif;color:#ffd27a', 'ترتيب ' + CTRY_LABEL[mine]).className = 'ln';
     if (ctryBoard.busy) { s.mk('div', 'left:283px;top:400px;width:700px;height:40px;justify-content:center;font:800 15px/40px Cairo,sans-serif;color:#cfc3ae', 'بنجيب الترتيب…').className = 'ln'; return; }
-    if (!ctryBoard.rows || !ctryBoard.rows.length) { s.mk('div', 'left:283px;top:400px;width:700px;height:40px;justify-content:center;font:800 15px/40px Cairo,sans-serif;color:#cfc3ae', ctryBoard.err === 'offline' ? 'مفيش اتصال دلوقتي' : 'لسه محدش كسب سباق').className = 'ln'; return; }
+    if (!ctryBoard.rows || !ctryBoard.rows.length) { s.mk('div', 'left:283px;top:330px;width:700px;height:430px;background:#0b0a0c;border-top:2px solid rgba(255,190,90,.35)'); s.mk('div', 'left:283px;top:400px;width:700px;height:40px;justify-content:center;font:800 15px/40px Cairo,sans-serif;color:#cfc3ae', ctryBoard.err === 'offline' ? 'مفيش اتصال دلوقتي' : 'لسه محدش كسب سباق').className = 'ln'; return; }
     const tops = [366, 419, 472, 534, 588, 643, 700];
     ctryBoard.rows.slice(0, tops.length).forEach((r, i) => {
       const top = tops[i];
