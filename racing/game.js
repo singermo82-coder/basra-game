@@ -3180,7 +3180,7 @@ setTimeout(a2hShow, 1200);
   function build() {
     el = document.createElement('div');
     el.id = 'introSheet';
-    el.style.cssText = 'position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,4,18,.74);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);direction:rtl';
+    el.style.cssText = 'position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,4,18,.88);direction:rtl';
     el.innerHTML = '<div style="width:min(340px,88vw);border-radius:18px;border:1px solid rgba(244,197,111,.35);background:rgba(24,12,40,.97);padding:18px;text-align:center;font-family:Cairo,sans-serif;color:#f2e6d2"><b style="display:block;color:#ffd45a;font-size:19px;margin-bottom:10px">اسمك إيه؟</b><div style="margin:0 0 12px;text-align:right"><div style="display:flex;gap:6px;align-items:center"><input id="introName" maxlength="16" autocomplete="off" style="flex:1;min-width:0;min-height:46px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#fff;font:800 16px/1 Cairo,sans-serif;padding:0 12px;direction:rtl;text-align:right"><button id="introRoll" aria-label="اسم تاني" style="flex:0 0 auto;width:46px;min-height:46px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#ffd45a;font:800 18px/1 Cairo,sans-serif;cursor:pointer">↻</button></div><div style="font-size:12px;opacity:.72;margin:7px 0 0">بيظهر في الترتيب والغرف</div></div><div style="margin:0 0 12px;text-align:right"><div style="font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px">بلدك · تختارها انت، وتقدر تغيّرها من الإعدادات</div><div id="introCtry" style="display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch"></div></div><button id="introGo" class="go" style="width:100%;min-height:46px;font-weight:900;font-size:17px;margin-bottom:8px">العب مع صحابك</button><button id="introOk" style="width:100%;min-height:40px;font-weight:800">تمام</button></div>';
     document.body.appendChild(el);
     /* the plate is his own pick: the network only decides what is selected when the card opens */
@@ -3220,7 +3220,7 @@ setTimeout(a2hShow, 1200);
     if (inMenu && (!covering || tries <= 0)) { build(); return; }
     if (tries > 0) setTimeout(() => tryShow(tries - 1), 700);
   }
-  setTimeout(() => tryShow(40), 250);
+  setTimeout(() => tryShow(14), 1800);
 })();
 
 /* the header keeps up with the profile once boot answers */
