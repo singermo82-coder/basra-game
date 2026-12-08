@@ -3,7 +3,7 @@ import { GLTFLoader } from './GLTFLoader.js';
 import { DRACOLoader } from './DRACOLoader.js';
 import { RGBELoader } from './RGBELoader.js';
 import { mergeGeometries } from './BufferGeometryUtils.js';
-import { createOnline } from './online.js?v=tab39';
+import { createOnline } from './online.js?v=tab40';
 
 /* Standalone kart racer (name in racing/brand.json). Assets: Kenney engine sounds (CC0), Ferrari 458 model (CC-BY 4.0), karts generated in code. */
 const BRAND = await Promise.race([fetch('./racing/brand.json').then((r) => r.json()), new Promise((r) => setTimeout(() => r(null), 3000))]).then((b) => b || { name: 'Racing' }).catch(() => ({ name: 'Racing' }));
@@ -372,7 +372,7 @@ function buildTrack() {
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.2, 0.9), gm); p.position.set(sx * (WALL - 0.8), 3.1, 0); p.castShadow = true; gant.add(p); }
   const bn = new THREE.Mesh(new THREE.BoxGeometry(WALL * 2, 3, 0.7), [gm, gm, gm, gm, bannerMat, bannerMat]); bn.name = 'startBanner'; bn.position.set(0, 6.4, 0); bn.castShadow = true; gant.add(bn); trackGroup.add(gant);
   /* his race official with the chequered flag, standing on the gravel at the finish line */
-  { const ot = new THREE.TextureLoader().load('./racing/fx/race-official.png?v=tab39'); ot.colorSpace = THREE.SRGBColorSpace;
+  { const ot = new THREE.TextureLoader().load('./racing/fx/race-official.png?v=tab40'); ot.colorSpace = THREE.SRGBColorSpace;
     const om = new THREE.SpriteMaterial({ map: ot, transparent: true, depthWrite: false });
     const off = new THREE.Sprite(om); off.scale.set(6.52, 9.8, 1);
     const lat = ROAD + 0.6, ahead = 4.0; off.position.set(fg.x + tx_of(fg) * ahead + tz_of(fg) * lat, fg.y + 1.22, fg.z + tz_of(fg) * ahead - tx_of(fg) * lat);
@@ -1480,8 +1480,8 @@ function buildMenu() {
       if (!m.dataset.bg) { top.style.backgroundImage = PLATE[S.env] ? 'url(' + PLATE[S.env] + ')' : 'none'; top.style.opacity = 1; m.dataset.top = top === B ? 'B' : 'A'; m.dataset.bg = S.env; }
       else if (m.dataset.bg !== S.env) { back.style.backgroundImage = PLATE[S.env] ? 'url(' + PLATE[S.env] + ')' : 'none'; back.style.opacity = 1; top.style.opacity = 0; m.dataset.top = back === B ? 'B' : 'A'; m.dataset.bg = S.env; } }
     const cv = $('#coinV'), gv = $('#gemV');
-    if (cv) { if (localStorage.getItem('ar-coins') === null) localStorage.setItem('ar-coins', '12750'); cv.textContent = (+localStorage.getItem('ar-coins')).toLocaleString('en-US'); }
-    if (gv) { if (localStorage.getItem('ar-gems') === null) localStorage.setItem('ar-gems', '340'); gv.textContent = (+localStorage.getItem('ar-gems')).toLocaleString('en-US'); }
+    if (cv) cv.textContent = (+localStorage.getItem('ar-coins') || 0).toLocaleString('en-US');
+    if (gv) gv.textContent = (+localStorage.getItem('ar-gems') || 0).toLocaleString('en-US');
   }
   const cs = $('#carSel'); cs.innerHTML = ''; CAR_FILES.forEach((f, k) => { const b = document.createElement('button'); b.className = 'sw' + (S.car === k ? ' on' : ''); b.style.setProperty('--c', CAR_HEX[k]); b.setAttribute('aria-label', CAR_NAMES[k]); b.onclick = () => { S.car = k; saveS(); buildMenu(); sfx('click'); audioInit(); showMenuCar(); }; cs.appendChild(b); });
   const seg = (id, items, cur, cb) => { const el = $(id); el.innerHTML = ''; items.forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; if (v === cur) b.className = 'on'; b.onclick = () => { cb(v); saveS(); buildMenu(); sfx('click'); audioInit(); }; el.appendChild(b); }); };
@@ -1575,9 +1575,11 @@ function showResults() {
   if (newBest) { rows.push(['أفضل زمن جديد', 100]); total += 100; }
   if (champRace && me <= 3) { const c = getChamp(); if (c.round === champRoundAt && c.round < 3) { const b = [300, 400, 600][c.round]; rows.push(['مكافأة البطولة · الجولة ' + (c.round + 1), b]); total += b; c.round++; setChamp(c); } }
   champRace = false;
-  const bank = stCoins() + total; stCoinsSet(bank);
   const gemAward = !player.finished ? RACE_GEMS.dnf : (me === 1 ? RACE_GEMS.win : me <= 3 ? RACE_GEMS.podium : RACE_GEMS.finish);
-  if (gemAward > 0) gemsSet(gemsGet() + gemAward);
+  const raceId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, '') : (String(Date.now()) + Math.random().toString(36).slice(2, 8));
+  if (window.EARN) { EARN.race(raceId, me, total, gemAward); }
+  else { stCoinsSet(stCoins() + total); if (gemAward > 0) gemsSet(gemsGet() + gemAward); }
+  const bank = stCoins();
   let pay = document.getElementById('resPay');
   if (!pay) { pay = document.createElement('div'); pay.id = 'resPay'; const note = document.getElementById('resNote'); if (note && note.parentNode) note.parentNode.insertBefore(pay, note.nextSibling); else document.getElementById('results').appendChild(pay); }
   pay.style.cssText = 'direction:rtl;margin:10px auto 0;max-width:340px;font:600 15px/1.9 Cairo,sans-serif;color:#f2e6d2;text-align:right';
@@ -1791,6 +1793,7 @@ async function ensureVeh(v) {
 }
 async function boot() {
   walletApply(); resize(); addEventListener('resize', resize); applyQuality(); mmInit();
+  if (window.EARN) { EARN.ready.then(() => { buildMenu(); buildGarage(); }); addEventListener('earn:state', () => { if (storeEl && storeEl.classList.contains('on')) drawStore(); if (document.getElementById('gar')) buildGarage(); }); }
   vmodels.kart = buildKarts(CAR_HEX); useVeh(); buildMenu();
   // the splash art is 16:9 and the screen is not, so a blurred cover copy of the same image sits
   // behind it and fills the screen instead of leaving black bands on his phone
@@ -2080,24 +2083,20 @@ function itemsUpdate(dt) {
 
 
 /* ---------- store: his art, three tabs, coins and gems only (no real money) ---------- */
-function stCoins() { return +(localStorage.getItem('ar-coins') || 12750); }
+function stCoins() { return +(localStorage.getItem('ar-coins') || 0); }
 function balTouch() { try { localStorage.setItem('ar-bal-t', String(Date.now())); } catch (e) { } }
 function stCoinsSet(v) { localStorage.setItem('ar-coins', String(v)); balTouch(); const cv = $('#coinV'); if (cv) cv.textContent = v.toLocaleString('en-US'); const gg = $('#garCoins'); if (gg) gg.textContent = v.toLocaleString('en-US'); }
 const RACE_GEMS = { win: 10, podium: 5, finish: 2, dnf: 0 }; /* economy: win / 2nd-3rd / other finish / did not finish */
-function gemsGet() { return +(localStorage.getItem('ar-gems') || 340); }
-function walletCommit(obj) { // a purchase lands in one write, then the mirrors: nothing waits for a back button
+function gemsGet() { return +(localStorage.getItem('ar-gems') || 0); }
+function walletCommit(obj) { // cache only: coins and gems are the server's, this mirrors the rest
   try { localStorage.setItem('ar-wallet', JSON.stringify(Object.assign({ t: Date.now() }, obj))); } catch (e) { }
   try {
-    if (typeof obj.coins === 'number') localStorage.setItem('ar-coins', String(obj.coins));
-    if (typeof obj.gems === 'number') localStorage.setItem('ar-gems', String(obj.gems));
     if (obj.upg) localStorage.setItem('ar-upg', JSON.stringify(obj.upg));
     if (obj.claim) localStorage.setItem('ar-claim', JSON.stringify(obj.claim));
     if (obj.champ) localStorage.setItem('ar-champ', JSON.stringify(obj.champ));
     if (obj.gift) localStorage.setItem('ar-gift', JSON.stringify(obj.gift));
   } catch (e) { }
-  const cv = $('#coinV'); if (cv && typeof obj.coins === 'number') cv.textContent = obj.coins.toLocaleString('en-US');
-  const gg = $('#garCoins'); if (gg && typeof obj.coins === 'number') gg.textContent = obj.coins.toLocaleString('en-US');
-  const gv = $('#gemV'); if (gv && typeof obj.gems === 'number') gv.textContent = obj.gems.toLocaleString('en-US');
+  if (window.EARN) EARN.paint();
 }
 function walletApply() { try { const w = JSON.parse(localStorage.getItem('ar-wallet') || 'null'); if (!w) return;
   const _fresh = (w.t || 0) >= +(localStorage.getItem('ar-bal-t') || 0); /* a snapshot older than the last balance write must not overwrite it */
@@ -2154,18 +2153,27 @@ function drawStore() {
   storeEl.querySelectorAll('.stab').forEach((b, i) => b.classList.toggle('on', i === storeTab));
   storeEl.querySelectorAll('.sx').forEach((b) => {
     const i = +b.dataset.i, it = t.items[i]; if (!it) { b.style.display = 'none'; return; } b.style.display = '';
-    if (t.pay === 'gift') { const got = g.got.indexOf(i) >= 0; b.textContent = got ? 'تم الاستلام' : 'استلام'; b.disabled = got; }
+    if (t.pay === 'gift') {
+      const st = window.EARN ? EARN.state() : null;
+      const wait = !!(st && st.next > Date.now());
+      const done = st ? Math.min(st.streak || 0, 7) : 0;
+      const slotDay = i < 5 ? i + 1 : 7;
+      const r = (st && st.daily && st.daily[slotDay - 1]) || { coins: 0, gems: 0 };
+      b.textContent = i === 0 ? (wait ? 'استلمت' : 'استلام') : (done >= slotDay ? 'تم' : r.coins.toLocaleString('en-US') + ' عملة');
+      b.disabled = i !== 0 || wait;
+    }
     else if (t.pay === 'gem') { b.textContent = it[1] + ' جوهرة'; b.disabled = gemsGet() < it[1]; }
     else { b.textContent = it[1].toLocaleString('en-US') + ' عملة'; b.disabled = stCoins() < it[1]; }
   });
   storeBar();
 }
+const STORE_ITEM = [['x_c1', 'x_c2', 'x_c3', 'x_c4', 'x_c5', 'x_c6'], ['x_g1', 'x_g2', 'x_g3', 'x_g4', 'x_g5', 'x_g6']];
 function buyStore(i, btn) {
   const t = STORE_TABS[storeTab], it = t.items[i]; if (!it) return;
-  if (t.pay === 'gift') { const g = giftState(); if (g.got.indexOf(i) >= 0) return; g.got.push(i); localStorage.setItem('ar-gift', JSON.stringify(g)); walletCommit(it[1] === 0 ? { coins: stCoins() + it[0], gift: g } : { gems: gemsGet() + it[0], gift: g }); }
-  else if (t.pay === 'gem') { if (gemsGet() < it[1]) return; walletCommit({ coins: stCoins() + it[0], gems: gemsGet() - it[1] }); }
-  else { if (stCoins() < it[1]) return; walletCommit({ coins: stCoins() - it[1], gems: gemsGet() + it[0] }); }
-  sfx('click'); drawStore();
+  if (!window.EARN) return;
+  if (t.pay === 'gift') { EARN.claim().then(() => { drawStore(); }); sfx('click'); return; }
+  const key = STORE_ITEM[t.pay === 'gem' ? 0 : 1][i]; if (!key) return;
+  EARN.buy(key).then((r) => { if (r.ok) sfx('click'); drawStore(); });
 }
 
 /* ---------- his-art screens: challenges + leaderboard ---------- */
@@ -2252,7 +2260,7 @@ function openChallengesPortrait(api) {
     const b = api.mk('button', 'left:16px;top:' + (y + 18) + 'px;width:88px;height:50px;font:800 16px/1 Cairo,sans-serif;border-radius:14px;z-index:3');
     b.className = 'bb ' + (got ? 'off' : done ? 'gold' : 'red');
     b.textContent = got ? 'تم' : done ? 'استلم' : 'ابدأ';
-    b.onclick = () => { if (got) return; sfx('click'); if (done) { const c2 = claimAll(); c2.push(k); walletCommit({ claim: c2, coins: stCoins() + rw }); scrClose(); openChallenges(); return; } scrClose(); if (state === 'menu') startGame(); };
+    b.onclick = () => { if (got) return; sfx('click'); if (done) { const c2 = claimAll(); c2.push(k); walletCommit({ claim: c2 }); if (window.EARN) EARN.bonus('ch:' + k); scrClose(); openChallenges(); return; } scrClose(); if (state === 'menu') startGame(); };
   });
 }
 function openChallenges() {
@@ -2275,7 +2283,7 @@ function openChallenges() {
     b.onclick = () => {
       if (got) return;
       sfx('click');
-      if (done) { const c2 = claimAll(); c2.push(k); walletCommit({ claim: c2, coins: stCoins() + rw }); scrClose(); openChallenges(); return; }
+      if (done) { const c2 = claimAll(); c2.push(k); walletCommit({ claim: c2 }); if (window.EARN) EARN.bonus('ch:' + k); scrClose(); openChallenges(); return; }
       scrClose(); if (state === 'menu') startGame();
     };
   });
@@ -2432,7 +2440,7 @@ function openChampPortrait(api) {
   { const allDone = c.round >= 3, b = rowUi(3, 'مكافأة إتمام البطولة', 2000, allDone ? (c.paid ? 'done' : 'now') : 'locked', allDone ? (c.paid ? 'تم الاستلام' : 'جاهزة للاستلام') : 'أكمل الجولات الثلاث');
     b.className = 'bb ' + (allDone && !c.paid ? 'gold' : 'off');
     b.textContent = c.paid ? 'تم' : allDone ? 'استلم' : 'مقفول';
-    b.onclick = () => { if (!allDone || c.paid) return; sfx('click'); c.paid = true; walletCommit({ champ: c, coins: stCoins() + 1000 }); scrClose(); openChamp(); }; }
+    b.onclick = () => { if (!allDone || c.paid) return; sfx('click'); c.paid = true; walletCommit({ champ: c }); if (window.EARN) EARN.bonus('champ:done'); scrClose(); openChamp(); }; }
   { const b = rowUi(4, 'ابدأ البطولة من جديد', null, 'reset', 'من الجولة الأولى');
     b.className = 'bb ' + (c.round === 0 && !c.paid ? 'off' : 'dark');
     b.textContent = 'إعادة';
@@ -2473,7 +2481,7 @@ function openChamp() {
   { const allDone = c.round >= 3, b = rowUi(3, 'مكافأة إتمام البطولة', 2000, allDone ? (c.paid ? 'done' : 'now') : 'locked');
     b.className = 'bb ' + (allDone && !c.paid ? 'gold' : 'off');
     b.textContent = c.paid ? 'تم' : allDone ? 'استلم' : 'مقفول';
-    b.onclick = () => { if (!allDone || c.paid) return; sfx('click'); c.paid = true; walletCommit({ champ: c, coins: stCoins() + 1000 }); scrClose(); openChamp(); };
+    b.onclick = () => { if (!allDone || c.paid) return; sfx('click'); c.paid = true; walletCommit({ champ: c }); if (window.EARN) EARN.bonus('champ:done'); scrClose(); openChamp(); };
   }
   { const b = rowUi(4, 'ابدأ البطولة من جديد', null, 'reset');
     b.className = 'bb ' + (c.round === 0 && !c.paid ? 'off' : 'dark');
@@ -2528,7 +2536,9 @@ function garLevel(k) { return garMode === 'upg' ? upgGet(k) : (cosAll().owned[k]
 function garLevelText(k, lv) { return garMode === 'upg' ? ('المستوى ' + lv + ' من 4') : (lv ? (cosAll().worn[k] ? 'شغّال' : 'مملوكة') : 'غير مملوكة'); }
 function garPrice(k) {
   if (garMode === 'upg') { const u = UPGR.find((x) => x[0] === k); return u ? u[2][upgGet(k)] : undefined; }
-  const it = COS.find((x) => x[0] === k); if (!it) return undefined; return cosAll().owned[k] ? undefined : it[2];
+  if (!window.EARN) return undefined;
+  const it = EARN.state().items[k]; if (!it) return undefined;
+  return cosAll().owned[k] ? undefined : it.prices[0];
 }
 function garBuyLabel(k) {
   if (garMode === 'upg') { const p = garPrice(k); return p === undefined ? 'أقصى مستوى' : 'تطوير'; }
@@ -2536,16 +2546,16 @@ function garBuyLabel(k) {
   return c.worn[k] ? 'خلع' : 'تلبيس';
 }
 function garBuy(k) {
-  if (garMode === 'upg') {
-    const p = garPrice(k); if (p === undefined || stCoins() < p) return false;
-    const na = upgAll(); na.team = na.team || {}; na.team[k] = upgGet(k) + 1;
-    walletCommit({ coins: stCoins() - p, upg: na }); statAdd('upg'); return true;
-  }
-  const it = COS.find((x) => x[0] === k); if (!it) return false;
-  const c = cosAll();
-  if (!c.owned[k]) { if (stCoins() < it[2]) return false; c.owned[k] = true; c.worn[k] = true; cosSave(c); walletCommit({ coins: stCoins() - it[2] }); }
-  else { c.worn[k] = !c.worn[k]; cosSave(c); }
-  cosApply(player && player.root); cosApply(menuCar && menuCar.root); return true;
+  if (!window.EARN) return false;
+  const p = garPrice(k);
+  if (garMode === 'upg' && (p === undefined || stCoins() < p)) return false;
+  if (garMode === 'cos' && p !== undefined && gemsGet() < p) return false;
+  EARN.buy(k).then((r) => {
+    if (!r.ok) return;
+    if (garMode === 'upg') statAdd('upg');
+    cosApply(player && player.root); cosApply(menuCar && menuCar.root); buildGarage();
+  });
+  return true;
 }
 const UPGR = [['tyres','الإطارات',[400,900,1800,3200]],['engine','المحرك',[500,1100,2200,4000]],['nitro','النيترو',[350,800,1600,2800]],['brakes','الفرامل',[300,700,1400,2400]],['chassis','الشاسيه',[450,1000,2000,3600]]];
 function upgAll() { // one shared team garage for all nine cars; old per-car saves migrate to the highest level owned
@@ -2560,7 +2570,7 @@ function upgAll() { // one shared team garage for all nine cars; old per-car sav
 }
 function upgGet(k) { const a = upgAll(); return (a.team && a.team[k]) || 0; }
 function upgSet(k, v) { const a = upgAll(); a.team = a.team || {}; a.team[k] = v; localStorage.setItem('ar-upg', JSON.stringify(a)); }
-function coinsGet() { return +(localStorage.getItem('ar-coins') || 12750); }
+function coinsGet() { return +(localStorage.getItem('ar-coins') || 0); }
 function coinsSet(v) { localStorage.setItem('ar-coins', String(v)); const cv = $('#coinV'); if (cv) cv.textContent = v.toLocaleString('en-US'); const gg = $('#garCoins'); if (gg) gg.textContent = v.toLocaleString('en-US'); }
 let garSel = 'tyres';
 function buildGarage() {
@@ -2572,7 +2582,7 @@ function buildGarage() {
   const nm = $('#garName'), lvl = $('#garLvl'), pv = $('#garPrice'), buy = $('#garBuy'), cc = $('#garCoins'), car = $('#garCar');
   if (nm) nm.textContent = cur[1];
   if (lvl) lvl.textContent = 'المستوى ' + lv + ' من 4';
-  if (pv) pv.textContent = price === undefined ? '—' : price.toLocaleString('en-US');
+  if (pv) pv.textContent = (garMode === 'cos' ? '◆ ' : '') + (price === undefined ? '—' : price.toLocaleString('en-US'));
   if (cc) cc.textContent = coinsGet().toLocaleString('en-US');
   if (buy) { const can = price !== undefined && coinsGet() >= price; buy.disabled = !can; buy.textContent = price === undefined ? 'أقصى مستوى' : 'تطوير'; }
   if (car) car.src = 'racing/env/cars/' + S.env + '.webp';
@@ -2730,7 +2740,7 @@ function closeSettings() { if (setEl) setEl.classList.remove('on'); }
   document.querySelectorAll('#menu [data-st]').forEach((el) => { el.addEventListener('click', () => { const t = el.getAttribute('data-st'); if (!t) return; sfx('click'); audioInit(); if (t === 'المتجر') { openStore(); return; } if (t === 'التحديات' || t === 'التحديات اليومية') { openChallenges(); return; } if (t === 'الترتيب') { openBoard(); return; } if (t === 'السيارات') { openCars(); return; } if (t === 'طور القصة') { openChamp(); return; } stubOpen(t); }); });
   { const gb = $('#garageBtn'); if (gb) gb.addEventListener('click', () => { sfx('click'); audioInit(); openGarage(); });
     const gbk = $('#garBack'); if (gbk) gbk.onclick = () => { sfx('click'); $('#gar').classList.remove('on'); };
-    const gbuy = $('#garBuy'); if (gbuy) gbuy.onclick = () => { const cur = UPGR.find((u) => u[0] === garSel) || UPGR[0]; const lv = upgGet(cur[0]); const price = cur[2][lv]; if (price === undefined || coinsGet() < price) return; const na = upgAll(); na[S.env] = na[S.env] || {}; na[S.env][cur[0]] = lv + 1; walletCommit({ coins: coinsGet() - price, upg: na }); statAdd('upg'); sfx('click'); buildGarage(); };
+    const gbuy = $('#garBuy'); if (gbuy) gbuy.onclick = () => { const k = garSel; if (garBuy(k)) sfx('click'); };
     const sx = $('#scrX'); if (sx) sx.onclick = () => { sfx('click'); $('#scr').classList.remove('on'); };
     const nc = $('#navCars'); if (nc) nc.addEventListener('click', () => { sfx('click'); audioInit(); openCars(); }); }
   if (matchMedia('(pointer:fine)').matches && innerWidth >= 700) { const hn = $('#hint'); if (hn) hn.innerHTML = 'الأسهم ← → للتوجيه · Space نيترو · E سلاح · C كاميرا'; }

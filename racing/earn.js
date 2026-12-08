@@ -1,0 +1,311 @@
+/* عرب رش — earning layer.
+   Coins and gems belong to the server. This file is the only place in the page
+   that asks for a balance change: it signs the player in with a random device id
+   (no login screen), keeps a local cache so the garage and the store still work
+   with no network, and replays whatever happened while the network was down.
+
+   Nothing here is trusted with a number. Every call is an intent - "claim my
+   daily", "buy the neon", "I finished 2nd" - and the server decides the amount.
+   The local cache is a prediction: it is overwritten by the server's answer the
+   moment one arrives, so a refusal shows up as a corrected balance, not a debt.
+
+   Load this before game.js. game.js reads ar-coins / ar-gems / ar-cos / ar-upg
+   exactly as it did before; this file is what writes them now. */
+(function () {
+  'use strict';
+
+  const SB = 'https://fmqseuzljkuzpwawmdud.supabase.co/rest/v1/rpc/';
+  const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtcXNldXpsamt1enB3YXdtZHVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MDg0MjMsImV4cCI6MjExMTE4NDQyM30.WdBy-yc_VCteR6-qaimY9wj3aaJipNwz1hcWNj9NO_o';
+  const TTL = 9000;                  /* ms a call may hang before it counts as offline */
+  const LSID = 'ar-earn-id';         /* this device's secret, never leaves the device but as a hash */
+  const LSC = 'ar-earn-c';           /* last state the server gave us */
+  const LSQ = 'ar-earn-q';           /* intents that have not been confirmed yet */
+
+  /* Fill these in the day he has an account. Until then adStart() reports
+     'no-network' and no ad script is loaded anywhere in the page.
+     postback is the URL the network calls from its own server, with {nonce}
+     and {sig} replaced by the network's macro names. */
+  const AD = {
+    name: null,
+    url: null,                       /* e.g. 'https://.../rewarded?n={nonce}' */
+    postback: 'https://fmqseuzljkuzpwawmdud.supabase.co/functions/v1/ad-postback?n={nonce}&s={sig}'
+  };
+
+  const S = {
+    coins: 0, gems: 0, owned: {}, items: {}, daily: [], streak: 0,
+    next: 0, bonus: [], online: false, booted: false
+  };
+
+  const listeners = {};
+  function on(ev, fn) { (listeners[ev] || (listeners[ev] = [])).push(fn); return EARN; }
+  function emit(ev, data) { (listeners[ev] || []).forEach((fn) => { try { fn(data); } catch (e) { } }); }
+
+  /* ---------------------------------------------------------------- id ---- */
+  function secret() {
+    let s = null;
+    try { s = localStorage.getItem(LSID); } catch (e) { }
+    if (s && /^[A-Za-z0-9_-]{24,80}$/.test(s)) return s;
+    const b = new Uint8Array(24);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b);
+    else for (let i = 0; i < b.length; i++) b[i] = Math.floor(Math.random() * 256);
+    s = Array.prototype.map.call(b, (x) => ('0' + x.toString(16)).slice(-2)).join('');
+    try { localStorage.setItem(LSID, s); } catch (e) { }
+    return s;
+  }
+
+  function playerName() {
+    try { return (localStorage.getItem('aq-name') || '').slice(0, 16); } catch (e) { return ''; }
+  }
+
+  /* --------------------------------------------------------------- wire ---- */
+  function rpc(fn, body) {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => { try { ctl.abort(); } catch (e) { } }, TTL) : null;
+    return fetch(SB + fn, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {}),
+      signal: ctl ? ctl.signal : undefined
+    }).then((r) => {
+      if (timer) clearTimeout(timer);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).catch((e) => { if (timer) clearTimeout(timer); throw e; });
+  }
+
+  /* --------------------------------------------------------------- state --- */
+  function apply(st, silent) {
+    if (!st) return S;
+    if (typeof st.coins === 'number') S.coins = st.coins;
+    if (typeof st.gems === 'number') S.gems = st.gems;
+    if (st.owned) S.owned = st.owned;
+    if (st.items) S.items = st.items;
+    if (st.daily) S.daily = st.daily;
+    if (typeof st.streak === 'number') S.streak = st.streak;
+    if (st.next_claim_at !== undefined) S.next = st.next_claim_at ? Date.parse(st.next_claim_at) : 0;
+    if (st.bonus) S.bonus = st.bonus;
+    mirror();
+    if (!silent) { paint(); emit('state', S); }
+    return S;
+  }
+
+  /* the local cache, written in the shapes game.js already reads */
+  function mirror() {
+    try {
+      localStorage.setItem('ar-coins', String(S.coins));
+      localStorage.setItem('ar-gems', String(S.gems));
+      localStorage.setItem('ar-bal-t', String(Date.now()));
+      const cos = { owned: {}, worn: {} }, upg = { team: {} };
+      Object.keys(S.owned).forEach((k) => {
+        const it = S.items[k] || {}, o = S.owned[k] || {};
+        if (it.kind === 'upgrade') upg.team[k] = o.lv || 1;
+        else if (it.kind === 'cosmetic') { cos.owned[k] = true; if (o.worn) cos.worn[k] = true; }
+      });
+      localStorage.setItem('ar-cos', JSON.stringify(cos));
+      localStorage.setItem('ar-upg', JSON.stringify(upg));
+      localStorage.setItem('ar-claim', JSON.stringify(S.bonus.filter((k) => k.indexOf('ch:') === 0).map((k) => k.slice(3))));
+      if (S.bonus.indexOf('champ:done') >= 0) {
+        let c = {};
+        try { c = JSON.parse(localStorage.getItem('ar-champ') || '{}') || {}; } catch (e) { }
+        c.paid = true;
+        localStorage.setItem('ar-champ', JSON.stringify(c));
+      }
+      localStorage.setItem(LSC, JSON.stringify({
+        coins: S.coins, gems: S.gems, owned: S.owned, items: S.items, daily: S.daily,
+        streak: S.streak, next: S.next, bonus: S.bonus, t: Date.now()
+      }));
+    } catch (e) { }
+  }
+
+  function paint() {
+    const c = document.getElementById('coinV'); if (c) c.textContent = S.coins.toLocaleString('en-US');
+    const g = document.getElementById('gemV'); if (g) g.textContent = S.gems.toLocaleString('en-US');
+    const gc = document.getElementById('garCoins'); if (gc) gc.textContent = S.coins.toLocaleString('en-US');
+  }
+
+  /* --------------------------------------------------------------- queue --- */
+  function qRead() { try { return JSON.parse(localStorage.getItem(LSQ) || '[]') || []; } catch (e) { return []; } }
+  function qWrite(q) { try { localStorage.setItem(LSQ, JSON.stringify(q.slice(-60))); } catch (e) { } }
+  function qPush(op) { const q = qRead(); q.push(op); qWrite(q); flush(); }
+
+  let flushing = false;
+  function flush() {
+    if (flushing) return Promise.resolve();
+    const q = qRead();
+    if (!q.length) return Promise.resolve();
+    flushing = true;
+    const op = q[0];
+    return rpc(op.f, op.b).then((st) => {
+      const rest = qRead(); rest.shift(); qWrite(rest);
+      S.online = true;
+      if (st && st.ok) apply(st.state || st);
+      else {
+        if (st && st.state) apply(st.state);
+        emit('refused', { op: op, err: (st && st.err) || 'refused' });
+      }
+      flushing = false;
+      return flush();
+    }).catch(() => {
+      flushing = false;
+      S.online = false;
+      emit('offline', null);
+    });
+  }
+
+  /* ---------------------------------------------------------------- boot --- */
+  function legacySave() {
+    try {
+      const c = parseInt(localStorage.getItem('ar-coins') || '0', 10) || 0;
+      const g = parseInt(localStorage.getItem('ar-gems') || '0', 10) || 0;
+      return (c > 0 || g > 0) ? { coins: c, gems: g } : null;
+    } catch (e) { return null; }
+  }
+
+  let bootP = null;
+  function boot() {
+    if (bootP) return bootP;
+    bootP = new Promise((resolve) => {
+      let cached = null;
+      try { cached = JSON.parse(localStorage.getItem(LSC) || 'null'); } catch (e) { }
+      const legacy = cached ? null : legacySave();     /* read before anything rewrites ar-coins */
+      if (cached) {
+        apply({
+          coins: cached.coins, gems: cached.gems, owned: cached.owned, items: cached.items,
+          daily: cached.daily, streak: cached.streak, bonus: cached.bonus,
+          next_claim_at: cached.next ? new Date(cached.next).toISOString() : null
+        }, true);
+        paint();
+      }
+      rpc('earn_boot', { p_secret: secret(), p_legacy: legacy, p_name: playerName() })
+        .then((st) => {
+          if (st && st.ok) { S.online = true; S.booted = true; apply(st); }
+          else { S.online = false; paint(); }
+          resolve(S);
+          if (qRead().length) flush();
+        })
+        .catch(() => { S.online = false; paint(); emit('offline', null); resolve(S); });
+    });
+    return bootP;
+  }
+
+  /* ------------------------------------------------------------ mutations -- */
+
+  /* a finished race: id keeps a repeat from paying twice, the server bounds the amount */
+  function race(id, place, coins, gems) {
+    coins = Math.max(0, Math.round(coins || 0));
+    gems = Math.max(0, Math.round(gems || 0));
+    S.coins += coins; S.gems += gems;
+    mirror(); paint(); emit('state', S);
+    qPush({ f: 'earn_race', b: { p_secret: secret(), p_race: String(id), p_place: place, p_coins: coins, p_gems: gems } });
+    return Promise.resolve({ ok: true, local: true, coins: coins, gems: gems });
+  }
+
+  /* daily claim: the server owns the 24 hour gap, so a second tap does nothing */
+  function claim() {
+    if (S.next && Date.now() < S.next) return Promise.resolve({ ok: false, err: 'too-soon', next: S.next });
+    qPush({ f: 'earn_claim_daily', b: { p_secret: secret() } });
+    return Promise.resolve({ ok: true, local: true });
+  }
+
+  /* challenge / championship payout from the server's whitelist, once each */
+  function bonus(key) {
+    if (S.bonus.indexOf(key) >= 0) return Promise.resolve({ ok: false, err: 'claimed' });
+    qPush({ f: 'earn_bonus', b: { p_secret: secret(), p_key: key } });
+    return Promise.resolve({ ok: true, local: true });
+  }
+
+  /* one purchase: cosmetic (then a free wear toggle), upgrade level, or a pack */
+  function buy(item) {
+    const it = S.items[item];
+    if (!it) return Promise.resolve({ ok: false, err: 'no-item' });
+    const own = S.owned[item];
+    const lv = own ? (own.lv || 1) : 0;
+
+    if (it.kind === 'cosmetic' && own) {
+      own.worn = !own.worn;
+      mirror(); paint(); emit('state', S);
+      qPush({ f: 'earn_buy', b: { p_secret: secret(), p_item: item } });
+      return Promise.resolve({ ok: true, toggled: true });
+    }
+    if (it.kind !== 'cosmetic' && lv >= (it.max || 1)) return Promise.resolve({ ok: false, err: 'max-level' });
+
+    const price = (it.prices || [])[lv];
+    if (price == null) return Promise.resolve({ ok: false, err: 'no-price' });
+    if (it.currency === 'coins' ? S.coins < price : S.gems < price) return Promise.resolve({ ok: false, err: 'poor' });
+
+    if (it.currency === 'coins') S.coins -= price; else S.gems -= price;
+    if (it.gives_coins) S.coins += it.gives_coins;
+    if (it.gives_gems) S.gems += it.gives_gems;
+    if (it.kind !== 'exchange') S.owned[item] = { lv: lv + 1, worn: it.kind === 'cosmetic' };
+
+    mirror(); paint(); emit('state', S);
+    qPush({ f: 'earn_buy', b: { p_secret: secret(), p_item: item } });
+    return Promise.resolve({ ok: true, local: true, price: price });
+  }
+
+  /* ------------------------------------------------------------- rewarded -- */
+  function adAvailable() { return !!AD.url; }
+
+  function adStart() {
+    if (!AD.url) return Promise.resolve({ ok: false, err: 'no-network' });
+    return rpc('earn_ad_start', { p_secret: secret() }).then((st) => {
+      if (!st || !st.ok) return st || { ok: false, err: 'offline' };
+      return { ok: true, nonce: st.nonce, expires_at: st.expires_at, url: AD.url.replace('{nonce}', st.nonce) };
+    }).catch(() => ({ ok: false, err: 'offline' }));
+  }
+
+  function adStatus(nonce) {
+    return rpc('earn_ad_status', { p_secret: secret(), p_nonce: nonce }).then((st) => {
+      if (st && st.ok && st.state) apply(st.state);
+      return st;
+    }).catch(() => ({ ok: false, err: 'offline' }));
+  }
+
+  /* watch a nonce until the network's callback lands, or give up quietly */
+  function adPoll(nonce, tries) {
+    tries = tries || 10;
+    return new Promise((resolve) => {
+      let n = 0;
+      const step = () => {
+        adStatus(nonce).then((st) => {
+          if (st && st.ok && st.credited) return resolve({ ok: true, credited: true });
+          if (++n >= tries) return resolve({ ok: false, err: 'timeout' });
+          setTimeout(step, 3000);
+        });
+      };
+      step();
+    });
+  }
+
+  /* --------------------------------------------------------------- public -- */
+  const EARN = {
+    ready: null,
+    on: on,
+    state: () => S,
+    online: () => S.online,
+    refresh: () => rpc('earn_state', { p_secret: secret() }).then((st) => {
+      if (st && st.ok) { S.online = true; apply(st); }
+      return S;
+    }).catch(() => S),
+    boot: boot,
+    claim: claim,
+    buy: buy,
+    race: race,
+    bonus: bonus,
+    paint: paint,
+    nextClaim: () => S.next,
+    adAvailable: adAvailable,
+    adStart: adStart,
+    adStatus: adStatus,
+    adPoll: adPoll,
+    pending: () => qRead().length,
+    diag: () => ({ online: S.online, booted: S.booted, queued: qRead().length, id: secret().slice(0, 6) + '…', ad: AD.name })
+  };
+
+  window.EARN = EARN;
+  EARN.ready = boot();
+  /* a phone that comes back on the network drains the queue without a reload */
+  addEventListener('online', () => { flush(); EARN.refresh(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && qRead().length) flush(); });
+})();
