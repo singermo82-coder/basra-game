@@ -196,28 +196,33 @@ const CP_EASY = [[0, 0, 0], [420, 0, 2], [700, -120, 6], [760, -360, 9], [600, -
 const CP_VHARD = [[0, 0, 0], [200, 0, 1], [300, -70, 3], [240, -160, 5], [110, -150, 6], [60, -250, 8], [190, -300, 9], [150, -400, 10], [20, -380, 8], [-60, -470, 9], [-200, -430, 10], [-230, -320, 8], [-140, -250, 5], [-190, -140, 2]];
 const _cpCurve = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[2], p[1])), true, 'centripetal');
 const LEN_CAP = _cpCurve(CP_HARD).getLength() * 1.15;   // a longer road means more crowd instances, so cap it
-let CP = (S.diff === 0 ? CP_EASY : S.diff === 2 ? CP_VHARD : CP_HARD).map((p) => p.slice());
-if (((S.env || '').length + (S.diff || 0)) % 2) CP = CP.map((p) => [-p[0], p[1], p[2]]);
-let curve = _cpCurve(CP);
-let LEN = curve.getLength();
-if (LEN > LEN_CAP) {
-  let cx = 0, cz = 0; for (const p of CP) { cx += p[0]; cz += p[1]; } cx /= CP.length; cz /= CP.length;
-  const k = LEN_CAP / LEN; CP = CP.map((p) => [cx + (p[0] - cx) * k, cz + (p[1] - cz) * k, p[2]]);
+const MAXN = 1500;                                       // the cap's longest layout plus headroom, so the buffers never resize
+let CP = [], curve = null, LEN = 0, NN = 0, SP = 0;
+const px = new Float32Array(MAXN), pz = new Float32Array(MAXN), py = new Float32Array(MAXN), tx = new Float32Array(MAXN), tz = new Float32Array(MAXN), cv = new Float32Array(MAXN);
+// the whole road is a function of the layout descriptor, so a level switch rebuilds it in place
+function makeTrackData() {
+  CP = (S.diff === 0 ? CP_EASY : S.diff === 2 ? CP_VHARD : CP_HARD).map((p) => p.slice());
+  if (((S.env || '').length + (S.diff || 0)) % 2) CP = CP.map((p) => [-p[0], p[1], p[2]]);
   curve = _cpCurve(CP); LEN = curve.getLength();
+  if (LEN > LEN_CAP) {
+    let cx = 0, cz = 0; for (const p of CP) { cx += p[0]; cz += p[1]; } cx /= CP.length; cz /= CP.length;
+    const k = LEN_CAP / LEN; CP = CP.map((p) => [cx + (p[0] - cx) * k, cz + (p[1] - cz) * k, p[2]]);
+    curve = _cpCurve(CP); LEN = curve.getLength();
+  }
+  const N = Math.round(LEN / 2.2);
+  const P = curve.getSpacedPoints(N); P.pop();
+  NN = P.length; SP = LEN / NN;
+  for (let i = 0; i < NN; i++) {
+    px[i] = P[i].x; py[i] = P[i].y; pz[i] = P[i].z;
+  }
+  for (let i = 0; i < NN; i++) {
+    const a = (i + NN - 1) % NN, b = (i + 1) % NN; let dx = px[b] - px[a], dz = pz[b] - pz[a]; const l = Math.hypot(dx, dz); tx[i] = dx / l; tz[i] = dz / l;
+  }
+  for (let i = 0; i < NN; i++) {
+    const a = (i + NN - 3) % NN, b = (i + 3) % NN; let d = Math.atan2(tx[b], tz[b]) - Math.atan2(tx[a], tz[a]); d = Math.atan2(Math.sin(d), Math.cos(d)); cv[i] = Math.abs(d) / (6 * SP);
+  }
 }
-const N = Math.round(LEN / 2.2);
-const P = curve.getSpacedPoints(N); P.pop();
-const NN = P.length; const SP = LEN / NN;
-const px = new Float32Array(NN), pz = new Float32Array(NN), py = new Float32Array(NN), tx = new Float32Array(NN), tz = new Float32Array(NN), cv = new Float32Array(NN);
-for (let i = 0; i < NN; i++) {
-  px[i] = P[i].x; py[i] = P[i].y; pz[i] = P[i].z;
-}
-for (let i = 0; i < NN; i++) {
-  const a = (i + NN - 1) % NN, b = (i + 1) % NN; let dx = px[b] - px[a], dz = pz[b] - pz[a]; const l = Math.hypot(dx, dz); tx[i] = dx / l; tz[i] = dz / l;
-}
-for (let i = 0; i < NN; i++) {
-  const a = (i + NN - 3) % NN, b = (i + 3) % NN; let d = Math.atan2(tx[b], tz[b]) - Math.atan2(tx[a], tz[a]); d = Math.atan2(Math.sin(d), Math.cos(d)); cv[i] = Math.abs(d) / (6 * SP);
-}
+makeTrackData();
 const nz = (x, z) => { // smooth value noise
   const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi; const h = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
   const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
@@ -1546,6 +1551,15 @@ function playerInput() {
 }
 // keyboard steering sign: right = +steer means turning toward +r (car's right). Our r vector = (cos h,-sin h)=> heading increases turn toward +x at h=0 ... handled by sign below.
 
+// a level switch swaps the layout descriptor and rebuilds the road in the same document
+function setLevel(v) {
+  if (v === S.diff) return;
+  S.diff = v; saveS();
+  if (state !== 'menu' && typeof toMenu === 'function') toMenu();
+  makeTrackData(); buildTrack();
+  if (typeof showMenuCar === 'function' && models.length) showMenuCar();
+}
+
 /* ---------- menu ---------- */
 function buildMenu() {
   const MENU_CTRY = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'palestine', 'morocco', 'jordan', 'lebanon'];
@@ -1556,7 +1570,7 @@ function buildMenu() {
   const CK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
   { const es = $('#eSel'); es.innerHTML = '';
     // the level sits under the country grid: the player picks the road here and the race starts from it
-    const ls = $('#lvlSel'); if (ls) { ls.innerHTML = ''; [[0, 'سهل'], [1, 'صعب'], [2, 'صعب جدا']].forEach(([v, tt]) => { const b = document.createElement('button'); b.className = v === S.diff ? 'on' : ''; b.textContent = tt; b.onclick = () => { sfx('click'); audioInit(); S.diff = v; saveS(); try { sessionStorage.setItem('aq-autorun', '1'); } catch (e) { } location.reload(); }; ls.appendChild(b); }); }
+    const ls = $('#lvlSel'); if (ls) { ls.innerHTML = ''; [[0, 'سهل'], [1, 'صعب'], [2, 'صعب جدا']].forEach(([v, tt]) => { const b = document.createElement('button'); b.className = v === S.diff ? 'on' : ''; b.textContent = tt; b.onclick = () => { sfx('click'); audioInit(); setLevel(v); startGame(); }; ls.appendChild(b); }); }
     MENU_CTRY.forEach((k) => {
       const b = document.createElement('button'); b.className = 'fc' + (k === S.env ? ' on' : '');
       b.setAttribute('aria-label', LBL[k]); b.dataset.k = k;
@@ -1583,7 +1597,7 @@ function buildMenu() {
   }
   const cs = $('#carSel'); cs.innerHTML = ''; CAR_FILES.forEach((f, k) => { const b = document.createElement('button'); b.className = 'sw' + (S.car === k ? ' on' : ''); b.style.setProperty('--c', CAR_HEX[k]); b.setAttribute('aria-label', CAR_NAMES[k]); b.onclick = () => { S.car = k; saveS(); buildMenu(); sfx('click'); audioInit(); showMenuCar(); }; cs.appendChild(b); });
   const seg = (id, items, cur, cb) => { const el = $(id); el.innerHTML = ''; items.forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; if (v === cur) b.className = 'on'; b.onclick = () => { cb(v); saveS(); buildMenu(); sfx('click'); audioInit(); }; el.appendChild(b); }); };
-  seg('#diffSel', [[0, 'سهل'], [1, 'صعب'], [2, 'صعب جدا']], S.diff, (v) => { if (v === S.diff) return; S.diff = v; saveS(); try { sessionStorage.setItem('aq-autorun', '1'); } catch (e) { } location.reload(); });   // the level owns the road, so the page reloads onto the new layout and starts the race
+  seg('#diffSel', [[0, 'سهل'], [1, 'صعب'], [2, 'صعب جدا']], S.diff, (v) => { if (v === S.diff) return; setLevel(v); buildMenu(); });   // the level owns the road, and switching it rebuilds the road in place
   seg('#lapSel', [[2, '٢'], [3, '٣'], [5, '٥']], S.laps, (v) => { S.laps = v; });
   seg('#fSel', [['auto', 'تلقائي'], ['30', '30 (أبرد)'], ['45', '45'], ['60', '60']], S.fpscap, (v) => { S.fpscap = v; saveS(); });
   seg('#qSel', [['auto', 'تلقائي'], ['low', 'منخفضة'], ['med', 'متوسطة'], ['high', 'عالية']], S.quality, (v) => { S.quality = v; if (v !== 'auto') qLevel = QLEVELS.indexOf(v); else qLevel = matchMedia('(pointer:coarse)').matches ? 1 : 2; applyQuality(); buildTrack(); });
@@ -1602,7 +1616,7 @@ function startGame() { if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOA
   updateCamera(1 / 60);
 }
 let lastCd = 4;
-let pendingStart = !!window.__earlyGo || (() => { try { const a = sessionStorage.getItem('aq-autorun') === '1'; sessionStorage.removeItem('aq-autorun'); return a; } catch (e) { return false; } })();   // a level pick reloads the page, and the race starts on its own window.__gameLoaded = true;
+let pendingStart = !!window.__earlyGo; window.__gameLoaded = true;
 $('#go').addEventListener('click', () => { if (busyN > 0 || !(window.__race && window.__race.ready)) { pendingStart = true; const go = $('#go'); go.dataset.t = go.dataset.t || (go.querySelector('span')||go).textContent; (go.querySelector('span')||go).textContent = 'جاري التجهيز… هيبدأ لوحده'; $('#busyMsg').textContent = 'بنجهّز السباق… هيبدأ أول ما يخلص'; $('#busy').classList.add('on'); return; } startGame(); }); $('#again').addEventListener('click', startGame); $('#toMenu').addEventListener('click', toMenu);
 
 /* ---------- results on his art ---------- */
