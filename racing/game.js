@@ -1118,7 +1118,10 @@ function stepCar(c, dt, inp, race) {
   let vf = c.vx * fxv + c.vz * fzv, vl = c.vx * rxv + c.vz * rzv;
   const [i, dist] = nearest(c.x, c.z, c.hint); c.hint = i; c.idx = i;
   const lat = (c.x - px[i]) * tz[i] + (c.z - pz[i]) * -tx[i]; c.lat = lat; const al = Math.abs(lat);
-  const off = al > CURB + 0.6; const rough = sstep(ROAD + 0.5, CURB, al) * 0.3 + (off ? 0.55 : 0);
+  // off-track cost: the shoulder is a nudge and the combined penalty is clamped at 0.45, so the worst ceiling is about 55% of MAXV instead of 15%; coming back on the road restores it over about half a second instead of snapping
+  const off = al > CURB + 0.6; const roughRaw = Math.min(0.45, sstep(ROAD + 0.5, CURB, al) * 0.18 + (off ? 0.30 : 0));
+  c.roughS = c.roughS === undefined ? roughRaw : c.roughS + (roughRaw - c.roughS) * Math.min(1, dt * 2);
+  const rough = Math.max(roughRaw, c.roughS);
   // nitro
   const wantN = inp.nitro && c.nitro > 4 && !c.finishedAuto; if (wantN && c.human && !c._nOn) { c._nOn = 1; statAdd('nitro'); } if (!wantN) c._nOn = 0; c.boost = wantN || c.padBoost > 0; if (c.padBoost > 0) c.padBoost -= dt;
   if (wantN) c.nitro = Math.max(0, c.nitro - 26 * dt); else if (!c.boost) c.nitro = Math.min(100, c.nitro + 2.2 * dt);
