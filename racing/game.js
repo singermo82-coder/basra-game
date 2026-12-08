@@ -1204,8 +1204,12 @@ function aiInput(c, dt, base) {
   const tx_ = px[j] + tz[j] * c.laneT, tz_ = pz[j] - tx[j] * c.laneT; const want = Math.atan2(tx_ - c.x, tz_ - c.z);
   let d = want - c.h; d = Math.atan2(Math.sin(d), Math.cos(d)); const steer = -clamp(d * 2.4, -1, 1);
   let kmax = 0; for (let k = 0; k <= 22; k += 2) kmax = Math.max(kmax, cv[(i + k) % NN]); const vmax = Math.sqrt(36 / Math.max(kmax, 1e-4)); // same corner ceiling the player is held to (cornerMul)
-  // the field may never have a higher ceiling than the player: this used to allow 1.2 x MAXV, so on every straight the AI could run 20% faster than the player's own top speed
-  c.speedMul = Math.min(1, clamp(Math.min(vmax, MAXV * 1.2) / MAXV, 0.35, 1.2) * base * (c.skill || 1));
+  // the field gets the player's own ceiling expression, clamped the same way, so no AI can outrun the player's top speed on a straight
+  const ceiling = clamp(vmax / MAXV, 0.5, 1);
+  // the rubber band is a persistent multiplier lerped toward its target, so a car that is behind closes over a second or two instead of being nudged for a single frame; the result is capped at the same 1.0 ceiling
+  c.rubber = c.rubber === undefined ? 1 : c.rubber;
+  c.rubber += ((c.rubberWant || 1) - c.rubber) * Math.min(1, dt * 0.8);
+  c.speedMul = Math.min(1, ceiling * base * (c.skill || 1) * c.rubber);
   return { steer, throttle: true, brake: false, nitro: false };
 }
 
@@ -1537,7 +1541,6 @@ function autoRes(ts) {
     else { const floor = 1; if (d > floor) { window.__dynRes = Math.max(floor, d - 0.1); applyQuality(); _dcool = ts + 3000; } }
   }
 }
-const _dts = [0, 0, 0, 0, 0, 0]; let _dti = 0;
 let _lastR = 0, _hid = false;
 document.addEventListener('visibilitychange', () => { _hid = document.hidden; if (!_hid) { clock.getDelta(); _lastR = 0; } });
 function capMs() { const c = Q.get('cap') || S.fpscap; if (c === '30') return 1000 / 30; if (c === '45') return 1000 / 45; if (c === '60') return 0; return 0; }
@@ -1546,7 +1549,7 @@ function frame(ts) {
   if (_hid || document.hidden) return;
   const cm = capMs(); if (cm && ts - _lastR < cm - 2) return; _lastR = ts;
   autoRes(ts || performance.now());
-  let dt = Math.min(clock.getDelta(), 0.05); const realDt = dt; { _dts[_dti++ % 6] = dt; if (_dti > 6) { let a = 0; for (let i = 0; i < 6; i++) a += _dts[i]; const m = a / 6; if (Math.abs(dt - m) < m * 0.6 + 0.004) dt = m * 0.5 + dt * 0.5; } } if (Q.get("fixed")) dt = 1 / 30; tAll += dt;
+  let dt = Math.min(clock.getDelta(), 0.1); const realDt = dt; if (Q.get("fixed")) dt = 1 / 30; tAll += dt;
   advance(dt);
   if (state === 'race') updateCrowd(tAll);
   if (state === 'menu') { menuAng += dt * 0.35; if (menuCar) { const c = menuCar; const r = 10.5; camera.position.set(c.x + Math.sin(menuAng + c.h) * r, c.y + 2.6 + Math.sin(menuAng * 0.7) * 0.4, c.z + Math.cos(menuAng + c.h) * r); camera.lookAt(c.x, c.y - 1.6, c.z); camera.fov = 44; camera.updateProjectionMatrix(); menuCar.root.position.y = c.y; sun.position.set(c.x, 0, c.z).addScaledVector(SUNDIR, 120); sun.target.position.set(c.x, c.y, c.z); sun.target.updateMatrixWorld(); } else { const f = trackFrame(5); camera.position.set(f.x + 20, f.y + 8, f.z - 20); camera.lookAt(f.x, f.y + 1, f.z + 60); } }
@@ -1581,7 +1584,7 @@ function simulate(dt) {
       if (state === 'cd') inp = { steer: 0, throttle: false, brake: true, nitro: false };
       else if (c.human && !c.finishedAuto && !Q.get('autopilot')) inp = playerInput();
       else if (c.human) { const a = aiInput(c, h, 1); inp = a; if (Q.get('autopilot')) { inp.nitro = c.nitro > 60; } c.speedMul = Math.min(1.1, c.speedMul * 1.0); if (c.finishedAuto) c.speedMul = 0.5; }
-      else { inp = aiInput(c, h, player ? player.diffBase : 0.92); if (state !== 'cd' && player) { const gap = (c.prog - player.prog) * SP; if (gap > 160) c.speedMul *= 0.9; else if (gap < -110) c.speedMul *= S.diff === 2 ? 1.01 : 1.02; if (c.nitro > 70 && Math.random() < 0.01) inp.nitro = true; } if (c.finished) c.speedMul = 0.5; }
+      else { inp = aiInput(c, h, player ? player.diffBase : 0.92); if (state !== 'cd' && player) { const gap = (c.prog - player.prog) * SP; c.rubberWant = gap > 160 ? 0.94 : (gap < -110 ? (S.diff === 2 ? 1.12 : 1.16) : 1); if (c.nitro > 70 && Math.random() < 0.01) inp.nitro = true; } if (c.finished) c.speedMul = 0.5; }
       if (state === 'cd') { c.vx *= 0.9; c.vz *= 0.9; }
       if (c.stun > 0) { c.stun -= h; c.vx *= 1 - 3.5 * h; c.vz *= 1 - 3.5 * h; inp.throttle = false; inp.nitro = false; }
       stepCar(c, h, inp, state === 'race' || state === 'finished');
