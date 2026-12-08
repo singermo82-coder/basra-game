@@ -1499,7 +1499,7 @@ function buildMenu() {
 }
 function useVeh() { models.length = 0; (vmodels[S.veh] && vmodels[S.veh].length ? vmodels[S.veh] : vmodels.kart).forEach((x) => models.push(x)); }
 let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.root); if (!models.length) return; menuCar = new Car(models[S.car], true, ''); cosApply(menuCar.root); photoCar(menuCar, S.env); menuCar.reset(Math.round(8 / SP) % NN, 0); const f = trackFrame(menuCar.idx); menuCar.root.position.set(menuCar.x, f.y, menuCar.z); menuCar.root.rotation.y = menuCar.h; }
-function toMenu() { champRace = false; { const nt = document.getElementById('nearTint'); if (nt) nt.style.opacity = '0'; } if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; paintMenuName(); $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false; }
+function toMenu() { champRace = false; { const nt = document.getElementById('nearTint'); if (nt) nt.style.opacity = '0'; } if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false; }
 function startGame() { if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.add('off');
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
   if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
@@ -2740,52 +2740,6 @@ function setSave() { localStorage.setItem('ar-set', JSON.stringify(SET)); }
 function setAudio() { if (master) master.gain.value = soundOn ? 0.8 * (SET.sfx / 100) : 0; document.querySelectorAll('audio').forEach((a) => { a.volume = SET.music / 100; }); }
 let setEl = null;
 function setFit() { const st = setEl && setEl.firstChild; if (!st) return; const sc = Math.min(innerWidth / 1280, innerHeight / 720); st.style.transform = 'translate(-50%,-50%) scale(' + sc + ')'; }
-/* ---------- the player's name: on the profile, on the device, editable ---------- */
-const NAME_KEY = 'aq-name';
-const NAME_WORDS = ['صقر', 'شبح', 'برق', 'نمر', 'سهم', 'عاصفة', 'ذيب', 'فهد'];
-function nameGet() { try { return (localStorage.getItem(NAME_KEY) || '').trim().slice(0, 16); } catch (e) { return ''; } }
-function nameServer() {   /* what the account holds; undefined when the server cannot say */
-  try { const st = window.EARN && EARN.state ? EARN.state() : null; if (!st || !('name' in st)) return undefined; return typeof st.name === 'string' && st.name ? st.name : null; } catch (e) { return undefined; }
-}
-function nameNow() { return nameGet() || nameServer() || ''; }
-function nameSuggest() { const w = NAME_WORDS[Math.floor(Math.random() * NAME_WORDS.length)]; return w + ' ' + (10 + Math.floor(Math.random() * 90)); }
-function nameSave(v, cb) {   /* the device first, then the profile: the same player either way, so wins stay */
-  const n = String(v == null ? '' : v).trim().replace(/\s+/g, ' ').slice(0, 16);
-  if (!n) { if (cb) cb(false); return false; }
-  try { localStorage.setItem(NAME_KEY, n); } catch (e) { }
-  const inp = document.getElementById('lobName'); if (inp) inp.value = n;
-  paintMenuName();
-  if (window.EARN && EARN.setName) {
-    try { EARN.setName(n).then((r) => { paintMenuName(); if (cb) cb(!!(r && r.ok)); }).catch(() => { if (cb) cb(false); }); return true; } catch (e) { }
-  }
-  if (cb) cb(false);
-  return true;
-}
-function paintMenuName() {   /* the menu header is the player, not a placeholder */
-  try { const b = document.querySelector('#menu .pn b'); const n = nameNow(); if (b && n) b.textContent = n; } catch (e) { }
-}
-function openRename(after) {
-  const old = document.getElementById('renameSheet'); if (old && old.parentNode) old.parentNode.removeChild(old);
-  const el = document.createElement('div');
-  el.id = 'renameSheet';
-  el.style.cssText = 'position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,4,18,.74);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);direction:rtl';
-  el.innerHTML = '<div style="width:min(340px,88vw);border-radius:18px;border:1px solid rgba(244,197,111,.35);background:rgba(24,12,40,.97);padding:18px;text-align:center;font-family:Cairo,sans-serif;color:#f2e6d2">'
-    + '<b style="display:block;color:#ffd45a;font-size:17px;margin-bottom:10px">اسمك على الحلبة</b>'
-    + '<input id="renameIn" maxlength="16" autocomplete="off" style="width:100%;box-sizing:border-box;min-height:48px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#fff;font:800 17px/1 Cairo,sans-serif;padding:0 12px;direction:rtl;text-align:right;margin-bottom:12px">'
-    + '<div style="display:flex;gap:8px"><button id="renameOk" style="flex:1;min-height:46px;border:0;border-radius:12px;background:linear-gradient(180deg,#ff3d3d,#9c0b0b);color:#fff;font:900 16px/1 Cairo,sans-serif;cursor:pointer">تم</button>'
-    + '<button id="renameNo" style="flex:1;min-height:46px;border:0;border-radius:12px;background:rgba(255,255,255,.08);color:#e9dcc6;font:800 15px/1 Cairo,sans-serif;cursor:pointer">إلغاء</button></div>'
-    + '<div style="margin-top:8px;font-size:12px;opacity:.7;line-height:1.6">الاسم الجديد بيحل محل القديم على نفس الحساب، ورصيدك وفوزاتك بيفضلوا زي ما هما.</div></div>';
-  document.body.appendChild(el);
-  const inp = el.querySelector('#renameIn');
-  inp.value = nameNow() || nameSuggest();
-  const close = () => { if (el.parentNode) el.parentNode.removeChild(el); };
-  const commit = () => { const v = inp.value.trim(); if (!v) { inp.focus(); return; } nameSave(v); close(); if (after) after(); };
-  el.querySelector('#renameOk').onclick = () => { sfx('click'); commit(); };
-  el.querySelector('#renameNo').onclick = () => { sfx('click'); close(); };
-  inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } };
-  setTimeout(() => { try { inp.focus(); inp.select(); } catch (e) { } }, 60);
-}
-
 function openSettings() {
   if (!setEl) {
     setEl = document.createElement('div'); setEl.id = 'set';
@@ -2829,20 +2783,6 @@ function openSettings() {
       draw(); return box; };
     seg(578, 386, 357, 46, [['auto', 'تلقائي'], ['low', 'منخفضة'], ['high', 'عالية']], () => SET.quality, (v) => { SET.quality = v; S.quality = v; qLevel = v === 'auto' ? (matchMedia('(pointer:coarse)').matches ? 1 : 2) : QLEVELS.indexOf(v); applyQuality(); setSave(); });
     seg(630, 461, 305, 46, [[0, 'كم/س'], [1, 'ميل/س']], () => SET.units, (v) => { SET.units = v; setSave(); });
-    /* the name on the profile: shown here, renamed in place, the same player either way */
-    const nameChip = mk('button', 'left:372px;top:462px;width:246px;height:44px;border:0;border-radius:12px;cursor:pointer;'
-      + 'background:rgba(12,12,14,.88);color:#ffe0a6;font:800 15px/1 Cairo,sans-serif;box-shadow:inset 0 0 0 2px rgba(255,70,70,.30);'
-      + 'display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;overflow:hidden');
-    const namePaint = () => {
-      nameChip.innerHTML = '';
-      const t = document.createElement('span'); t.textContent = nameNow() || 'اكتب اسمك';
-      t.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-      const p = document.createElement('span'); p.textContent = '✎'; p.style.cssText = 'opacity:.85;flex:0 0 auto';
-      nameChip.appendChild(p); nameChip.appendChild(t);
-    };
-    nameChip.onclick = () => { sfx('click'); openRename(() => { namePaint(); }); };
-    window.__setNamePaint = namePaint;
-    namePaint();
     /* the plate, changeable here at any time: his own choice, nothing is verified */
     const ctryBox = mk('div', 'left:330px;top:632px;width:620px;height:50px;display:flex;gap:5px;align-items:center');
     ctryBox.id = 'setCtry';
@@ -2872,7 +2812,7 @@ function openSettings() {
     setEl.appendChild(st); bgFill(setEl, 'racing/screens/settings.jpg'); document.body.appendChild(setEl);
     addEventListener('resize', setFit);
   }
-  setAudio(); if (window.__setNamePaint) window.__setNamePaint(); setEl.classList.add('on'); setFit();
+  setAudio(); setEl.classList.add('on'); setFit();
 }
 function closeSettings() { if (setEl) setEl.classList.remove('on'); }
 
@@ -3119,29 +3059,18 @@ setTimeout(a2hShow, 1200);
   const seen = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return true; } };
   /* the account is the authority: a plate already on it means no first run, whatever this device remembers */
   const serverSays = () => { try { const st = window.EARN && EARN.state ? EARN.state() : null; if (!st) return undefined; if (typeof st.country === 'string') return st.country; return st.country === null ? null : undefined; } catch (e) { return undefined; } };
-  /* the device holds the name, the profile keeps it too: nothing here waits for the server to report it */
-  const haveName = () => !!nameGet();
-  if (haveName() && serverSays()) return;   /* named and plated: nothing to ask */
+  if (seen() && serverSays() !== null) return;
+  if (serverSays()) return;
   let el = null;
-  function done(pick) {
-    try { localStorage.setItem(KEY, '1'); } catch (e) { }
-    const nm = el && el.querySelector('#introName');
-    if (nm) nameSave(nm.value);          /* name first: the same player, renamed, never a second profile */
-    if (pick) ctrySet(pick);
-    if (el && el.parentNode) el.parentNode.removeChild(el); el = null;
-    paintMenuName();
-  }
+  function done(pick) { try { localStorage.setItem(KEY, '1'); } catch (e) { } if (pick) ctrySet(pick); if (el && el.parentNode) el.parentNode.removeChild(el); el = null; }
   function build() {
     el = document.createElement('div');
     el.id = 'introSheet';
     el.style.cssText = 'position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,4,18,.74);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);direction:rtl';
-    el.innerHTML = '<div style="width:min(340px,88vw);border-radius:18px;border:1px solid rgba(244,197,111,.35);background:rgba(24,12,40,.97);padding:18px;text-align:center;font-family:Cairo,sans-serif;color:#f2e6d2"><b style="display:block;color:#ffd45a;font-size:17px;margin-bottom:8px">إيه اللعبة دي؟</b><p style="margin:0 0 12px;font-size:14px;line-height:1.75">سباق سيارات سريع على موبايلك. تلعب لوحدك ضد الكمبيوتر، أو أونلاين مع صحابك: اعمل غرفة وابعت الكود أو اللينك على واتساب، وأول ما تدخلوا اضغط «ابدأ».</p><div style="margin:0 0 12px;text-align:right"><div style="font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px">اسمك · بيظهر في الترتيب والغرف</div><div style="display:flex;gap:6px;align-items:center"><input id="introName" maxlength="16" autocomplete="off" style="flex:1;min-width:0;min-height:46px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#fff;font:800 16px/1 Cairo,sans-serif;padding:0 12px;direction:rtl;text-align:right"><button id="introRoll" aria-label="اسم تاني" style="flex:0 0 auto;width:46px;min-height:46px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#ffd45a;font:800 18px/1 Cairo,sans-serif;cursor:pointer">↻</button></div></div><div style="margin:0 0 12px;text-align:right"><div style="font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px">بلدك · تختارها انت، وتقدر تغيّرها من الإعدادات</div><div id="introCtry" style="display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch"></div></div><button id="introGo" class="go" style="width:100%;min-height:46px;font-weight:900;font-size:17px;margin-bottom:8px">العب مع صحابك</button><button id="introOk" style="width:100%;min-height:40px;font-weight:800">تمام</button></div>';
+    el.innerHTML = '<div style="width:min(340px,88vw);border-radius:18px;border:1px solid rgba(244,197,111,.35);background:rgba(24,12,40,.97);padding:18px;text-align:center;font-family:Cairo,sans-serif;color:#f2e6d2"><b style="display:block;color:#ffd45a;font-size:17px;margin-bottom:8px">إيه اللعبة دي؟</b><p style="margin:0 0 12px;font-size:14px;line-height:1.75">سباق سيارات سريع على موبايلك. تلعب لوحدك ضد الكمبيوتر، أو أونلاين مع صحابك: اعمل غرفة وابعت الكود أو اللينك على واتساب، وأول ما تدخلوا اضغط «ابدأ».</p><div style="margin:0 0 12px;text-align:right"><div style="font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px">بلدك · تختارها انت، وتقدر تغيّرها من الإعدادات</div><div id="introCtry" style="display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch"></div></div><button id="introGo" class="go" style="width:100%;min-height:46px;font-weight:900;font-size:17px;margin-bottom:8px">العب مع صحابك</button><button id="introOk" style="width:100%;min-height:40px;font-weight:800">تمام</button></div>';
     document.body.appendChild(el);
     /* the plate is his own pick: the network only decides what is selected when the card opens */
     let pick = ctryNow();
-    const nameInp = el.querySelector('#introName');
-    nameInp.value = nameNow() || nameSuggest();
-    el.querySelector('#introRoll').onclick = () => { sfx('click'); nameInp.value = nameSuggest(); try { nameInp.focus(); nameInp.select(); } catch (e) { } };
     const strip = el.querySelector('#introCtry');
     const paintCtry = () => {
       strip.innerHTML = '';
@@ -3175,6 +3104,3 @@ setTimeout(a2hShow, 1200);
   }
   setTimeout(() => tryShow(14), 1800);
 })();
-
-/* the header keeps up with the profile once boot answers */
-setTimeout(paintMenuName, 1500); setTimeout(paintMenuName, 4500);

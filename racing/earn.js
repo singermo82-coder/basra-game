@@ -33,7 +33,7 @@
 
   const S = {
     coins: 0, gems: 0, owned: {}, items: {}, daily: [], streak: 0,
-    next: 0, bonus: [], online: false, booted: false, country: null, race_wins: 0, name: null
+    next: 0, bonus: [], online: false, booted: false, country: null, race_wins: 0
   };
 
   const listeners = {};
@@ -87,7 +87,6 @@
     if (st.bonus) S.bonus = st.bonus;
     if (st.country !== undefined) S.country = st.country || null;
     if (typeof st.race_wins === 'number') S.race_wins = st.race_wins;
-    if (typeof st.name === 'string') S.name = st.name;
     mirror();
     if (!silent) { paint(); emit('state', S); }
     return S;
@@ -97,7 +96,6 @@
   function mirror() {
     try {
       localStorage.setItem('ar-coins', String(S.coins));
-      if (S.name) localStorage.setItem('aq-name', S.name);
       localStorage.setItem('ar-gems', String(S.gems));
       localStorage.setItem('ar-bal-t', String(Date.now()));
       const cos = { owned: {}, worn: {} }, upg = { team: {} };
@@ -265,17 +263,6 @@
     }).catch(() => ({ ok: false, err: 'offline' }));
   }
 
-  /* the name on the profile: the same player row, so wins and history stay put */
-  function setName(name) {
-    const n = String(name == null ? '' : name).trim().replace(/\s+/g, ' ').slice(0, 16);
-    if (!n) return Promise.resolve({ ok: false, err: 'bad-name' });
-    try { localStorage.setItem('aq-name', n); } catch (e) { }
-    return rpc('earn_boot', { p_secret: secret(), p_legacy: null, p_name: n }).then((st) => {
-      if (st && st.ok) { S.online = true; S.booted = true; apply(st); }
-      return st && st.ok ? st : { ok: false, err: 'offline' };
-    }).catch(() => ({ ok: false, err: 'offline' }));
-  }
-
   /* the board: [{ rank, name, country, wins }]. a dead network is an empty
      board, never an exception, so the tab always has something to draw. */
   function board(code, limit) {
@@ -334,7 +321,6 @@
     claim: claim,
     buy: buy,
     setCountry: setCountry,
-    setName: setName,
     board: board,
     race: race,
     bonus: bonus,
