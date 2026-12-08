@@ -1997,8 +1997,8 @@ let MU = null;
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 function musicInit() {
   if (MU) return; const a = new Audio(); a.loop = true; a.preload = 'auto';
-  const RACE = ['racing/music/race1.mp3', 'racing/music/race2.mp3', 'racing/music/race3.mp3', 'racing/music/race4.mp3', 'racing/music/race5.mp3'];
-  MU = { a, mode: null, ri: Math.floor(Math.random() * RACE.length) };
+  const RACE = ['racing/music/race6.ogg', 'racing/music/race1.mp3', 'racing/music/race2.mp3', 'racing/music/race3.mp3', 'racing/music/race4.mp3', 'racing/music/race5.mp3'];
+  MU = { a, mode: null, ri: -1 };   // the first race starts on the new track, then it cycles through the rest
   setInterval(() => {
     const race = state === 'race' || state === 'cd' || state === 'finished'; const mode = race ? 'race' : 'menu';
     if (mode !== MU.mode) { MU.mode = mode; if (race) MU.ri = (MU.ri + 1) % RACE.length; a.src = race ? RACE[MU.ri] : 'racing/music/menu.mp3'; if (soundOn) a.play().catch(() => { }); }

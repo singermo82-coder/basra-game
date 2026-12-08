@@ -1,0 +1,16 @@
+race6.ogg - "Fever Stadium" (climax mix, 180 BPM)
+by MintoDog
+
+Source page: https://opengameart.org/content/fever-stadium
+Original file: https://opengameart.org/sites/default/files/fever_stadium_climax_bpm180_0.ogg
+Licence: CC0 1.0 Universal (public domain dedication).
+  https://creativecommons.org/publicdomain/zero/1.0/
+  No attribution required. Commercial use and redistribution allowed.
+Licence read on the source page on 2026-12-08.
+
+This copy: 358,760 bytes, sha1 9556787156d68742e7cef632c6704095702d4a57,
+48.069 s, Ogg Opus 48 kHz stereo, about 59.7 kbps VBR.
+Cut from 0.230 s to 48.293 s of the 78.667 s original: 36 bars of 4/4 at
+180 BPM, ending on a bar line before the breakdown. The last 40 ms is an
+equal-power crossfade into the 40 ms that sat before the cut point, so the
+file loops end-to-start with no fade. Play it with loop = true.
