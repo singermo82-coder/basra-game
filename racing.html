@@ -556,8 +556,13 @@ function stall(m){if(sm)sm.textContent=m;if(st)st.style.display='flex'}
 window.__bootFail=function(m){mark('failed');stall(m||'حصلت مشكلة في التحميل')};
 if(rt)rt.addEventListener('click',function(e){e.stopPropagation();try{sessionStorage.removeItem('aq-boot-retry')}catch(x){}location.reload()});
 setTimeout(function(){if(rdy||!st)return;var step=(window.__boot&&window.__boot.step)||'?';
- if(!window.__race&&step==='html'){stall('اللعبة ما اشتغلتش ('+step+'). بنحاول تاني…');
-  try{if(!sessionStorage.getItem('aq-boot-retry')){sessionStorage.setItem('aq-boot-retry','1');setTimeout(function(){location.reload()},1500)}}catch(e){}}
+ if(!window.__race&&step==='html'){
+  var ents=performance.getEntriesByType('resource')||[],gj=null;
+  for(var i=0;i<ents.length;i++){if(/game\.js/.test(ents[i].name))gj=ents[i]}
+  var fetched=!!(gj&&gj.responseEnd>0);
+  if(!fetched){stall('اللعبة ما اشتغلتش ('+step+'). بنحاول تاني…');
+   try{if(!sessionStorage.getItem('aq-boot-retry')){sessionStorage.setItem('aq-boot-retry','1');setTimeout(function(){location.reload()},1500)}}catch(e){}}
+  else{stall('اللعبة ما اشتغلتش ('+step+'). اقفل التابات التانية وافتح اللعبة تاني')}}
  else{stall('التحميل واقف عند: '+step+(window.__err?(' - '+String(window.__err).slice(0,90)):''))}},30000);
 tick();})();
 </script>
