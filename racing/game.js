@@ -606,6 +606,25 @@ function nightProps(q0, col) {
 
 /* ---------- chevron warning signs (green-bordered) on curve outsides, guardrail along the outer edge ---------- */
 function chevTex(dir) { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#1f7a3a'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#ffd400'; g.fillRect(8, 8, 240, 112); g.strokeStyle = '#111'; g.lineWidth = 14; g.lineJoin = 'miter'; for (const ox of [-34, 34]) { g.beginPath(); g.moveTo(128 + ox - dir * 26, 24); g.lineTo(128 + ox + dir * 26, 64); g.lineTo(128 + ox - dir * 26, 104); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+function crowdStandInTex() { // four cells of simple fans, the same 2x2 layout as the atlas, so a missing atlas still shows a stand
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d');
+  g.clearRect(0, 0, 512, 512);
+  let sd = 11; const r = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+  const shirt = ['#b8332c', '#e8e2d6', '#3c4a5a', '#8a3f2a', '#d9c58a'];
+  for (let cell = 0; cell < 4; cell++) {
+    const ox = (cell % 2) * 256, oy = (cell >> 1) * 256;
+    for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
+      const x = ox + 46 + col * 82 + (r() - 0.5) * 10, y = oy + 120 + row * 44, hh = 62 - row * 8;
+      g.fillStyle = shirt[(r() * shirt.length) | 0];
+      g.beginPath(); g.ellipse(x, y, hh * 0.34, hh * 0.5, 0, 0, 6.284); g.fill();
+      g.fillStyle = '#c99a6e';
+      g.beginPath(); g.arc(x, y - hh * 0.52, hh * 0.17, 0, 6.284); g.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 function buildCrowd() { // stepped stand behind each barrier, crowd instanced on the tiers
   const FAN = { egypt: 'eg', saudi: 'sa', uae: 'ae', qatar: 'qa', kuwait: 'kw', jordan: 'jo', morocco: 'ma', palestine: 'ps', lebanon: 'lb' };
   const code = FAN[ENV.flag === undefined ? S.env : (({ eg: 'egypt', sa: 'saudi', ae: 'uae', qa: 'qatar', kw: 'kuwait', jo: 'jordan', ma: 'morocco', ps: 'palestine', lb: 'lebanon' })[ENV.flag] || S.env)] || null;
@@ -614,8 +633,11 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
   const TIERS = 4, RISE = 1.05, DEPTH = 2.35, BASE = BARR + 3.4;
   // one atlas per country: eight fan sprites in a 4x2 grid, one request and one draw call for the
   // whole stand; each quad is one person and picks its cell per instance in the vertex shader
-  const atlas = new THREE.TextureLoader().load('./racing/fx/fans/' + code + '-atlas.webp');
-  atlas.colorSpace = THREE.SRGBColorSpace;
+  // the fan atlas is decoration and nothing waits on it: the stand is built on a canvas stand-in that exists
+  // the moment this runs, and the real atlas is swapped in only if it arrives, so a slow or failed image can
+  // never reach the loading screen's error path
+  const atlasUrl = './racing/fx/fans/' + code + '-atlas.webp';
+  const atlas = crowdStandInTex();
   const ATL_C = 2, ATL_R = 2, CELLS = ATL_C * ATL_R; // one cell per tier: three big fans at the front, packing more and smaller as it goes back
   // the structure: a stepped tier of concrete so there is depth between the barrier and the crowd
   const pos = [], idx = [];
@@ -680,6 +702,7 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
   const cellAttr = new Float32Array(people.length * 4), phaseAttr = new Float32Array(people.length);
   const cw = 1 / ATL_C, chh = 1 / ATL_R;
   const mat = new THREE.MeshBasicMaterial({ map: atlas, transparent: true, alphaTest: 0.42, depthWrite: false, side: THREE.DoubleSide, fog: true });
+  new THREE.TextureLoader().load(atlasUrl, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI; mat.map = t; mat.needsUpdate = true; }, undefined, () => { }); // a failed atlas leaves the stand-in
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uCrowdTime = crowdClock;
     sh.vertexShader = 'uniform float uCrowdTime;\nattribute vec4 aCell;\nattribute float aPhase;\n' + sh.vertexShader;
@@ -1506,7 +1529,7 @@ function buildMenu() {
 }
 function useVeh() { models.length = 0; (vmodels[S.veh] && vmodels[S.veh].length ? vmodels[S.veh] : vmodels.kart).forEach((x) => models.push(x)); }
 let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.root); if (!models.length) return; menuCar = new Car(models[S.car], true, ''); cosApply(menuCar.root); photoCar(menuCar, S.env); menuCar.reset(Math.round(8 / SP) % NN, 0); const f = trackFrame(menuCar.idx); menuCar.root.position.set(menuCar.x, f.y, menuCar.z); menuCar.root.rotation.y = menuCar.h; }
-function toMenu() { champRace = false; { const nt = document.getElementById('nearTint'); if (nt) nt.style.opacity = '0'; } if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false; }
+function toMenu() { champRace = false; { const nt = document.getElementById('nearTint'); if (nt) nt.style.opacity = '0'; } if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; paintMenuName(); $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false; }
 function startGame() { if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.add('off');
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
   if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
@@ -1847,7 +1870,7 @@ async function boot() {
   let ok = false; for (let a = 0; a < 2 && !ok; a++) { try { applyEnv(await prepEnv(S.env)); ok = true; } catch (e) { console.error('env', e); window.__err = String(e); } }
   if (!ok) { busyErr('تعذّر تحميل البيئة'); S.env = 'forest'; try { applyEnv(await prepEnv('forest')); ok = true; } catch (e) { } }
   try { if (window.__bootMark) window.__bootMark(ok ? 'env' : 'env-failed'); } catch (e) {}
-  if (ok) { buildTrack(); useVeh(); showMenuCar(); window.__race.ready = true; window.__err = ''; try { if (window.__bootMark) window.__bootMark('ready'); } catch (e) {} }
+  if (ok) { try { buildTrack(); useVeh(); showMenuCar(); } catch (e) { console.error('build', e); window.__err = String(e); } window.__race.ready = true; try { if (window.__bootMark) window.__bootMark('ready'); } catch (e) {} } // a throw while building the world must not leave the loading screen spinning
   busy(-1); frame();
   loadGLB('./racing/models/decoration-tents.glb', 1).then((t) => { tentsModel = t; }).catch(() => { });
   if (Q.get('demo')) { startGame(); }
@@ -2749,6 +2772,52 @@ function setSave() { localStorage.setItem('ar-set', JSON.stringify(SET)); }
 function setAudio() { if (master) master.gain.value = soundOn ? 0.8 * (SET.sfx / 100) : 0; document.querySelectorAll('audio').forEach((a) => { a.volume = SET.music / 100; }); }
 let setEl = null;
 function setFit() { const st = setEl && setEl.firstChild; if (!st) return; const sc = Math.min(innerWidth / 1280, innerHeight / 720); st.style.transform = 'translate(-50%,-50%) scale(' + sc + ')'; }
+/* ---------- the player's name: on the profile, on the device, editable ---------- */
+const NAME_KEY = 'aq-name';
+const NAME_WORDS = ['صقر', 'شبح', 'برق', 'نمر', 'سهم', 'عاصفة', 'ذيب', 'فهد'];
+function nameGet() { try { return (localStorage.getItem(NAME_KEY) || '').trim().slice(0, 16); } catch (e) { return ''; } }
+function nameServer() {   /* what the account holds; undefined when the server cannot say */
+  try { const st = window.EARN && EARN.state ? EARN.state() : null; if (!st || !('name' in st)) return undefined; return typeof st.name === 'string' && st.name ? st.name : null; } catch (e) { return undefined; }
+}
+function nameNow() { return nameGet() || nameServer() || ''; }
+function nameSuggest() { const w = NAME_WORDS[Math.floor(Math.random() * NAME_WORDS.length)]; return w + ' ' + (10 + Math.floor(Math.random() * 90)); }
+function nameSave(v, cb) {   /* the device first, then the profile: the same player either way, so wins stay */
+  const n = String(v == null ? '' : v).trim().replace(/\s+/g, ' ').slice(0, 16);
+  if (!n) { if (cb) cb(false); return false; }
+  try { localStorage.setItem(NAME_KEY, n); } catch (e) { }
+  const inp = document.getElementById('lobName'); if (inp) inp.value = n;
+  paintMenuName();
+  if (window.EARN && EARN.setName) {
+    try { EARN.setName(n).then((r) => { paintMenuName(); if (cb) cb(!!(r && r.ok)); }).catch(() => { if (cb) cb(false); }); return true; } catch (e) { }
+  }
+  if (cb) cb(false);
+  return true;
+}
+function paintMenuName() {   /* the menu header is the player, not a placeholder */
+  try { const b = document.querySelector('#menu .pn b'); const n = nameNow(); if (b && n) b.textContent = n; } catch (e) { }
+}
+function openRename(after) {
+  const old = document.getElementById('renameSheet'); if (old && old.parentNode) old.parentNode.removeChild(old);
+  const el = document.createElement('div');
+  el.id = 'renameSheet';
+  el.style.cssText = 'position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,4,18,.74);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);direction:rtl';
+  el.innerHTML = '<div style="width:min(340px,88vw);border-radius:18px;border:1px solid rgba(244,197,111,.35);background:rgba(24,12,40,.97);padding:18px;text-align:center;font-family:Cairo,sans-serif;color:#f2e6d2">'
+    + '<b style="display:block;color:#ffd45a;font-size:17px;margin-bottom:10px">اسمك على الحلبة</b>'
+    + '<input id="renameIn" maxlength="16" autocomplete="off" style="width:100%;box-sizing:border-box;min-height:48px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#fff;font:800 17px/1 Cairo,sans-serif;padding:0 12px;direction:rtl;text-align:right;margin-bottom:12px">'
+    + '<div style="display:flex;gap:8px"><button id="renameOk" style="flex:1;min-height:46px;border:0;border-radius:12px;background:linear-gradient(180deg,#ff3d3d,#9c0b0b);color:#fff;font:900 16px/1 Cairo,sans-serif;cursor:pointer">تم</button>'
+    + '<button id="renameNo" style="flex:1;min-height:46px;border:0;border-radius:12px;background:rgba(255,255,255,.08);color:#e9dcc6;font:800 15px/1 Cairo,sans-serif;cursor:pointer">إلغاء</button></div>'
+    + '<div style="margin-top:8px;font-size:12px;opacity:.7;line-height:1.6">الاسم الجديد بيحل محل القديم على نفس الحساب، ورصيدك وفوزاتك بيفضلوا زي ما هما.</div></div>';
+  document.body.appendChild(el);
+  const inp = el.querySelector('#renameIn');
+  inp.value = nameNow() || nameSuggest();
+  const close = () => { if (el.parentNode) el.parentNode.removeChild(el); };
+  const commit = () => { const v = inp.value.trim(); if (!v) { inp.focus(); return; } nameSave(v); close(); if (after) after(); };
+  el.querySelector('#renameOk').onclick = () => { sfx('click'); commit(); };
+  el.querySelector('#renameNo').onclick = () => { sfx('click'); close(); };
+  inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } };
+  setTimeout(() => { try { inp.focus(); inp.select(); } catch (e) { } }, 60);
+}
+
 function openSettings() {
   if (!setEl) {
     setEl = document.createElement('div'); setEl.id = 'set';
@@ -2792,6 +2861,20 @@ function openSettings() {
       draw(); return box; };
     seg(578, 386, 357, 46, [['auto', 'تلقائي'], ['low', 'منخفضة'], ['high', 'عالية']], () => SET.quality, (v) => { SET.quality = v; S.quality = v; qLevel = v === 'auto' ? (matchMedia('(pointer:coarse)').matches ? 1 : 2) : QLEVELS.indexOf(v); applyQuality(); setSave(); });
     seg(630, 461, 305, 46, [[0, 'كم/س'], [1, 'ميل/س']], () => SET.units, (v) => { SET.units = v; setSave(); });
+    /* the name on the profile: shown here, renamed in place, the same player either way */
+    const nameChip = mk('button', 'left:372px;top:462px;width:246px;height:44px;border:0;border-radius:12px;cursor:pointer;'
+      + 'background:rgba(12,12,14,.88);color:#ffe0a6;font:800 15px/1 Cairo,sans-serif;box-shadow:inset 0 0 0 2px rgba(255,70,70,.30);'
+      + 'display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;overflow:hidden');
+    const namePaint = () => {
+      nameChip.innerHTML = '';
+      const t = document.createElement('span'); t.textContent = nameNow() || 'اكتب اسمك';
+      t.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      const p = document.createElement('span'); p.textContent = '✎'; p.style.cssText = 'opacity:.85;flex:0 0 auto';
+      nameChip.appendChild(p); nameChip.appendChild(t);
+    };
+    nameChip.onclick = () => { sfx('click'); openRename(() => { namePaint(); }); };
+    window.__setNamePaint = namePaint;
+    namePaint();
     /* the plate, changeable here at any time: his own choice, nothing is verified */
     const ctryBox = mk('div', 'left:330px;top:632px;width:620px;height:50px;display:flex;gap:5px;align-items:center');
     ctryBox.id = 'setCtry';
@@ -2821,7 +2904,7 @@ function openSettings() {
     setEl.appendChild(st); bgFill(setEl, 'racing/screens/settings.jpg'); document.body.appendChild(setEl);
     addEventListener('resize', setFit);
   }
-  setAudio(); setEl.classList.add('on'); setFit();
+  setAudio(); if (window.__setNamePaint) window.__setNamePaint(); setEl.classList.add('on'); setFit();
 }
 function closeSettings() { if (setEl) setEl.classList.remove('on'); }
 
@@ -3068,18 +3151,29 @@ setTimeout(a2hShow, 1200);
   const seen = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return true; } };
   /* the account is the authority: a plate already on it means no first run, whatever this device remembers */
   const serverSays = () => { try { const st = window.EARN && EARN.state ? EARN.state() : null; if (!st) return undefined; if (typeof st.country === 'string') return st.country; return st.country === null ? null : undefined; } catch (e) { return undefined; } };
-  if (seen() && serverSays() !== null) return;
-  if (serverSays()) return;
+  /* the device holds the name, the profile keeps it too: nothing here waits for the server to report it */
+  const haveName = () => !!nameGet();
+  if (haveName() && serverSays()) return;   /* named and plated: nothing to ask */
   let el = null;
-  function done(pick) { try { localStorage.setItem(KEY, '1'); } catch (e) { } if (pick) ctrySet(pick); if (el && el.parentNode) el.parentNode.removeChild(el); el = null; }
+  function done(pick) {
+    try { localStorage.setItem(KEY, '1'); } catch (e) { }
+    const nm = el && el.querySelector('#introName');
+    if (nm) nameSave(nm.value);          /* name first: the same player, renamed, never a second profile */
+    if (pick) ctrySet(pick);
+    if (el && el.parentNode) el.parentNode.removeChild(el); el = null;
+    paintMenuName();
+  }
   function build() {
     el = document.createElement('div');
     el.id = 'introSheet';
     el.style.cssText = 'position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,4,18,.74);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);direction:rtl';
-    el.innerHTML = '<div style="width:min(340px,88vw);border-radius:18px;border:1px solid rgba(244,197,111,.35);background:rgba(24,12,40,.97);padding:18px;text-align:center;font-family:Cairo,sans-serif;color:#f2e6d2"><b style="display:block;color:#ffd45a;font-size:17px;margin-bottom:8px">إيه اللعبة دي؟</b><p style="margin:0 0 12px;font-size:14px;line-height:1.75">سباق سيارات سريع على موبايلك. تلعب لوحدك ضد الكمبيوتر، أو أونلاين مع صحابك: اعمل غرفة وابعت الكود أو اللينك على واتساب، وأول ما تدخلوا اضغط «ابدأ».</p><div style="margin:0 0 12px;text-align:right"><div style="font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px">بلدك · تختارها انت، وتقدر تغيّرها من الإعدادات</div><div id="introCtry" style="display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch"></div></div><button id="introGo" class="go" style="width:100%;min-height:46px;font-weight:900;font-size:17px;margin-bottom:8px">العب مع صحابك</button><button id="introOk" style="width:100%;min-height:40px;font-weight:800">تمام</button></div>';
+    el.innerHTML = '<div style="width:min(340px,88vw);border-radius:18px;border:1px solid rgba(244,197,111,.35);background:rgba(24,12,40,.97);padding:18px;text-align:center;font-family:Cairo,sans-serif;color:#f2e6d2"><b style="display:block;color:#ffd45a;font-size:17px;margin-bottom:8px">إيه اللعبة دي؟</b><p style="margin:0 0 12px;font-size:14px;line-height:1.75">سباق سيارات سريع على موبايلك. تلعب لوحدك ضد الكمبيوتر، أو أونلاين مع صحابك: اعمل غرفة وابعت الكود أو اللينك على واتساب، وأول ما تدخلوا اضغط «ابدأ».</p><div style="margin:0 0 12px;text-align:right"><div style="font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px">اسمك · بيظهر في الترتيب والغرف</div><div style="display:flex;gap:6px;align-items:center"><input id="introName" maxlength="16" autocomplete="off" style="flex:1;min-width:0;min-height:46px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#fff;font:800 16px/1 Cairo,sans-serif;padding:0 12px;direction:rtl;text-align:right"><button id="introRoll" aria-label="اسم تاني" style="flex:0 0 auto;width:46px;min-height:46px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#ffd45a;font:800 18px/1 Cairo,sans-serif;cursor:pointer">↻</button></div></div><div style="margin:0 0 12px;text-align:right"><div style="font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px">بلدك · تختارها انت، وتقدر تغيّرها من الإعدادات</div><div id="introCtry" style="display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch"></div></div><button id="introGo" class="go" style="width:100%;min-height:46px;font-weight:900;font-size:17px;margin-bottom:8px">العب مع صحابك</button><button id="introOk" style="width:100%;min-height:40px;font-weight:800">تمام</button></div>';
     document.body.appendChild(el);
     /* the plate is his own pick: the network only decides what is selected when the card opens */
     let pick = ctryNow();
+    const nameInp = el.querySelector('#introName');
+    nameInp.value = nameNow() || nameSuggest();
+    el.querySelector('#introRoll').onclick = () => { sfx('click'); nameInp.value = nameSuggest(); try { nameInp.focus(); nameInp.select(); } catch (e) { } };
     const strip = el.querySelector('#introCtry');
     const paintCtry = () => {
       strip.innerHTML = '';
@@ -3113,3 +3207,6 @@ setTimeout(a2hShow, 1200);
   }
   setTimeout(() => tryShow(14), 1800);
 })();
+
+/* the header keeps up with the profile once boot answers */
+setTimeout(paintMenuName, 1500); setTimeout(paintMenuName, 4500);
