@@ -1,17 +1,118 @@
-/* Real online play: lobby + WebRTC (star topology, host is the hub).
-   Signaling goes through the Supabase functions racing_get / racing_put (offer/answer exchange)
-   and racing_pub / lobby_list / lobby_del (public room list). Race data flows peer to peer. */
+/* Real online play: rooms of 2 to 9 racers, the host is the hub.
+   Signalling rides Supabase Realtime broadcast channels on the project this game
+   already points at, so there is nothing to deploy and no database: the room code
+   is the channel name. Race data goes peer to peer over WebRTC data channels when
+   the network lets a direct path open, and over the same WebSocket channel when it
+   does not, so a mobile or CGNAT network still connects instead of failing.
+   State is packed binary, 24 bytes a racer, and the host sends one batched packet
+   per tick to each peer, so nine racers cost about 26 KB/s of host upload. */
 const SB = 'https://fmqseuzljkuzpwawmdud.supabase.co';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtcXNldXpsamt1enB3YXdtZHVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MDg0MjMsImV4cCI6MjExMTE4NDQyM30.WdBy-yc_VCteR6-qaimY9wj3aaJipNwz1hcWNj9NO_o';
-const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+const WSU = 'wss://fmqseuzljkuzpwawmdud.supabase.co/realtime/v1/websocket?apikey=' + KEY + '&vsn=1.0.0';
+const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 const CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const SEATS = 6;
-const rpc = (fn, args) => fetch(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) }).then((r) => r.json());
+const SEATS_MAX = 9, SEATS_MIN = 2;
+const P2P_WAIT = 4000;   /* ms a direct path gets before that peer moves to the relay */
+const TICK = 66;         /* host broadcast period, ms */
+const RELAY_TICK = 125;  /* slower period while anything is on the relay */
+const REC = 24;          /* bytes per racer in a batch */
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const mkCode = () => Array.from({ length: 6 }, () => CH[Math.floor(Math.random() * 32)]).join('');
 const mkId = () => Array.from({ length: 8 }, () => CH[Math.floor(Math.random() * 32)]).join('');
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const jparse = (s) => { try { return JSON.parse(s); } catch (e) { return null; } };
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
-function gather(pc, ms = 3500) {
+/* ---- packed state: 24 bytes a racer ---- */
+const Q = 0.1, IQ = 1 / Q;
+const qz = (v) => clamp(Math.round((v || 0) * IQ), -32767, 32767);
+function packOne(dv, off, slot, m) {
+  dv.setUint8(off, slot & 15);
+  dv.setInt16(off + 1, qz(m.x), true);
+  dv.setInt16(off + 3, qz(m.z), true);
+  dv.setInt16(off + 5, qz(m.y), true);
+  dv.setUint16(off + 7, ((m.h || 0) * 10430.378) & 0xffff, true);
+  dv.setInt16(off + 9, qz(m.vx), true);
+  dv.setInt16(off + 11, qz(m.vz), true);
+  dv.setUint8(off + 13, clamp(Math.round(m.sp || 0), 0, 255));
+  dv.setUint16(off + 14, clamp(Math.round(m.idx || 0), 0, 65535), true);
+  dv.setUint16(off + 16, clamp(Math.round(m.pr || 0), 0, 65535), true);
+  dv.setUint8(off + 18, clamp(m.lap | 0, -8, 100) & 255);
+  dv.setUint8(off + 19, (m.b ? 1 : 0) | (m.sh ? 2 : 0) | (m.sn ? 4 : 0));
+  dv.setInt8(off + 20, clamp(Math.round((m.st || 0) * 127), -127, 127));
+  dv.setInt8(off + 21, clamp(Math.round(m.lat || 0), -100, 100));
+  dv.setUint16(off + 22, clamp(Math.round((m.fin || 0) * 10), 0, 65535), true);
+}
+function unpackOne(dv, off) {
+  const f = dv.getUint8(off + 19), lap = dv.getUint8(off + 18);
+  return {
+    slot: dv.getUint8(off),
+    x: dv.getInt16(off + 1, true) * Q, z: dv.getInt16(off + 3, true) * Q, y: dv.getInt16(off + 5, true) * Q,
+    h: dv.getUint16(off + 7, true) / 10430.378,
+    vx: dv.getInt16(off + 9, true) * Q, vz: dv.getInt16(off + 11, true) * Q,
+    sp: dv.getUint8(off + 13), idx: dv.getUint16(off + 14, true), pr: dv.getUint16(off + 16, true),
+    lap: lap > 127 ? lap - 256 : lap,
+    b: !!(f & 1), sh: !!(f & 2), sn: !!(f & 4),
+    st: dv.getInt8(off + 20) / 127, lat: dv.getInt8(off + 21), fin: dv.getUint16(off + 22, true) / 10,
+  };
+}
+function packBatch(list) {
+  const buf = new ArrayBuffer(2 + list.length * REC); const dv = new DataView(buf);
+  dv.setUint8(0, 1); dv.setUint8(1, list.length);
+  list.forEach((e, i) => packOne(dv, 2 + i * REC, e.slot, e.m));
+  return buf;
+}
+function unpackBatch(buf) {
+  const dv = new DataView(buf); if (dv.getUint8(0) !== 1) return [];
+  const n = dv.getUint8(1), out = [];
+  for (let i = 0; i < n && 2 + (i + 1) * REC <= buf.byteLength; i++) out.push(unpackOne(dv, 2 + i * REC));
+  return out;
+}
+const b64 = (buf) => { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); };
+const unb64 = (s) => { const bin = atob(s); const b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b.buffer; };
+
+/* One Supabase Realtime broadcast channel: joins, keeps itself alive, reconnects,
+   and queues anything written before the join lands. */
+class Bus {
+  constructor(topic, me, onMsg) {
+    this.topic = 'realtime:' + topic; this.me = me; this.onMsg = onMsg || (() => {});
+    this.ws = null; this.ref = 0; this.joined = false; this.closed = false;
+    this.q = []; this.hb = null; this.back = 400; this.waiters = [];
+  }
+  connect() { return new Promise((res) => { this.waiters.push(res); this.open(); }); }
+  open() {
+    if (this.closed) return;
+    let ws; try { ws = new WebSocket(WSU); } catch (e) { this.retry(); return; }
+    this.ws = ws;
+    ws.onopen = () => {
+      this.sendRaw({ topic: this.topic, event: 'phx_join', payload: { config: { broadcast: { ack: false, self: false }, presence: { key: this.me }, postgres_changes: [] } }, ref: String(++this.ref) });
+      clearInterval(this.hb);
+      this.hb = setInterval(() => { try { ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++this.ref) })); } catch (e) { /* onclose will retry */ } }, 25000);
+    };
+    ws.onmessage = (e) => {
+      const m = jparse(e.data); if (!m) return;
+      if (m.event === 'phx_reply') {
+        if (m.payload && m.payload.status === 'ok' && !this.joined) {
+          this.joined = true; this.back = 400;
+          const q = this.q; this.q = []; for (const msg of q) this.sendRaw(msg);
+          const w = this.waiters; this.waiters = []; for (const r of w) r(true);
+        }
+        return;
+      }
+      if (m.event === 'broadcast' && m.payload && m.payload.payload) this.onMsg(m.payload.payload);
+    };
+    ws.onclose = () => { this.joined = false; clearInterval(this.hb); this.retry(); };
+    ws.onerror = () => { /* onclose follows */ };
+  }
+  retry() { if (this.closed) return; const d = this.back; this.back = Math.min(4000, this.back * 2); setTimeout(() => { if (!this.closed) this.open(); }, d); }
+  sendRaw(msg) { try { if (this.ws && this.ws.readyState === 1) { this.ws.send(JSON.stringify(msg)); return; } } catch (e) { /* queue below */ } this.q.push(msg); if (this.q.length > 240) this.q.shift(); }
+  send(obj) {
+    const msg = { topic: this.topic, event: 'broadcast', payload: { type: 'm', payload: obj }, ref: String(++this.ref) };
+    if (this.joined && this.ws && this.ws.readyState === 1) this.sendRaw(msg); else { this.q.push(msg); if (this.q.length > 240) this.q.shift(); }
+  }
+  close() { this.closed = true; clearInterval(this.hb); try { if (this.ws) this.ws.close(); } catch (e) { /* gone */ } }
+}
+
+function gather(pc, ms) {
   return new Promise((res) => {
     if (pc.iceGatheringState === 'complete') return res();
     const t = setTimeout(res, ms);
@@ -19,165 +120,310 @@ function gather(pc, ms = 3500) {
   });
 }
 
-// read-modify-write on the room row with version check
-async function update(code, fn) {
-  for (let k = 0; k < 8; k++) {
-    const r = await rpc('racing_get', { p_code: code });
-    if (!r || !r.ok || !r.data) return null;
-    const d = r.data; if (fn(d) === false) return d;
-    const w = await rpc('racing_put', { p_code: code, p_data: d, p_expect: r.v });
-    if (w && w.ok) return d;
-    await sleep(80 + Math.random() * 160);
-  }
-  return null;
-}
-
 export function createOnline(cb) {
-  const O = { me: mkId(), role: null, code: null, mode: null, name: '', peers: new Map(), players: [], started: false, closed: false, timers: [], hostPeer: null, left: null };
+  const O = {
+    me: mkId(), role: null, code: null, mode: null, name: '', car: 0, hostId: null, seats: SEATS_MAX,
+    peers: new Map(), players: [], started: false, closed: false, timers: [],
+    left: null, connected: false, bus: null, lob: null, peer: null,
+    net: { rtt: 0, worst: 0, transport: '-', peers: 0, up: 0 },
+    states: new Map(), seen: new Set(),
+  };
   const timer = (fn, ms) => { const t = setInterval(fn, ms); O.timers.push(t); return t; };
   const stopTimers = () => { O.timers.forEach(clearInterval); O.timers = []; };
-  const sendCh = (ch, msg) => { try { if (ch && ch.readyState === 'open') ch.send(JSON.stringify(msg)); } catch (e) { /* ignore */ } };
-
-  function lobbyInfo() { return { players: O.players.map((p) => ({ id: p.id, name: p.name, car: p.car })), code: O.code, mode: O.mode, role: O.role, left: O.left, me: O.me }; }
-  function pushLobby() {
-    cb.onLobby(lobbyInfo());
-    if (O.role === 'host') { const m = { t: 'lobby', players: lobbyInfo().players, left: O.left, mode: O.mode, code: O.code }; for (const p of O.peers.values()) sendCh(p.r, m); if (O.mode === 'pub') heartbeat(); }
-  }
-  function heartbeat() { if (O.role === 'host' && O.mode === 'pub' && !O.started) rpc('racing_pub', { p_code: O.code, p_host: O.name, p_seats: SEATS, p_filled: O.players.length, p_opts: {} }).catch(() => {}); }
-
-  function wire(peer, isHostSide) {
-    const onMsg = (e) => {
-      let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.t === 'e') { if (isHostSide) { m.from = peer.id; for (const q of O.peers.values()) if (q !== peer) sendCh(q.r, m); } cb.onEvent(m); }
-      else if (m.t === 's') {
-        if (isHostSide) { m.id = peer.id; for (const q of O.peers.values()) if (q !== peer) sendCh(q.u, m); }
-        if (m.id !== O.me) cb.onState(m.id, m);
-      } else if (m.t === 'lobby' && !isHostSide) { O.players = m.players; O.left = m.left; O.mode = m.mode; O.code = m.code; cb.onLobby(lobbyInfo()); }
-      else if (m.t === 'start' && !isHostSide) { O.started = true; O.players = m.players; stopTimers(); cb.onStart({ players: m.players, laps: m.laps, me: O.me }); }
-      else if (m.t === 'hi' && isHostSide) { peer.name = String(m.name || 'لاعب').slice(0, 14); peer.car = m.car | 0; if (!O.players.find((p) => p.id === peer.id)) O.players.push({ id: peer.id, name: peer.name, car: peer.car }); pushLobby(); }
-    };
-    return onMsg;
-  }
+  const roster = () => O.players.map((p) => ({ id: p.id, name: p.name, car: p.car, slot: p.slot }));
+  const lobbyInfo = () => ({ players: roster(), code: O.code, mode: O.mode, role: O.role, left: O.left, me: O.me, seats: O.seats, net: O.net });
+  const pushLobby = () => cb.onLobby(lobbyInfo());
+  const netUpd = () => { if (cb.onNet) cb.onNet(O.net); };
+  const slotOf = (id) => { const p = O.players.find((x) => x.id === id); return p ? p.slot : -1; };
+  const uniq = (id) => { if (!id) return true; if (O.seen.has(id)) return false; O.seen.add(id); if (O.seen.size > 500) { const it = O.seen.values(); for (let k = 0; k < 150; k++) O.seen.delete(it.next().value); } return true; };
 
   /* ---------------- host ---------------- */
-  async function host(mode, name, car) {
-    O.role = 'host'; O.mode = mode; O.name = name; O.car = car;
-    for (let k = 0; k < 6; k++) {
-      const c = mkCode();
-      const w = await rpc('racing_put', { p_code: c, p_data: { host: { id: O.me, name }, mode, joins: {}, ans: {} }, p_expect: 0 });
-      if (w && w.ok) { O.code = c; break; }
+  function sendTo(pid, d) {
+    const p = O.peers.get(pid); if (!p) return;
+    if (p.transport === 'p2p') { try { if (p.r && p.r.readyState === 'open') { p.r.send(JSON.stringify(d)); return; } } catch (e) { /* relay copy */ } }
+    O.bus.send({ k: 'down', f: O.me, to: '*', d });
+  }
+  function cast(d) {
+    for (const p of O.peers.values()) if (p.transport === 'p2p') { try { if (p.r && p.r.readyState === 'open') p.r.send(JSON.stringify(d)); } catch (e) { /* relay copy */ } }
+    O.bus.send({ k: 'down', f: O.me, to: '*', d });
+  }
+  function sendBatch(buf) {
+    const enc = b64(buf);
+    for (const p of O.peers.values()) {
+      if (p.transport === 'p2p') { try { if (p.u && p.u.readyState === 'open') { p.u.send(buf); continue; } } catch (e) { /* relay below */ } }
+      if (p.ch) p.ch.send({ t: 'b', n: ++seq, b64: enc });   /* one small channel per relayed peer: fanout 2, not the whole room */
     }
-    if (!O.code) throw new Error('create');
-    O.players = [{ id: O.me, name, car, host: true }];
-    pushLobby();
-    let t0 = Date.now(), busy = false, ver = 0;
+  }
+
+  async function host(mode, name, car, seats) {
+    O.role = 'host'; O.mode = mode; O.name = name; O.car = car;
+    O.seats = clamp(seats | 0 || SEATS_MAX, SEATS_MIN, SEATS_MAX);
+    O.code = mkCode(); O.hostId = O.me;
+    O.bus = new Bus('racing:r:' + O.code, O.me, onBusHost);
+    await O.bus.connect();
+    O.players = [{ id: O.me, name, car, slot: 0, host: true }];
     O.left = mode === 'pub' ? 25 : null;
-    timer(async () => {
-      if (O.closed || O.started || busy) return; busy = true;
-      try {
-        const r = await rpc('racing_get', { p_code: O.code, p_since: ver });
-        if (r && r.ok && r.data) {
-          ver = r.v; const joins = r.data.joins || {};
-          for (const pid of Object.keys(joins)) {
-            if (O.peers.has(pid)) continue;
-            if (O.peers.size + 1 >= SEATS || O.started) { await update(O.code, (d) => { d.ans[pid] = 'FULL'; delete d.joins[pid]; }); continue; }
-            await accept(pid, joins[pid]);
-          }
-        }
-      } catch (e) { /* retry next tick */ }
-      busy = false;
-    }, 1200);
-    if (mode === 'pub') timer(() => {
-      if (O.started) return; const s = (Date.now() - t0) / 1000; O.left = Math.max(0, Math.ceil(25 - s));
-      if (O.players.length >= SEATS) return start();
-      if (O.left <= 0) { if (O.players.length >= 2) return start(); t0 = Date.now(); O.left = 25; }
-      pushLobby();
-    }, 1000);
+    O.connected = true;
+    pushLobby();
+    /* the roster doubles as the "this room exists" signal for anyone typing the code */
+    timer(() => { if (!O.started && !O.closed) O.bus.send({ k: 'down', f: O.me, to: '*', d: { t: 'lobby', players: roster(), left: O.left, mode: O.mode, code: O.code, seats: O.seats } }); }, 1000);
+    timer(() => { if (O.started && !O.closed) tick(); }, TICK);
+    timer(() => { if (O.started && !O.closed) { const anyRelay = [...O.peers.values()].some((p) => p.transport !== 'p2p'); if (anyRelay) tick(); } }, RELAY_TICK);
+    if (mode === 'pub') {
+      O.lob = new Bus('racing:lobby', O.me, () => {});
+      await O.lob.connect();
+      timer(() => { if (!O.started && !O.closed) O.lob.send({ k: 'adv', f: O.me, code: O.code, host: O.name, filled: O.players.length, seats: O.seats }); }, 2000);
+      let t0 = Date.now();
+      timer(() => {
+        if (O.started || O.closed) return;
+        O.left = Math.max(0, Math.ceil(25 - (Date.now() - t0) / 1000));
+        if (O.players.length >= O.seats) return start();
+        if (O.left <= 0) { if (O.players.length >= 2) return start(); t0 = Date.now(); O.left = 25; }
+        pushLobby();
+      }, 1000);
+    }
+    timer(() => { for (const p of O.peers.values()) if (p.transport === 'p2p') sendTo(p.id, { t: 'ping', t: Date.now() }); }, 2000);
     return O.code;
   }
-  async function accept(pid, j) {
-    const pc = new RTCPeerConnection(ICE); const peer = { id: pid, pc, r: null, u: null, name: j.name || 'لاعب', car: j.car | 0 }; O.peers.set(pid, peer);
-    const onMsg = wire(peer, true);
-    pc.ondatachannel = (e) => { const ch = e.channel; if (ch.label === 'r') peer.r = ch; else peer.u = ch; ch.onmessage = onMsg; if (ch.label === 'r') ch.onopen = () => { /* waits for 'hi' */ }; };
-    pc.onconnectionstatechange = () => { if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) dropPeer(pid); };
+
+  let seq = 0, lastTick = 0;
+  function tick() {
+    if (!O.peers.size) return;
+    const now = Date.now();
+    const anyRelay = [...O.peers.values()].some((p) => p.transport !== 'p2p');
+    if (now - lastTick < (anyRelay ? RELAY_TICK : TICK) - 5) return;   /* a relayed room pays per message, so it ticks slower */
+    lastTick = now;
+    const list = [];
+    for (const [slot, m] of O.states) list.push({ slot, m });
+    if (list.length) sendBatch(packBatch(list));
+    /* what the host is pushing out, in bytes a second, for the net readout */
+    let n = 0; for (const p of O.peers.values()) if (p.transport === 'p2p') n++;
+    O.net.up = Math.round(((2 + list.length * REC) * (n + 1)) / (TICK / 1000));
+  }
+
+  function onBusHost(m) {
+    if (O.closed || !m) return;
+    if (m.f === O.me) return;
+    if (m.k !== 'up' || m.to !== 'host') return;
+    const d = m.d; if (!d) return;
+    if (d.t === 'hi') { acceptPeer(m.f, d.name, d.car); return; }
+    if (d.t === 'peek') { O.bus.send({ k: 'down', f: O.me, to: '*', d: { t: 'info', to: m.f, seats: O.seats, filled: O.players.length, mode: O.mode } }); return; }
+    const p = O.peers.get(m.f); if (!p) return;
+    if (p.transport === 'p2p' && d.t !== 'sdp') return;  /* that peer already has a live channel */
+    onPeerMsg(m.f, d);
+  }
+
+  async function acceptPeer(pid, name, car) {
+    if (O.peers.has(pid)) return;
+    if (O.started || O.peers.size + 1 >= O.seats) { O.bus.send({ k: 'down', f: O.me, to: '*', d: { t: 'full', to: pid } }); return; }
+    const peer = { id: pid, name: String(name || 'لاعب').slice(0, 14), car: car | 0, pc: null, r: null, u: null, transport: 'wait', rtt: 0, t0: Date.now() };
+    O.peers.set(pid, peer);
+    if (window.__forceRelay) { markRelay(pid); return; }
+    const onCh = (ch) => { if (ch) ch.onmessage = (e) => { const d = typeof e.data === 'string' ? jparse(e.data) : null; if (d && (!d.n || uniq(pid + ':' + d.n))) onPeerMsg(pid, d); }; };
     try {
-      await pc.setRemoteDescription({ type: 'offer', sdp: j.offer }); await pc.setLocalDescription(await pc.createAnswer()); await gather(pc);
-      await update(O.code, (d) => { d.ans[pid] = pc.localDescription.sdp; delete d.joins[pid]; });
-    } catch (e) { dropPeer(pid); }
-    setTimeout(() => { const p = O.peers.get(pid); if (p && !O.players.find((x) => x.id === pid)) dropPeer(pid); }, 20000); // never connected
+      peer.pc = new RTCPeerConnection(ICE);
+      peer.r = peer.pc.createDataChannel('r');
+      peer.u = peer.pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 });
+      onCh(peer.r); onCh(peer.u);
+      peer.r.onopen = () => { peer.transport = 'p2p'; O.bus.send({ k: 'down', f: O.me, to: '*', d: { t: 'ready', to: pid, host: O.me, relay: false, players: roster(), mode: O.mode, code: O.code, seats: O.seats } }); };
+      peer.pc.onconnectionstatechange = () => { const st = peer.pc.connectionState; if ((st === 'failed' || st === 'closed') && peer.transport === 'p2p') dropPeer(pid); };
+      await peer.pc.setLocalDescription(await peer.pc.createOffer());
+      await gather(peer.pc, 3000);
+      O.bus.send({ k: 'down', f: O.me, to: '*', d: { t: 'sdp', to: pid, host: O.me, sdp: peer.pc.localDescription.sdp } });
+    } catch (e) { /* the relay below carries this peer */ }
+    setTimeout(() => markRelay(pid), P2P_WAIT);
   }
+  /* the direct path never opened: carry this peer over the channel instead */
+  async function markRelay(pid) {
+    const p = O.peers.get(pid); if (!p || p.transport === 'p2p' || O.closed) return;
+    p.transport = 'relay'; try { if (p.pc) p.pc.close(); } catch (e) { /* gone */ }
+    const ch = 'racing:r:' + O.code + ':p:' + pid;
+    p.ch = new Bus(ch, O.me, (m) => { if (m && m.t === 'b' && m.b64) { const list = unpackBatch(unb64(m.b64)); for (const s of list) { O.states.set(s.slot, s); if (s.slot !== 0) cb.onState(O.players[s.slot] ? O.players[s.slot].id : null, s); } } });
+    if (!O.players.find((x) => x.id === pid)) O.players.push({ id: pid, name: p.name, car: p.car, slot: O.players.length });
+    /* answer first: the channel queues anything sent before its join lands */
+    O.bus.send({ k: 'down', f: O.me, to: '*', d: { t: 'ready', to: pid, host: O.me, relay: true, ch, players: roster(), mode: O.mode, code: O.code, seats: O.seats } });
+    pushLobby();
+    p.ch.connect();
+  }
+
+  function onPeerMsg(pid, d) {
+    const p = O.peers.get(pid);
+    if (d.t === 'sdp') { if (p && p.pc && p.pc.signalingState === 'have-local-offer') p.pc.setRemoteDescription({ type: 'answer', sdp: d.sdp }).catch(() => {}); return; }
+    if (!p) return;
+    if (d.t === 'ping') { sendTo(pid, { t: 'pong', t: d.t }); return; }
+    if (d.t === 'pong') { p.rtt = Date.now() - d.t; const all = [...O.peers.values()].map((x) => x.rtt).filter((x) => x > 0); O.net.rtt = all.length ? Math.round(all.reduce((a, b) => a + b, 0) / all.length) : 0; O.net.worst = all.length ? Math.max(...all) : 0; O.net.transport = [...O.peers.values()].every((x) => x.transport === 'p2p') ? 'p2p' : 'relay'; O.net.peers = O.peers.size; netUpd(); return; }
+    if (d.t === 'b') return;   /* relayed peers send batches on their own channel */
+    if (!O.players.find((x) => x.id === pid)) { O.players.push({ id: pid, name: p.name, car: p.car, slot: O.players.length }); pushLobby(); }
+    if (d.t === 'e') { cast(Object.assign({}, d, { from: pid })); cb.onEvent(Object.assign({}, d, { from: pid })); return; }
+  }
+
   function dropPeer(pid) {
-    const p = O.peers.get(pid); if (!p) return; O.peers.delete(pid); try { p.pc.close(); } catch (e) { /* ignore */ }
-    const had = O.players.findIndex((x) => x.id === pid); if (had >= 0) { O.players.splice(had, 1); if (O.started) cb.onPeerLeft(pid); else pushLobby(); }
+    const p = O.peers.get(pid); if (!p) return;
+    O.peers.delete(pid); try { if (p.pc) p.pc.close(); } catch (e) { /* gone */ }
+    const at = O.players.findIndex((x) => x.id === pid);
+    if (at >= 0) { const slot = O.players[at].slot; O.states.delete(slot); O.players.splice(at, 1); if (O.started) cb.onPeerLeft(pid); else pushLobby(); }
   }
+
   function start() {
     if (O.role !== 'host' || O.started || O.players.length < 2) return false;
     O.started = true; stopTimers();
-    const pl = O.players.map((p, i) => ({ id: p.id, name: p.name, car: p.car, slot: i })); O.players = pl;
-    const m = { t: 'start', players: pl, laps: cb.laps() }; for (const p of O.peers.values()) sendCh(p.r, m);
-    rpc('lobby_del', { p_game: 'racing', p_code: O.code }).catch(() => {});
-    setTimeout(() => cb.onStart({ players: pl, laps: m.laps, me: O.me }), 700); // joiners get the message ~latency later
+    const pl = O.players.map((p, i) => ({ id: p.id, name: p.name, car: p.car, slot: i }));
+    O.players = pl;
+    cast({ t: 'start', players: pl, laps: cb.laps(), seats: O.seats });
+    timer(() => { if (!O.closed) tick(); }, TICK);
+    setTimeout(() => { if (!O.closed) cb.onStart({ players: pl, laps: cb.laps(), me: O.me }); }, 500);
     return true;
   }
 
-  /* ---------------- joiner ---------------- */
-  async function join(code, name, car, waitMs = 20000) {
-    O.role = 'guest'; O.name = name; O.car = car; O.code = code;
-    const r0 = await rpc('racing_get', { p_code: code });
-    if (!r0 || !r0.ok || !r0.data || !r0.data.host) throw new Error('nocode');
-    O.mode = r0.data.mode;
-    const pc = new RTCPeerConnection(ICE); const peer = { id: 'host', pc, r: null, u: null }; O.hostPeer = peer;
-    const onMsg = wire(peer, false);
-    peer.r = pc.createDataChannel('r'); peer.u = pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 });
-    peer.r.onmessage = onMsg; peer.u.onmessage = onMsg;
-    const opened = new Promise((res) => { peer.r.onopen = () => { sendCh(peer.r, { t: 'hi', name, car }); res(true); }; });
-    pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState) && !O.closed) { if (O.started || O.connected) cb.onHostLeft(); } };
-    peer.r.onclose = () => { if (!O.closed && O.connected) cb.onHostLeft(); };
-    await pc.setLocalDescription(await pc.createOffer()); await gather(pc);
-    const ok = await update(code, (d) => { d.joins[O.me] = { name, car, offer: pc.localDescription.sdp, t: Date.now() }; });
-    if (!ok) throw new Error('nocode');
-    const t0 = Date.now(); let ver = 0;
-    while (Date.now() - t0 < waitMs && !O.closed) {
-      await sleep(900);
-      const r = await rpc('racing_get', { p_code: code, p_since: ver }); if (!r || !r.ok || !r.data) continue; ver = r.v;
-      const a = r.data.ans && r.data.ans[O.me];
-      if (a === 'FULL') { pc.close(); throw new Error('full'); }
-      if (a) { await pc.setRemoteDescription({ type: 'answer', sdp: a }); break; }
+  /* ---------------- guest ---------------- */
+  let joinDone = null;
+  const finishJoin = (what) => { if (joinDone) { const f = joinDone; joinDone = null; f(what); } };
+
+  function onBusGuest(m) {
+    if (O.closed || !m || m.k !== 'down') return;
+    if (O.hostId && m.f !== O.hostId) return;
+    const d = m.d; if (!d) return;
+    if (d.to && d.to !== O.me) return;
+    if (d.host) O.hostId = d.host;
+    if (d.t === 'sdp') { answer(d.sdp); return; }
+    if (d.t === 'full') { finishJoin('full'); return; }
+    if (d.t === 'ready') {
+      if (d.seats) O.seats = d.seats;
+      if (d.relay) {
+        if (O.peer && O.peer.transport === 'p2p') return;
+        O.peer = { transport: 'relay' };
+        O.players = d.players || O.players; O.mode = d.mode || O.mode; O.code = d.code || O.code;
+        O.connected = true; O.net.transport = 'relay'; netUpd(); pushLobby(); finishJoin('relay');
+        if (d.ch && !O.rbus) {
+          O.rbus = new Bus(d.ch, O.me, (m) => { if (m && m.t === 'b' && m.b64) { const list = unpackBatch(unb64(m.b64)); for (const s of list) if (s.slot !== mySlot()) cb.onState(pidOf(s.slot), s); } });
+          O.rbus.connect();
+        }
+      }
+      return;
     }
-    if (!pc.remoteDescription) { pc.close(); throw new Error('timeout'); }
-    const op = await Promise.race([opened, sleep(12000).then(() => false)]);
-    if (!op) { pc.close(); throw new Error('timeout'); }
-    O.connected = true; O.players = [{ id: O.me, name }]; cb.onLobby(lobbyInfo());
+    if (O.peer && O.peer.transport === 'p2p') return;  /* the data channel already carries this */
+    if (!d.n || uniq('h:' + d.n)) handleHostMsg(d);
+  }
+
+  function handleHostMsg(d) {
+    if (d.t === 'b') { const list = typeof d.b64 === 'string' ? unpackBatch(unb64(d.b64)) : []; for (const s of list) if (s.slot !== mySlot()) cb.onState(pidOf(s.slot), s); return; }
+    if (d.t === 'e') { if (d.from !== O.me) cb.onEvent(d); return; }
+    if (d.t === 'lobby') { O.players = d.players || O.players; O.left = d.left; O.mode = d.mode || O.mode; O.code = d.code || O.code; if (d.seats) O.seats = d.seats; pushLobby(); return; }
+    if (d.t === 'start') { if (O.started) return; O.started = true; O.players = d.players; if (d.seats) O.seats = d.seats; stopTimers(); cb.onStart({ players: d.players, laps: d.laps, me: O.me }); return; }
+    if (d.t === 'ping') { O.bus.send({ k: 'up', f: O.me, to: 'host', d: { t: 'pong', t: d.t } }); return; }
+    if (d.t === 'pong') { O.net.rtt = Date.now() - d.t; O.net.worst = O.net.rtt; O.net.transport = O.peer && O.peer.transport === 'p2p' ? 'p2p' : 'relay'; netUpd(); return; }
+  }
+  const mySlot = () => { const p = O.players.find((x) => x.id === O.me); return p ? p.slot : -1; };
+  const pidOf = (slot) => { const p = O.players.find((x) => x.slot === slot); return p ? p.id : null; };
+
+  async function answer(sdp) {
+    if (window.__forceRelay) return;
+    if (O.peer && O.peer.pc) return;
+    const peer = { transport: 'wait', pc: new RTCPeerConnection(ICE), r: null, u: null };
+    O.peer = peer;
+    peer.pc.ondatachannel = (e) => {
+      const ch = e.channel; if (ch.label === 'u') peer.u = ch; else peer.r = ch;
+      ch.onmessage = (ev) => { if (typeof ev.data !== 'string') return; const d = jparse(ev.data); if (d && uniq('d:' + (d.n || ''))) handleHostMsg(d); };
+      if (ch.label === 'r') ch.onopen = () => { peer.transport = 'p2p'; O.connected = true; O.net.transport = 'p2p'; netUpd(); pushLobby(); finishJoin('p2p'); };
+    };
+    peer.pc.onconnectionstatechange = () => { const st = peer.pc.connectionState; if ((st === 'failed' || st === 'closed') && O.connected && !O.closed && O.started) cb.onHostLeft(); };
+    try {
+      await peer.pc.setRemoteDescription({ type: 'offer', sdp });
+      await peer.pc.setLocalDescription(await peer.pc.createAnswer());
+      await gather(peer.pc, 3000);
+      O.bus.send({ k: 'up', f: O.me, to: 'host', d: { t: 'sdp', sdp: peer.pc.localDescription.sdp } });
+    } catch (e) { /* the relay still carries this guest */ }
+  }
+
+  async function join(code, name, car, waitMs) {
+    waitMs = waitMs || 20000;
+    O.role = 'guest'; O.name = name; O.car = car; O.code = String(code || '').toUpperCase(); O.mode = 'priv';
+    O.bus = new Bus('racing:r:' + O.code, O.me, onBusGuest);
+    await O.bus.connect();
+    const alive = await new Promise((res) => {
+      const to = setTimeout(() => res(false), 2500);
+      const prev = O.bus.onMsg;
+      O.bus.onMsg = (m) => { prev(m); if (m && m.k === 'down') { clearTimeout(to); res(true); } };
+      O.bus.send({ k: 'up', f: O.me, to: 'host', d: { t: 'hi', name, car } });
+    });
+    if (!alive) { try { O.bus.close(); } catch (e) { /* gone */ } throw new Error('nocode'); }
+    const hiAgain = setInterval(() => { if (!joinDone) { clearInterval(hiAgain); return; } O.bus.send({ k: 'up', f: O.me, to: 'host', d: { t: 'hi', name, car } }); }, 3000);
+    const what = await new Promise((res) => { joinDone = res; setTimeout(() => { if (joinDone) { const f = joinDone; joinDone = null; f('timeout'); } }, waitMs); });
+    clearInterval(hiAgain);
+    if (what === 'full') { try { O.bus.close(); } catch (e) { /* gone */ } throw new Error('full'); }
+    if (what === 'timeout') { try { O.bus.close(); } catch (e) { /* gone */ } throw new Error('timeout'); }
+    O.connected = true; O.net.transport = what === 'relay' ? 'relay' : 'p2p';
+    pushLobby();
+    /* its own timer, so the race start clearing the room timers does not stop pings */
+    setInterval(() => { if (O.closed) return; if (O.peer && O.peer.transport === 'p2p') sendPingDC(); else O.bus.send({ k: 'up', f: O.me, to: 'host', d: { t: 'ping', t: Date.now() } }); }, 1500);
     return true;
   }
 
-  async function publicSearch(name, car) {
+  /* how big is that room, before anyone commits to entering it */
+  async function peek(code) {
+    const id = mkId();
+    const bus = new Bus('racing:r:' + String(code || '').toUpperCase(), id, null);
+    let got = null;
+    bus.onMsg = (m) => { if (m && m.k === 'down' && m.d && m.d.t === 'info' && (!m.d.to || m.d.to === id)) got = m.d; };
+    await bus.connect();
+    bus.send({ k: 'up', f: id, to: 'host', d: { t: 'peek' } });
+    for (let i = 0; i < 20 && !got; i++) await sleep(100);
+    bus.close();
+    if (!got) throw new Error('nocode');
+    return { seats: got.seats, filled: got.filled, mode: got.mode };
+  }
+
+  async function publicSearch(name, car, seats) {
     O.mode = 'pub'; cb.onStatus('بندوّر على غرفة…');
-    let rooms = []; try { rooms = await rpc('lobby_list', { p_game: 'racing' }); } catch (e) { /* none */ }
-    if (!Array.isArray(rooms)) rooms = [];
-    rooms = rooms.filter((r) => r && r.code && r.filled < r.seats).sort((a, b) => b.filled - a.filled).slice(0, 3);
-    for (const r of rooms) {
+    const rooms = new Map();
+    const lob = new Bus('racing:lobby', O.me, (m) => { if (m && m.k === 'adv' && m.f !== O.me && m.code) rooms.set(m.code, m); });
+    await lob.connect();
+    await sleep(2300);
+    lob.close();
+    const list = [...rooms.values()].filter((r) => r.filled > 0 && r.filled < (r.seats || SEATS_MAX)).sort((a, b) => b.filled - a.filled).slice(0, 3);
+    for (const r of list) {
       if (O.closed) return;
-      try { cb.onStatus('لقينا غرفة، بندخل…'); await join(r.code, name, car, 14000); return 'joined'; } catch (e) { O.role = null; O.hostPeer = null; }
+      try { cb.onStatus('لقينا غرفة، بندخل…'); await join(r.code, name, car, 14000); return 'joined'; } catch (e) { O.role = null; O.hostId = null; O.peer = null; }
     }
     if (O.closed) return;
-    cb.onStatus('مفيش غرفة فاضية، بنفتح غرفة جديدة…'); await host('pub', name, car); return 'hosting';
+    cb.onStatus('مفيش غرفة فاضية، بنفتح غرفة جديدة…');
+    await host('pub', name, car, seats || SEATS_MAX); return 'hosting';
   }
 
+  function sendPingDC() { try { if (O.peer && O.peer.r && O.peer.r.readyState === 'open') O.peer.r.send(JSON.stringify({ t: 'ping', t: Date.now(), n: ++seq })); } catch (e) { /* next tick */ } }
+  /* ---------------- data out ---------------- */
+  let lastState = 0;
   function sendState(m) {
-    m.t = 's';
-    if (O.role === 'host') { m.id = O.me; for (const p of O.peers.values()) sendCh(p.u, m); } else if (O.hostPeer) sendCh(O.hostPeer.u, m);
+    if (!O.connected) return;
+    const relay = O.role === 'host' ? [...O.peers.values()].some((p) => p.transport !== 'p2p') : !(O.peer && O.peer.transport === 'p2p');
+    const gap = relay ? RELAY_TICK : TICK;
+    const now = Date.now(); if (now - lastState < gap) return; lastState = now;
+    const slot = O.role === 'host' ? 0 : mySlot();
+    if (slot < 0) return;
+    const buf = packBatch([{ slot, m }]);
+    if (O.role === 'host') { O.states.set(0, m); if (!O.peers.size) return; }
+    else if (O.peer && O.peer.transport === 'p2p') { try { if (O.peer.u && O.peer.u.readyState === 'open') { O.peer.u.send(buf); return; } if (O.peer.r && O.peer.r.readyState === 'open') { O.peer.r.send(buf); return; } } catch (e) { /* relay below */ } O.bus.send({ k: 'up', f: O.me, to: 'host', d: { t: 'b', b64: b64(buf) } }); }
+    else if (O.rbus) O.rbus.send({ t: 'b', n: ++seq, b64: b64(buf) });
+    else O.bus.send({ k: 'up', f: O.me, to: 'host', d: { t: 'b', n: ++seq, b64: b64(buf) } });
   }
   function sendEvent(m) {
-    m.t = 'e'; m.from = O.me;
-    if (O.role === 'host') { for (const p of O.peers.values()) sendCh(p.r, m); } else if (O.hostPeer) sendCh(O.hostPeer.r, m);
+    if (!O.connected) return;
+    m.t = 'e'; m.n = ++seq;
+    if (O.role === 'host') { m.from = O.me; cast(m); return; }
+    if (O.peer && O.peer.transport === 'p2p') { try { if (O.peer.r && O.peer.r.readyState === 'open') { O.peer.r.send(JSON.stringify(m)); return; } } catch (e) { /* relay below */ } }
+    O.bus.send({ k: 'up', f: O.me, to: 'host', d: m });
   }
+
   function leave() {
     O.closed = true; stopTimers();
-    if (O.role === 'host' && O.code && !O.started) rpc('lobby_del', { p_game: 'racing', p_code: O.code }).catch(() => {});
-    for (const p of O.peers.values()) try { p.pc.close(); } catch (e) { /* ignore */ }
-    if (O.hostPeer) try { O.hostPeer.pc.close(); } catch (e) { /* ignore */ }
+    try { if (O.bus) O.bus.close(); } catch (e) { /* gone */ }
+    try { if (O.rbus) O.rbus.close(); } catch (e) { /* gone */ }
+    for (const p of O.peers.values()) { try { if (p.ch) p.ch.close(); } catch (e) { /* gone */ } }
+    try { if (O.lob) O.lob.close(); } catch (e) { /* gone */ }
+    for (const p of O.peers.values()) { try { if (p.pc) p.pc.close(); } catch (e) { /* gone */ } }
+    if (O.peer && O.peer.pc) { try { O.peer.pc.close(); } catch (e) { /* gone */ } }
     O.peers.clear();
   }
-  return { host, join, publicSearch, start, leave, sendState, sendEvent, info: () => O, lobbyInfo };
+
+  return { host, join, peek, publicSearch, start, leave, sendState, sendEvent, info: () => O, lobbyInfo };
 }

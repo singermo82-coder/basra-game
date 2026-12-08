@@ -3,7 +3,7 @@ import { GLTFLoader } from './GLTFLoader.js';
 import { DRACOLoader } from './DRACOLoader.js';
 import { RGBELoader } from './RGBELoader.js';
 import { mergeGeometries } from './BufferGeometryUtils.js';
-import { createOnline } from './online.js';
+import { createOnline } from './online.js?v=tab39';
 
 /* Standalone kart racer (name in racing/brand.json). Assets: Kenney engine sounds (CC0), Ferrari 458 model (CC-BY 4.0), karts generated in code. */
 const BRAND = await Promise.race([fetch('./racing/brand.json').then((r) => r.json()), new Promise((r) => setTimeout(() => r(null), 3000))]).then((b) => b || { name: 'Racing' }).catch(() => ({ name: 'Racing' }));
@@ -115,11 +115,17 @@ scene.fog = new THREE.Fog(FOG, 140, 1150);
 scene.background = FOG;
 const MAXANI = renderer.capabilities.getMaxAnisotropy();
 
+/* ===== LAPTOP GRAPHICS TIER: pixel ratio (this block + autoRes below are the change) =====
+   A fine pointer now renders at the tier's pixel ratio even when the screen reports
+   devicePixelRatio 1, instead of being pinned to the CSS size. On a dpr-2 screen the
+   result is unchanged. autoRes trades this scale down when frames get tight and back
+   up when they recover, so the tier never sinks and stays sunk. */
 function applyQuality() {
   const q = QSET[qLevel];
   const coarse = matchMedia('(pointer:coarse)').matches;
-  const prCap = (S.quality === 'auto' && coarse) ? Math.min(devicePixelRatio || 1, Math.max(q.pr, 3)) : q.pr;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, prCap) * (window.__dynRes || 1));
+  const dpr = devicePixelRatio || 1;
+  const want = (coarse ? Math.min(dpr, Math.max(q.pr, 3)) : Math.max(dpr, q.pr)) * (window.__prScale || 1);
+  renderer.setPixelRatio(Math.min(want, coarse ? 3 : 2.5));
   renderer.shadowMap.enabled = q.shadow > 0;
   if (sun) {
     sun.castShadow = q.shadow > 0;
@@ -366,7 +372,7 @@ function buildTrack() {
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.2, 0.9), gm); p.position.set(sx * (WALL - 0.8), 3.1, 0); p.castShadow = true; gant.add(p); }
   const bn = new THREE.Mesh(new THREE.BoxGeometry(WALL * 2, 3, 0.7), [gm, gm, gm, gm, bannerMat, bannerMat]); bn.name = 'startBanner'; bn.position.set(0, 6.4, 0); bn.castShadow = true; gant.add(bn); trackGroup.add(gant);
   /* his race official with the chequered flag, standing on the gravel at the finish line */
-  { const ot = new THREE.TextureLoader().load('./racing/fx/race-official.png'); ot.colorSpace = THREE.SRGBColorSpace;
+  { const ot = new THREE.TextureLoader().load('./racing/fx/race-official.png?v=tab39'); ot.colorSpace = THREE.SRGBColorSpace;
     const om = new THREE.SpriteMaterial({ map: ot, transparent: true, depthWrite: false });
     const off = new THREE.Sprite(om); off.scale.set(6.52, 9.8, 1);
     const lat = ROAD + 0.6, ahead = 4.0; off.position.set(fg.x + tx_of(fg) * ahead + tz_of(fg) * lat, fg.y + 1.22, fg.z + tz_of(fg) * ahead - tx_of(fg) * lat);
@@ -1270,7 +1276,14 @@ let menuAng = 0;
 let ONLINE = null;
 function tagTex(name) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const x = cv.getContext('2d'); x.font = '700 34px Cairo, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; const w = Math.min(244, x.measureText(name).width + 34); x.fillStyle = 'rgba(10,6,24,.72)'; x.beginPath(); x.roundRect ? x.roundRect(128 - w / 2, 8, w, 48, 24) : x.rect(128 - w / 2, 8, w, 48); x.fill(); x.fillStyle = '#fff'; x.fillText(name, 128, 33, 230); return new THREE.CanvasTexture(cv); }
 function addTag(c) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex(c.name), transparent: true, depthTest: false, fog: false })); s.scale.set(5.2, 1.3, 1); s.position.set(0, 3.4, 0); s.renderOrder = 20; c.root.add(s); c.tag = s; }
-function remoteState(id, m) { const c = cars.find((k) => k.pid === id); if (!c) return; if (!c.net) { c.x = m.x; c.z = m.z; c.y = m.y; c.h = m.h; } c.net = m; c.netT = performance.now(); }
+const NET_DELAY = 110;   /* ms of buffer: other racers are drawn slightly in the past so packets land before the frame needs them */
+function remoteState(id, m) {
+  const c = cars.find((k) => k.pid === id); if (!c) return;
+  const t = performance.now();
+  if (!c.buf) { c.buf = []; c.x = m.x; c.z = m.z; c.y = m.y; c.h = m.h; }
+  c.buf.push({ t, m }); if (c.buf.length > 30) c.buf.shift();
+  c.net = m; c.netT = t;
+}
 function netEvent(m) {
   const from = cars.find((k) => k.pid === m.from); if (!from || !player) return;
   if (m.e === 'box') { const b = itemBoxes[m.i]; if (b) { b.t = 6; b.m.visible = false; } }
@@ -1281,17 +1294,25 @@ function netEvent(m) {
 }
 function peerLeft(id) { const c = cars.find((k) => k.pid === id); if (c) { c.root.visible = false; c.left = true; c.finished = true; c.fin = 1e6; c.prog = -1; c.remote = true; c.net = null; flashMsg(c.name + ' خرج من السباق'); } }
 function remoteStep(c, h) {
-  const m = c.net; if (!m) return; const age = Math.min(0.3, (performance.now() - c.netT) / 1000);
-  const tx = m.x + m.vx * age, tz = m.z + m.vz * age, k = Math.min(1, h * 10);
-  c.x += (tx - c.x) * k; c.z += (tz - c.z) * k; c.y += (m.y - c.y) * k; c.h = lerpAngle(c.h, m.h, k);
+  const m = c.net; if (!m) return;
+  const b = c.buf;
+  if (b && b.length > 1) {
+    const now = performance.now() - NET_DELAY;
+    let i = b.length - 2; while (i > 0 && b[i].t > now) i--;
+    const a = b[i], z = b[i + 1], span = z.t - a.t;
+    const u = span > 0 ? Math.max(0, Math.min(1.5, (now - a.t) / span)) : 1;
+    c.x = a.m.x + (z.m.x - a.m.x) * u; c.z = a.m.z + (z.m.z - a.m.z) * u; c.y = a.m.y + (z.m.y - a.m.y) * u;
+    c.h = lerpAngle(a.m.h, z.m.h, Math.min(1, u));
+    if (b[0].t < now - 500) b.shift();
+  }
   c.vx = m.vx; c.vz = m.vz; c.speed = m.sp; c.idx = m.idx; c.prog = m.pr; c.lap = m.lap; c.lat = m.lat; c.boost = !!m.b; c.steer = m.st; c.rawSteer = m.st; c.shield = m.sh ? 1 : 0; c.spin = m.sn ? 0.4 : 0; c.stun = 0; c.wrot = (c.wrot || 0) + c.speed * h * 0.9;
   if (m.fin > 0 && !c.finished) { c.finished = true; c.fin = m.fin; }
 }
 function setupRaceOnline(info) {
   cars.forEach((c) => scene.remove(c.root)); cars = [];
-  const grid = [[-3.5, -8], [3.5, -8], [-3.5, -17], [3.5, -17], [-3.5, -26], [3.5, -26]]; const startIdx = (k) => (NN + Math.round(k / SP)) % NN;
+  const grid = [[-3.5, -8], [3.5, -8], [-3.5, -17], [3.5, -17], [-3.5, -26], [3.5, -26], [-3.5, -35], [3.5, -35], [-3.5, -44]]; const startIdx = (k) => (NN + Math.round(k / SP)) % NN;
   for (const p of info.players) {
-    const me = p.id === info.me; const c = new Car(models[Math.max(0, Math.min(5, p.car | 0))], me, me ? 'أنت' : p.name); c.pid = p.id; c.remote = !me; const s = grid[p.slot % 6]; c.reset(startIdx(s[1]), s[0]); c.vx = c.vz = 0; c.skill = 1;
+    const me = p.id === info.me; const c = new Car(models[Math.max(0, Math.min(5, p.car | 0))], me, me ? 'أنت' : p.name); c.pid = p.id; c.remote = !me; const s = grid[(p.slot | 0) % 9]; c.reset(startIdx(s[1]), s[0]); c.vx = c.vz = 0; c.skill = 1;
     if (me) player = c; else addTag(c); cars.push(c);
   }
   laps = info.laps || S.laps; finishOrder = []; raceT = 0; fx.shake = 0; camInit = false; player.diffBase = 1;
@@ -1571,16 +1592,46 @@ function showResults() {
 
 /* ---------- main loop ---------- */
 const clock = new THREE.Clock(); const camTarget = new THREE.Vector3(); let fpsAcc = 0, fpsN = 0, lowT = 0, fpsShow = 0, tAll = 0, autoDown = 0; const DEBUG = !!Q.get('fps');
-let _fa = 0, _fn = 0, _ft = 0, _dcool = 0;
+let _fa = 0, _fn = 0, _ft = 0, _dcool = 0, _good = 0;
+/* ===== LAPTOP GRAPHICS TIER: adaptive controller (same block as applyQuality) =====
+   One second windows. Under 45 fps it steps the render scale down, never below 0.5,
+   which is the old 1x look, then the quality tier. After five good seconds in a row it
+   steps back up, so one dip costs a moment instead of the rest of the race. A quality
+   change reallocates the framebuffer, so no change is allowed to land mid-corner: that
+   is the corner stutter. A step down also needs two bad windows in a row. */
+function cornering() {
+  if (!player) return false;
+  if (Math.abs(player.steer || 0) > 0.12) return true;
+  const a = trackFrame(player.idx), b = trackFrame((player.idx + 10) % NN);
+  let d = Math.atan2(b.tx, b.tz) - Math.atan2(a.tx, a.tz);
+  while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+  return Math.abs(d) > 0.10;
+}
+let _bad = 0, _pend = null, _fires = 0, _midCorner = 0, _fireLog = [], _qSeries = [];
+window.__qc = () => ({ fires: _fires, heldMidCorner: _midCorner, scale: window.__prScale || 1, q: qLevel, pr: renderer.getPixelRatio(), log: _fireLog.slice(-40), series: _qSeries.slice(-200) });
+window.__applyQ = applyQuality;
 function autoRes(ts) {
-  if (state !== 'race') { _fa = 0; _fn = 0; _ft = ts; return; }
-  _fn++; if (ts - _ft < 2000) return;
-  const fps = _fn * 1000 / (ts - _ft); _fn = 0; _ft = ts; if (ts < _dcool) return;
-  const d = window.__dynRes || 1; const coarse = matchMedia('(pointer:coarse)').matches;
-  if (fps < 38) {
-    if (qLevel > 0) { qLevel--; applyQuality(); _dcool = ts + 3000; }
-    else { const floor = 1; if (d > floor) { window.__dynRes = Math.max(floor, d - 0.1); applyQuality(); _dcool = ts + 3000; } }
+  if (state !== 'race') { _fa = 0; _fn = 0; _ft = ts; _good = 0; _bad = 0; _pend = null; return; }
+  _fn++; if (ts - _ft < 1000) return;
+  const fps = _fn * 1000 / (ts - _ft); _fn = 0; _ft = ts;
+  if (window.__prScale == null) window.__prScale = 1;
+  _qSeries.push({ t: Math.round(ts), fps: Math.round(fps), q: qLevel, scale: +(window.__prScale || 1).toFixed(2) });
+  if (fps < 45) { _good = 0; _bad++; if (_bad >= 2) _pend = 'down'; }
+  else if (fps > 56) { _good++; _bad = 0; if (_good >= 5) _pend = 'up'; }
+  else { _good = 0; _bad = 0; }
+  if (!_pend || ts < _dcool) return;
+  if (cornering()) { _midCorner++; return; }
+  if (_pend === 'down') {
+    if (window.__prScale > 0.5) window.__prScale = Math.max(0.5, window.__prScale - 0.1);
+    else if (qLevel > 0) qLevel--;
+    _dcool = ts + 1500;
+  } else {
+    if (window.__prScale < 1) window.__prScale = Math.min(1, window.__prScale + 0.05);
+    else if (qLevel < 2) qLevel++;
+    _good = 0; _dcool = ts + 800;
   }
+  _pend = null; _bad = 0; _fires++; applyQuality();
+  _fireLog.push({ t: Math.round(ts), steer: +(player.steer || 0).toFixed(2), lat: +(player.lat || 0).toFixed(2), q: qLevel, scale: +(window.__prScale || 1).toFixed(2) });
 }
 let _lastR = 0, _hid = false;
 document.addEventListener('visibilitychange', () => { _hid = document.hidden; if (!_hid) { clock.getDelta(); _lastR = 0; } });
@@ -1605,7 +1656,7 @@ function frame(ts) {
   drawBackdrop(realDt);
   if (bgState.ready) { renderer.autoClear = true; renderer.render(bgScene, bgCam); renderer.autoClear = false; renderer.render(scene, camera); renderer.autoClear = true; } else renderer.render(scene, camera);
   // perf governor
-  fpsAcc += realDt; fpsN++; if (fpsN >= 60) { const ms = (fpsAcc / fpsN) * 1000; fpsShow = 1000 / ms; if (DEBUG) hud.msg.textContent = `${fpsShow.toFixed(0)} fps · q${qLevel}`, hud.msg.classList.add('on'); window.__fps = fpsShow; fpsAcc = 0; fpsN = 0; if (state === 'race' && S.quality === 'auto' && ms > 27 && qLevel > 0 && tAll - autoDown > 4) { qLevel--; autoDown = tAll; applyQuality(); } }
+  fpsAcc += realDt; fpsN++; if (fpsN >= 60) { const ms = (fpsAcc / fpsN) * 1000; fpsShow = 1000 / ms; if (DEBUG) hud.msg.textContent = `${fpsShow.toFixed(0)} fps · q${qLevel}`, hud.msg.classList.add('on'); window.__fps = fpsShow; fpsAcc = 0; fpsN = 0; }
 }
 function advance(dt) {
   if (state === 'cd') {
@@ -2704,15 +2755,16 @@ window.__hitBanner = hitBanner;
   const ar = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
   const myName = () => { let n = $('#lobName').value.trim().slice(0, 14); if (!n) { n = 'لاعب' + (10 + Math.floor(Math.random() * 90)); $('#lobName').value = n; } localStorage.setItem('aq-name', n); return n; };
   const cb = () => ({
-    onLobby: draw, onStatus: (m) => { $('#lobMsg').textContent = m; },
+    onLobby: draw, onStatus: (m) => { $('#lobMsg').textContent = m; }, onNet: (n) => showNet(n),
     onStart: (info) => { if (!L.on) return; ONLINE = info; $('#lobby').classList.remove('on'); L.on = false; startGame(); },
     onState: (id, m) => remoteState(id, m), onEvent: (m) => netEvent(m), onPeerLeft: (id) => peerLeft(id), onHostLeft: () => { if (ONLINE) { flashMsg('صاحب الغرفة خرج'); setTimeout(() => toMenu(), 1500); } else { $('#lobMsg').textContent = 'صاحب الغرفة خرج'; } },
     laps: () => S.laps,
   });
   function draw(info) {
     const el = $('#slots'); el.innerHTML = ''; const pl = (info && info.players) || [];
-    for (let i = 0; i < 6; i++) { const p = pl[i]; const d = document.createElement('div'); d.className = 'sl' + (p ? (info.me === p.id ? ' me' : '') : ' emp'); d.style.setProperty('--c', COL[i % 6]); d.innerHTML = p ? `<div class="av">${p.name[0]}</div><div class="nm"></div><div class="tg">${info.me === p.id ? 'أنت' : 'جاهز ✓'}</div>` : '<div class="av">+</div><div class="nm">في الانتظار</div><div class="tg"></div>'; if (p) d.querySelector('.nm').textContent = p.name; el.appendChild(d); }
-    $('#lobCnt').textContent = `${ar(pl.length)}/٦`; $('#lobBar').style.width = pl.length / 6 * 100 + '%';
+    const seats = Math.max(2, Math.min(9, (info && info.seats) || 6));
+    for (let i = 0; i < seats; i++) { const p = pl[i]; const d = document.createElement('div'); d.className = 'sl' + (p ? (info.me === p.id ? ' me' : '') : ' emp'); d.style.setProperty('--c', COL[i % 6]); d.innerHTML = p ? `<div class="av">${p.name[0]}</div><div class="nm"></div><div class="tg">${info.me === p.id ? 'أنت' : 'جاهز ✓'}</div>` : '<div class="av">+</div><div class="nm">في الانتظار</div><div class="tg"></div>'; if (p) d.querySelector('.nm').textContent = p.name; el.appendChild(d); }
+    $('#lobCnt').textContent = `${ar(pl.length)}/${ar(seats)}`; $('#lobBar').style.width = Math.min(100, pl.length / seats * 100) + '%';
     const host = info && info.role === 'host', pub = info && info.mode === 'pub';
     if (info && info.code && info.mode === 'priv') { $('#privOut').textContent = 'الكود: ' + '\u2068' + info.code + '\u2069' + ' (اضغط للنسخ)'; $('#privOut').dataset.c = info.code; }
     if (pub) $('#lobMsg').textContent = pl.length < 2 ? 'منتظرين لاعبين…' + (info.left ? ` (${ar(info.left)})` : '') : (info.left != null ? `تبدأ بعد ${ar(info.left)} ث أو لما تكتمل ٦` : 'جاري الانتظار');
@@ -2727,13 +2779,13 @@ window.__hitBanner = hitBanner;
   async function go(mode) {
     $('#lobby').classList.remove('pick'); $('#privP').classList.toggle('on', mode === 'priv'); $('#lobTitle').textContent = mode === 'pub' ? 'غرفة عامة' : 'غرفة خاصة'; draw(null);
     $('#lobNote').textContent = mode === 'pub' ? 'بتبدأ لما تكتمل ٦، أو بعد المهلة لو فيه ٢ على الأقل. تقدر تخرج في أي وقت' : 'مفيش بدء تلقائي. صاحب الغرفة بس هو اللي بيضغط ابدأ'; sfx('click');
-    if (mode === 'pub') { cleanup(); O = createOnline(cb()); try { await O.publicSearch(myName(), S.car); } catch (e) { $('#lobMsg').textContent = 'تعذّر الاتصال. جرّب تاني'; } }
+    if (mode === 'pub') { cleanup(); O = createOnline(cb()); try { await O.publicSearch(myName(), S.car, capGet()); } catch (e) { $('#lobMsg').textContent = 'تعذّر الاتصال. جرّب تاني'; } }
     else $('#lobMsg').textContent = 'أنشئ غرفة أو اكتب كود صاحبك';
   }
   $('#pickPub').onclick = () => go('pub'); $('#pickPriv').onclick = () => go('priv');
   $('#onlineBtn').onclick = open; $('#lobX').onclick = $('#lobLeave').onclick = close;
   $('#lobName').oninput = () => localStorage.setItem('aq-name', $('#lobName').value);
-  $('#privNew').onclick = async () => { cleanup(); O = createOnline(cb()); $('#lobMsg').textContent = 'بنجهّز الغرفة…'; try { await O.host('priv', myName(), S.car); } catch (e) { $('#lobMsg').textContent = 'تعذّر إنشاء الغرفة'; } };
+  $('#privNew').onclick = async () => { cleanup(); O = createOnline(cb()); $('#lobMsg').textContent = 'بنجهّز الغرفة…'; try { await O.host('priv', myName(), S.car, capGet()); } catch (e) { $('#lobMsg').textContent = 'تعذّر إنشاء الغرفة'; } };
   $('#privJoin').onclick = async () => {
     const c = $('#privCode').value.trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(c)) { $('#lobMsg').textContent = 'الكود ٦ حروف/أرقام'; return; }
     cleanup(); O = createOnline(cb()); $('#lobMsg').textContent = 'بندخل الغرفة…';
@@ -2747,6 +2799,37 @@ window.__hitBanner = hitBanner;
     if (!ONLINE || !O || !player || !(state === 'race' || state === 'cd' || state === 'finished')) return; const c = player;
     O.sendState({ x: +c.x.toFixed(2), y: +c.y.toFixed(2), z: +c.z.toFixed(2), h: +c.h.toFixed(3), vx: +c.vx.toFixed(2), vz: +c.vz.toFixed(2), sp: +c.speed.toFixed(1), idx: c.idx, pr: c.prog, lap: c.lap, lat: +(c.lat || 0).toFixed(1), b: c.boost ? 1 : 0, st: +(c.steer || 0).toFixed(2), fin: c.finished ? +c.fin.toFixed(2) : 0, sh: c.shield > 0 ? 1 : 0, sn: c.stun > 0 ? 1 : 0 });
   }, 66);
+  /* ---- room size: the creator picks 2 to 9 seats, a joiner sees the size before entering ---- */
+  const capRow = document.createElement('div'); capRow.className = 'lrow'; capRow.id = 'privCapRow';
+  const capLab = document.createElement('span'); capLab.textContent = 'الغرفة بتشيل'; capLab.style.cssText = 'align-self:center;font-weight:900;font-size:13px;opacity:.85;white-space:nowrap';
+  const capWrap = document.createElement('div'); capWrap.style.cssText = 'display:flex;gap:3px;flex:1';
+  let capN = +(localStorage.getItem('aq-seats') || 6); if (!(capN >= 2 && capN <= 9)) capN = 6;
+  const capPaint = () => { for (const b of capWrap.children) { const on = +b.dataset.n === capN; b.style.background = on ? '#ffd45a' : 'rgba(255,255,255,.08)'; b.style.color = on ? '#1a1030' : '#fff'; } };
+  for (let n = 2; n <= 9; n++) { const b = document.createElement('button'); b.dataset.n = n; b.textContent = String(n); b.style.cssText = 'flex:1;min-width:26px;min-height:34px;padding:0;font-weight:900;font-size:14px;border-radius:9px'; b.onclick = () => { capN = n; localStorage.setItem('aq-seats', String(n)); capPaint(); sfx('click'); }; capWrap.appendChild(b); }
+  capRow.appendChild(capLab); capRow.appendChild(capWrap);
+  { const pp = document.getElementById('privP'); if (pp) pp.insertBefore(capRow, pp.firstChild); }
+  capPaint();
+  const capGet = () => capN;
+
+  /* ---- live network readout: ping, path, seats ---- */
+  const chip = document.createElement('div');
+  chip.style.cssText = 'position:fixed;top:8px;left:8px;z-index:9;font:900 12px/1.15 Cairo,sans-serif;padding:4px 8px;border-radius:9px;background:rgba(10,6,24,.72);color:#ffe9a8;display:none;pointer-events:none;direction:ltr';
+  document.body.appendChild(chip);
+  function showNet(n) { window.__net = n; if (!n) return; const live = n.peers > 0; chip.style.display = live ? 'block' : 'none'; chip.textContent = (n.rtt || 0) + 'ms ' + (n.transport === 'p2p' ? 'P2P' : 'RELAY') + ' ' + (n.peers + 1) + '/' + capN; }
+
+  /* ---- a typed code tells you the room's size before you commit ---- */
+  let peekTimer = 0;
+  $('#privCode').addEventListener('input', () => {
+    const c = $('#privCode').value.trim().toUpperCase();
+    clearTimeout(peekTimer);
+    if (!/^[A-Z0-9]{6}$/.test(c)) return;
+    peekTimer = setTimeout(async () => {
+      try { const t = createOnline(cb()); const inf = await t.peek(c); t.leave(); $('#lobMsg').textContent = 'الغرفة بتشيل ' + ar(inf.seats) + ' · فيها ' + ar(inf.filled); }
+      catch (e) { $('#lobMsg').textContent = 'مفيش غرفة بالكود ده'; }
+    }, 350);
+  });
+
+  window.__diag = () => ({ state, cars: cars.length, net: window.__net || null, q: qLevel, pr: renderer.getPixelRatio(), prog: player ? +player.prog.toFixed(1) : 0, fin: !!(player && player.finished), rank: player ? rankOf(player) : 0 });
   window.__endOnline = () => { cleanup(); };
   window.__online = () => O;
 }
