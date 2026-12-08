@@ -712,12 +712,22 @@ class Particles {
     this.pts = new THREE.Points(g, this.mat); this.pts.frustumCulled = false; this.pts.renderOrder = 5; scene.add(this.pts);
   }
   emit(x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a, drag) { if (this.p.length >= this.max) this.p.shift(); this.p.push({ x, y, z, vx, vy, vz, life, age: 0, s0, s1, r, g, b, a, drag: drag || 0.9 }); }
+  // a jet particle keeps a base position and is displaced sideways by a profile over its life:
+  // it opens fast off the nozzle, peaks around a third of life, then closes to a point at death
+  emitJet(x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a, drag, ax, az, w, wob) { if (this.p.length >= this.max) this.p.shift(); const q = { x, y, z, bx: x, by: y, bz: z, vx, vy, vz, life, age: 0, s0, s1, r, g, b, a, drag: drag || 0.9, jet: { ax, az, w, wob }, ph: Math.random() * 6.283 }; this.p.push(q); return q; }
   update(dt) {
     let n = 0; const P = this.p;
     for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.age += dt; if (q.age >= q.life) { P.splice(i, 1); } }
     for (const q of P) {
-      const t = q.age / q.life; const d = Math.pow(q.drag, dt * 60); q.vx *= d; q.vy *= d; q.vz *= d; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
-      this.pos[n * 3] = q.x; this.pos[n * 3 + 1] = q.y; this.pos[n * 3 + 2] = q.z; this.col[n * 3] = q.r; this.col[n * 3 + 1] = q.g; this.col[n * 3 + 2] = q.b; this.siz[n] = lerp(q.s0, q.s1, t); this.alp[n] = q.a * (1 - t) * Math.min(1, t * 12); n++;
+      const t = q.age / q.life; const d = Math.pow(q.drag, dt * 60); q.vx *= d; q.vy *= d; q.vz *= d;
+      if (q.jet) {
+        q.bx += q.vx * dt; q.by += q.vy * dt; q.bz += q.vz * dt;
+        // mild taper: open fast off the nozzle, hold the width through most of life, close only in the last fifth
+        const pf = Math.min(1, t / 0.1) * (t > 0.8 ? Math.max(0, (1 - t) / 0.2) : 1); const wob = Math.sin(tAll * 4.2 + q.ph) * q.jet.wob;
+        q.x = q.bx + q.jet.ax * (q.jet.w * pf + wob); q.y = q.by; q.z = q.bz + q.jet.az * (q.jet.w * pf + wob);
+      } else { q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; }
+      const fl = q.jet ? 1 + 0.16 * Math.sin(tAll * 21 + q.ph) : 1;
+      this.pos[n * 3] = q.x; this.pos[n * 3 + 1] = q.y; this.pos[n * 3 + 2] = q.z; this.col[n * 3] = q.r; this.col[n * 3 + 1] = q.g; this.col[n * 3 + 2] = q.b; this.siz[n] = lerp(q.s0, q.s1, t) * fl; this.alp[n] = q.a * (1 - t) * Math.min(1, t * 12) * (0.85 + 0.15 * fl); n++;
     }
     for (let i = n; i < this.max; i++) this.alp[i] = 0; // hidden
     this.geo.attributes.position.needsUpdate = this.geo.attributes.aCol.needsUpdate = this.geo.attributes.aSize.needsUpdate = this.geo.attributes.aAlpha.needsUpdate = true; this.geo.setDrawRange(0, Math.max(n, 1));
@@ -728,7 +738,7 @@ const smoke = new Particles(360, smokeTex, true); /* his tyre smoke, additive: i
 const puffs = () => (/sand/.test((ENV && ENV.ground) || '') ? dustFx : smoke); /* sand tracks throw his dust, tarmac throws his tyre smoke */
 /* his effect art: each sprite is painted on black, so it runs additively and the black drops out */
 const fxTex = (u) => { const t = new THREE.TextureLoader().load(u); t.colorSpace = THREE.SRGBColorSpace; return t; };
-const nitroFx = new Particles(140, fxTex('./racing/fx/nitro-boost.png'), true);
+const nitroFx = new Particles(700, fxTex('./racing/fx/nitro-blob.png'), true);
 const sparkFx = new Particles(160, fxTex('./racing/fx/collision-sparks.png'), true);
 const dustFx = new Particles(220, fxTex('./racing/fx/desert-dust.png'), true);
 const glow = new Particles(420, glowTex('rgba(255,255,255,1)', 'rgba(255,255,255,.5)'), true);
@@ -1590,25 +1600,45 @@ function simulate(dt) {
     { const sv = c.vlat !== undefined && c.human ? c.steer : (c.rawSteer || 0); const on = Math.abs(sv) > 0.22 && Math.floor(performance.now() / 280) % 2 === 0; c.sigT = (c.sigT || 0); const side = sv > 0 ? 0 : 1; c.blink.forEach((b, k) => { b.material.opacity = on && k === side ? 1 : 0; b.scale.setScalar(on && k === side ? 1.0 : 0.7); }); }
     // particles
     const ex = Math.sin(c.h), ez = Math.cos(c.h);
-    if (c.boost && run) for (const sx of [-0.35, 0.35]) { const nx2 = c.x - ex * 2.2 + ez * sx * 1.2, nz2 = c.z - ez * 2.2 - ex * sx * 1.2; nitroFx.emit(nx2, c.y + 0.55, nz2, -c.vx * 0.25, 0.6 + Math.random() * 0.6, -c.vz * 0.25, 0.34 + Math.random() * 0.12, 3.4, 1.1, 1, 0.85, 0.6, 1, 0.9); }
+    // the jet is emitted per elapsed SECOND, not per frame, so a 30 fps cap gives the same plume as 60
+    // every particle starts narrow at its exhaust and drifts sideways as it ages, which is what widens
+    // the plume behind the car and closes the gaps between particles
+    if (c.boost && run) {
+      const JET_RATE = 350, JET_LIFE = 0.35;
+      c._nAcc = (c._nAcc || 0) + dt;
+      const nEmit = Math.min(64, Math.floor(c._nAcc * JET_RATE * 2));
+      if (nEmit > 0) {
+        c._nAcc -= nEmit / (JET_RATE * 2);
+        for (let i = 0; i < nEmit; i++) {
+          const side = (i % 2) ? 0.31 : -0.31, lat0 = (Math.random() - 0.5) * 0.08;
+          const life = JET_LIFE + Math.random() * 0.05, hot = Math.random();
+          const back = 2.15 + Math.random() * 0.35, halfW = 0.26 + Math.random() * 0.14;
+          // the jet axis is tilted 8 degrees below horizontal: enough to clear the car body, not enough to
+          // drive the plume into the road at the far camera's fov 98
+          const px2 = c.x - ex * back * 0.990 + ez * (side * 1.2 + lat0), pz2 = c.z - ez * back * 0.990 - ex * (side * 1.2 + lat0);
+          const py2 = c.y + 0.55 - back * 0.139;
+          let fr2 = 1, fg = 0.46, fb = 0.07;
+          if (hot < 0.2) { fr2 = 1; fg = 0.9; fb = 0.66; } else if (hot > 0.76) { fr2 = 0.9; fg = 0.17; fb = 0.02; }
+          const q = nitroFx.emitJet(px2, py2 + (Math.random() - 0.5) * 0.08, pz2, -c.vx * 0.6 * 0.990, -Math.hypot(c.vx, c.vz) * 0.6 * 0.139 + (Math.random() - 0.5) * 0.2, -c.vz * 0.6 * 0.990, life, 3.6 * (0.9 + Math.random() * 0.2), 4.6, fr2, fg, fb, hot < 0.2 ? 0.45 : 0.40, 0.99, ez, -ex, halfW, 0.03 + Math.random() * 0.05);
+          // stagger the batch across the whole life, not one frame, so consecutive batches overlap
+          // instead of queueing up into a row of lozenges
+          const fb2 = i / nEmit; q.age = fb2 * life * 0.95; q.bx -= q.vx * q.age; q.by -= q.vy * q.age; q.bz -= q.vz * q.age;
+        }
+      }
+    }
     if (!c.flameSp) {
       const grp = new THREE.Group();
-      const outer = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.5, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xff8a1e, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-      outer.rotation.x = -Math.PI / 2; grp.add(outer);
-      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.85, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-      inner.rotation.x = -Math.PI / 2; inner.position.z = 0.3; grp.add(inner);
-      const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,250,230,1)', 'rgba(255,120,20,.6)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); core.scale.set(0.9, 0.9, 1); grp.add(core);
-      grp.visible = false; scene.add(grp); c.flameSp = grp; c.flameOuter = outer; c.flameInner = inner;
+      // no cone at all: the plume is made of soft round particles, the group only carries the
+      // small white-hot glow that sits at the nozzle
+      const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,246,222,1)', 'rgba(255,138,30,.6)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); core.scale.set(0.55, 0.55, 1); grp.add(core);
+      grp.visible = false; scene.add(grp); c.flameSp = grp; c.flameOuter = null; c.flameInner = null;
     }
     if (c.boost && run) {
       const fl = c.ud.flame || 1.9;
       c.flameSp.visible = true;
       c.flameSp.position.set(c.x - ex * fl, c.y + 0.58, c.z - ez * fl);
       c.flameSp.rotation.y = c.h;
-      const st = 0.82 + Math.random() * 0.36;
-      c.flameSp.scale.set(1, 1, st);
-      c.flameOuter.material.opacity = 0.45 + Math.random() * 0.25;
-      c.flameInner.material.opacity = 0.75 + Math.random() * 0.25;
+      c.flameSp.scale.setScalar(1 + 0.05 * Math.sin(tAll * 27));
     } else c.flameSp.visible = false;
     if (c.boost && run) for (const sx of [-0.35, 0.35]) { const wx = c.x - ex * (c.ud.flame || 1.9) + ez * sx * 1.1, wz = c.z - ez * (c.ud.flame || 1.9) - ex * sx * 1.1; glow.emit(wx, c.y + 0.6, wz, -c.vx * 0.5 + (Math.random() - 0.5) * 2, 0.5 + Math.random(), -c.vz * 0.5 + (Math.random() - 0.5) * 2, 0.28, 1.1, 0.2, 0.35, 0.65, 1, 1, 0.9), glow.emit(wx, c.y + 0.6, wz, -c.vx * 0.4, 0.3, -c.vz * 0.4, 0.18, 0.7, 0.1, 1, 0.55, 0.15, 1, 0.9); }
     if (run && c.speed > 16 && c.slip > 4.5) for (const sx of [-0.85, 0.85]) { const wx = c.x - ex * 1.2 + ez * sx, wz = c.z - ez * 1.2 - ex * sx; if (Math.random() < 0.8) puffs().emit(wx, c.y + 0.25, wz, (Math.random() - 0.5) * 2, 0.8 + Math.random(), (Math.random() - 0.5) * 2, 0.9 + Math.random() * 0.5, 2.0, 6.6, 0.85, 0.85, 0.85, 0.45, 0.96); }
