@@ -368,7 +368,7 @@ function buildTrack() {
   /* his race official with the chequered flag, standing on the gravel at the finish line */
   { const ot = new THREE.TextureLoader().load('./racing/fx/race-official.png'); ot.colorSpace = THREE.SRGBColorSpace;
     const om = new THREE.SpriteMaterial({ map: ot, transparent: true, depthWrite: false });
-    const off = new THREE.Sprite(om); off.scale.set(1.63, 2.45, 1);
+    const off = new THREE.Sprite(om); off.scale.set(6.52, 9.8, 1);
     const lat = ROAD + 0.6, ahead = 4.0; off.position.set(fg.x + tx_of(fg) * ahead + tz_of(fg) * lat, fg.y + 1.22, fg.z + tz_of(fg) * ahead - tx_of(fg) * lat);
     off.renderOrder = 4; trackGroup.add(off); }
 
