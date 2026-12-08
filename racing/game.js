@@ -1788,7 +1788,7 @@ function simulate(dt) {
     // every particle starts narrow at its exhaust and drifts sideways as it ages, which is what widens
     // the plume behind the car and closes the gaps between particles
     if (c.boost && run) {
-      const JET_RATE = 350, JET_LIFE = 0.30;
+      const JET_RATE = 420, JET_LIFE = 0.20;
       c._nAcc = (c._nAcc || 0) + dt;
       const nEmit = Math.min(64, Math.floor(c._nAcc * JET_RATE * 2));
       if (nEmit > 0) {
@@ -1796,14 +1796,16 @@ function simulate(dt) {
         for (let i = 0; i < nEmit; i++) {
           const side = (i % 2) ? 0.31 : -0.31, lat0 = (Math.random() - 0.5) * 0.08;
           const life = JET_LIFE + Math.random() * 0.05, hot = Math.random();
-          const back = 1.95 + Math.random() * 0.30, halfW = 0.34 + Math.random() * 0.16;
+          const back = 2.42 + Math.random() * 0.10, halfW = 0.34 + Math.random() * 0.10;
           // the jet axis is tilted 8 degrees below horizontal: enough to clear the car body, not enough to
           // drive the plume into the road at the far camera's fov 98
           const px2 = c.x - ex * back * 0.990 + ez * (side * 1.2 + lat0), pz2 = c.z - ez * back * 0.990 - ex * (side * 1.2 + lat0);
-          const py2 = c.y + 0.28 - back * 0.139;   // low, under the rear wing
+          const py2 = c.y + 0.26 - back * 0.02;   // just under the rear bumper, below the tail panel
           let fr2 = 1, fg = 0.46, fb = 0.07;
           if (hot < 0.2) { fr2 = 1; fg = 0.9; fb = 0.66; } else if (hot > 0.76) { fr2 = 0.9; fg = 0.17; fb = 0.02; }
-          const q = nitroFx.emitJet(px2, py2 + (Math.random() - 0.5) * 0.08, pz2, -c.vx * 0.6 * 0.990, -Math.hypot(c.vx, c.vz) * 0.6 * 0.139 + (Math.random() - 0.5) * 0.2, -c.vz * 0.6 * 0.990, life, 3.0 * (0.9 + Math.random() * 0.2), 3.8, fr2, fg, fb, hot < 0.2 ? 0.45 : 0.40, 0.99, ez, -ex, halfW, 0.03 + Math.random() * 0.05);
+          // the plume is carried with the car (0.90 of its velocity) instead of fired backwards at 0.6x,
+          // so it stays a short burst behind the bumper and never races past the chase camera
+          const q = nitroFx.emitJet(px2, py2 + (Math.random() - 0.5) * 0.08, pz2, c.vx * 0.90, -1.6 + (Math.random() - 0.5) * 0.6, c.vz * 0.90, life, 3.0 * (0.9 + Math.random() * 0.2), 3.9, fr2, fg, fb, hot < 0.2 ? 0.45 : 0.40, 0.99, ez, -ex, halfW, 0.03 + Math.random() * 0.05);
           // stagger the batch across the whole life, not one frame, so consecutive batches overlap
           // instead of queueing up into a row of lozenges
           const fb2 = i / nEmit; q.age = fb2 * life * 0.95; q.bx -= q.vx * q.age; q.by -= q.vy * q.age; q.bz -= q.vz * q.age;
