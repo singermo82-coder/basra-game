@@ -350,11 +350,21 @@ function buildTrack() {
   // start line + gantry
   const chk = canvasTex(64, 16, (g) => { for (let y = 0; y < 2; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? '#111' : '#fff'; g.fillRect(x * 8, y * 8, 8, 8); } });
   const sl = new THREE.Mesh(new THREE.PlaneGeometry(ROAD * 2, 2.2), new THREE.MeshBasicMaterial({ map: chk, transparent: true, opacity: 0.95 })); sl.rotation.x = -Math.PI / 2; const f0 = trackFrame(0); sl.position.set(f0.x, f0.y + 0.09, f0.z); sl.rotation.z = Math.atan2(f0.tx, f0.tz) + 0; sl.rotation.order = 'YXZ'; sl.rotation.set(-Math.PI / 2, 0, 0); sl.rotation.y = 0; sl.quaternion.setFromEuler(e.set(-Math.PI / 2, 0, 0)); const qy = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(f0.tx, f0.tz)); sl.quaternion.premultiply(qy); trackGroup.add(sl);
-  const banner = canvasTex(512, 96, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#6a1511'); gr.addColorStop(0.5, '#c8281f'); gr.addColorStop(1, '#6a1511'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4c56f'; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#ffe9b0'; g.font = '900 54px Rajdhani,Tajawal,Cairo,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr'; g.fillText('★ ' + BRAND.name + ' ★', w / 2, h / 2 + 4); });
+  /* The start gate wears the agreed brand lockup, not a canvas-drawn board. The gate box face is
+     23.2 x 3 units = 7.733:1 and the artwork is 2320 x 300 = 7.733:1, so the texture maps 1:1 with
+     no stretch at any distance. The drawn board stays up until the artwork arrives, and stays for
+     good if it never does, so the gate is never blank. */
+  const bannerTex = canvasTex(512, 96, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#6a1511'); gr.addColorStop(0.5, '#c8281f'); gr.addColorStop(1, '#6a1511'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4c56f'; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#ffe9b0'; g.font = '900 54px Rajdhani,Tajawal,Cairo,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr'; g.fillText('★ ' + BRAND.name + ' ★', w / 2, h / 2 + 4); });
+  const bannerMat = new THREE.MeshBasicMaterial({ map: bannerTex });
+  new THREE.TextureLoader().load('./racing/fx/arab-rush-lockup.png', (t) => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI; t.generateMipmaps = true;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+    bannerMat.map = t; bannerMat.toneMapped = false; bannerMat.needsUpdate = true; // unlit and untone-mapped: the lockup keeps the colours it was drawn with
+  }, undefined, () => console.warn('banner art missing, keeping the drawn banner'));
   const gm = new THREE.MeshStandardMaterial({ color: 0x2a2a30, roughness: 0.5, metalness: 0.4 });
   const gi = 6, fg = trackFrame(gi); const gant = new THREE.Group(); gant.position.set(fg.x, fg.y, fg.z); gant.rotation.y = Math.atan2(fg.tx, fg.tz);
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.2, 0.9), gm); p.position.set(sx * (WALL - 0.8), 3.1, 0); p.castShadow = true; gant.add(p); }
-  const bn = new THREE.Mesh(new THREE.BoxGeometry(WALL * 2, 3, 0.7), [gm, gm, gm, gm, new THREE.MeshBasicMaterial({ map: banner }), new THREE.MeshBasicMaterial({ map: banner })]); bn.position.set(0, 6.4, 0); bn.castShadow = true; gant.add(bn); trackGroup.add(gant);
+  const bn = new THREE.Mesh(new THREE.BoxGeometry(WALL * 2, 3, 0.7), [gm, gm, gm, gm, bannerMat, bannerMat]); bn.name = 'startBanner'; bn.position.set(0, 6.4, 0); bn.castShadow = true; gant.add(bn); trackGroup.add(gant);
   /* his race official with the chequered flag, standing on the gravel at the finish line */
   { const ot = new THREE.TextureLoader().load('./racing/fx/race-official.png'); ot.colorSpace = THREE.SRGBColorSpace;
     const om = new THREE.SpriteMaterial({ map: ot, transparent: true, depthWrite: false });
