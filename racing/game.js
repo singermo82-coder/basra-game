@@ -592,16 +592,12 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
   const code = FAN[ENV.flag === undefined ? S.env : (({ eg: 'egypt', sa: 'saudi', ae: 'uae', qa: 'qatar', kw: 'kuwait', jo: 'jordan', ma: 'morocco', ps: 'palestine', lb: 'lebanon' })[ENV.flag] || S.env)] || null;
   crowd.length = 0;
   if (!code) return;
-  const wide = (code === 'ps' || code === 'lb');
   const TIERS = 4, RISE = 1.05, DEPTH = 2.35, BASE = BARR + 3.4;
-  const tiles = wide ? 3 : 1, texs = [];
-  for (let k = 0; k < tiles; k++) {
-    const ft = new THREE.TextureLoader().load('./racing/fx/fans/' + code + (wide ? k : '') + '.webp');
-    ft.colorSpace = THREE.SRGBColorSpace;
-    texs.push(ft);
-  }
-  const tileH = wide ? (code === 'lb' ? 457 : 430) : 262, tileW = wide ? 609 : 295;
-  const aspect = tileW / tileH;
+  // one atlas per country: eight fan sprites in a 4x2 grid, one request and one draw call for the
+  // whole stand; each quad is one person and picks its cell per instance in the vertex shader
+  const atlas = new THREE.TextureLoader().load('./racing/fx/fans/' + code + '-atlas.webp');
+  atlas.colorSpace = THREE.SRGBColorSpace;
+  const ATL_C = 2, ATL_R = 2, CELLS = ATL_C * ATL_R; // one cell per tier: three big fans at the front, packing more and smaller as it goes back
   // the structure: a stepped tier of concrete so there is depth between the barrier and the crowd
   const pos = [], idx = [];
   let vn = 0;
@@ -637,51 +633,68 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
   sg.setIndex(idx); sg.computeVertexNormals();
   const stand = new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ color: 0xc9c3b8, side: THREE.DoubleSide }));
   stand.frustumCulled = false; trackGroup.add(stand);
-  // the crowd: instanced quads on the tier treads, dimmer and smaller as they go back
-  const groups = texs.map(() => []);
-  let pick = 0;
+  // the crowd: one person per quad, the front tier biggest and stepping down by tier, every row
+  // shifted sideways and jittered, and the sprite rotated through the atlas so no row repeats one
+  // one quad per tier per segment, the cell baked for that tier: the front cell holds three fans big enough
+  // to read as people, the back cells hold six, twelve and twenty smaller ones, so the stands stay full
+  // without spending more instances than the old band tiles
+  const H = 2.9;
+  // one quad every ~3.3 world units per tier per side, the same spacing the old band tiles used, so the
+  // instance count matches the live build while each cell carries bigger fans at the front
+  const STEP = Math.max(1, Math.round(3.3 / SP));
+  const W = SP * STEP * 1.02;
+  const people = [];
   for (const sd of [-1, 1]) {
     for (let k = 0; k < TIERS; k++) {
-      const lat = (BASE + k * DEPTH + DEPTH * 0.55) * sd;
-      const h = 2.9 * (1 - k * 0.07);
-      const step = h * aspect * (wide ? 0.96 : 1.35), gap = Math.max(1, Math.round(step / (LEN / NN)));
-      for (let i = 0; i < NN; i += gap) {
-        const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat;
-        const y = py[i] + (k + 1) * RISE + h / 2 - 0.1;
-        const yaw = Math.atan2(tx[i], tz[i]) + (sd > 0 ? Math.PI : 0);
-        groups[pick % texs.length].push({ x, y, z, yaw, w: h * aspect * (pick % 2 ? -1 : 1), h, ph: Math.random() * 6.283, tier: k });
-        pick++;
+      const lat0 = (BASE + k * DEPTH + DEPTH * 0.55) * sd;
+      const y0 = (k + 1) * RISE;
+      for (let i = 0; i < NN; i += STEP) {
+        const im = (i + Math.floor(STEP / 2)) % NN;
+        const lat = lat0 + (Math.random() - 0.5) * 0.1;
+        const x = px[im] + tz[im] * lat, z = pz[im] - tx[im] * lat;
+        const yaw = Math.atan2(tx[im], tz[im]) + (sd > 0 ? Math.PI : 0) + (Math.random() - 0.5) * 0.04;
+        people.push({ x, y: py[im] + y0 + H / 2 - 0.05, z, yaw, h: H, tier: k, cell: k });
       }
     }
   }
   const plane = new THREE.PlaneGeometry(1, 1);
-  groups.forEach((list, t) => {
-    if (!list.length) return;
-    const mat = new THREE.MeshBasicMaterial({ map: texs[t], transparent: true, alphaTest: 0.4, depthWrite: false, side: THREE.DoubleSide, fog: true });
-    const im = new THREE.InstancedMesh(plane, mat, list.length);
-    im.frustumCulled = false; im.renderOrder = 3;
-    const col = new THREE.Color();
-    list.forEach((it, n) => { col.setScalar(1 - it.tier * 0.13); im.setColorAt(n, col); });
-    if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    trackGroup.add(im);
-    crowd.push({ im, list });
+  const cellAttr = new Float32Array(people.length * 4), phaseAttr = new Float32Array(people.length);
+  const cw = 1 / ATL_C, chh = 1 / ATL_R;
+  const mat = new THREE.MeshBasicMaterial({ map: atlas, transparent: true, alphaTest: 0.42, depthWrite: false, side: THREE.DoubleSide, fog: true });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uCrowdTime = crowdClock;
+    sh.vertexShader = 'uniform float uCrowdTime;\nattribute vec4 aCell;\nattribute float aPhase;\n' + sh.vertexShader;
+    sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vMapUv * aCell.zw + aCell.xy;');
+    sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += sin(uCrowdTime * 1.7 + aPhase) * 0.035;');
+  };
+  const im = new THREE.InstancedMesh(plane, mat, people.length);
+  im.frustumCulled = false; im.renderOrder = 3;
+  const col = new THREE.Color();
+  people.forEach((it, n) => {
+    _cq.setFromEuler(_ce.set(0, it.yaw, 0));
+    _cv.set(it.x, it.y, it.z);
+    _cs.set(W, it.h, 1);
+    _cm4.compose(_cv, _cq, _cs);
+    im.setMatrixAt(n, _cm4);
+    const c = it.cell;
+    cellAttr[n * 4] = (c % ATL_C) * cw;
+    cellAttr[n * 4 + 1] = 1 - (Math.floor(c / ATL_C) + 1) * chh;
+    cellAttr[n * 4 + 2] = cw;
+    cellAttr[n * 4 + 3] = chh;
+    phaseAttr[n] = Math.random() * 6.283;
+    col.setScalar(Math.min(1.08, (1 - it.tier * 0.12) * (0.92 + Math.random() * 0.14)));
+    im.setColorAt(n, col);
   });
+  plane.setAttribute('aCell', new THREE.InstancedBufferAttribute(cellAttr, 4));
+  plane.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phaseAttr, 1));
+  if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  trackGroup.add(im);
+  crowd.push({ im, list: people });
 }
 const _cm4 = new THREE.Matrix4(), _cq = new THREE.Quaternion(), _ce = new THREE.Euler(), _cv = new THREE.Vector3(), _cs = new THREE.Vector3();
-function updateCrowd(t) { // idle life: each instance on its own phase, feet planted on its tier
-  for (const g of crowd) {
-    const L = g.list;
-    for (let n = 0; n < L.length; n++) {
-      const f = L[n];
-      const w = Math.sin(t * 1.7 + f.ph);
-      _cq.setFromEuler(_ce.set(0, f.yaw, 0));
-      _cv.set(f.x, f.y + w * 0.05, f.z);
-      _cs.set(f.w, f.h * (1 + 0.014 * Math.sin(t * 2.6 + f.ph)), 1);
-      _cm4.compose(_cv, _cq, _cs);
-      g.im.setMatrixAt(n, _cm4);
-    }
-    g.im.instanceMatrix.needsUpdate = true;
-  }
+const crowdClock = { value: 0 };
+function updateCrowd(t) { // idle life: the bob runs in the vertex shader, so the CPU does nothing per frame
+  crowdClock.value = t;
 }
 function roadSigns(E) {
   const q = new THREE.Quaternion(), v = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1), m4 = new THREE.Matrix4(), e = new THREE.Euler();
