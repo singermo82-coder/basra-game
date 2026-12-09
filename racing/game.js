@@ -752,7 +752,7 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
   if (!code) return;
   // eight shallow steps instead of four deep ones: a person is 1.75 tall, so a 0.55 rise shows each row's head
   // and shoulders above the row in front and the stand reads as rows going back, which is what a grandstand is
-  const TIERS = 8, RISE = 0.55, DEPTH = 1.2, BASE = BARR + 3.4;
+  const TIERS = 5, RISE = 0.50, DEPTH = 1.5, BASE = BARR + 3.4;   // five lower steps instead of eight: the stand tops out around four metres instead of six, so the country's landmark clears the crowd instead of being eaten by it
   // the colours of the plate's flag, spread unevenly across the people in the stand so it reads as a
   // real crowd in national colours: [colour, share of 100]. The tint multiplies the atlas art, so the
   // whites of the art take the colour and the shading survives.
