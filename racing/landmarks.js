@@ -21,7 +21,35 @@ const pyrMat = () => { // crisp block courses drawn in code over the photo crop 
   draw(null); const im = new Image(); im.onload = () => draw(im); im.src = './racing/lm/egypt-pyr.jpg';
   return new THREE.MeshLambertMaterial({ map: t, emissive: 0x4a3a22, emissiveMap: t, emissiveIntensity: 0.5 });
 };
-function egypt() { return null; } // the photo backdrop carries the pyramids, Sphinx and towers
+function egypt() { // Cairo Tower: one slim open lattice shaft, a flared lotus crown on a wide flat disc, thin mast. No dome, no balcony, no finial.
+  const g = new THREE.Group();
+  const conc = M(0xc79a63, 0.55), rib = M(0xd8ab74, 0.6), dark = M(0x8a6039, 0.34);
+  // the plate is drawn unfogged, so the tower is too, or the scene fog turns it grey-blue beside a warm skyline
+  for (const m of [conc, rib, dark]) { m.fog = false; m.needsUpdate = true; }
+  add(g, cyl(9.5, 11.5, 4, 16), conc, 0, 0, 0);
+  // open trellis shaft in three tapering stages: sixteen ribs, nothing solid in the middle
+  const stages = [[4, 36, 8.2], [36, 66, 7.6], [66, 86, 7.0]];
+  for (const [y0, y1, r] of stages) {
+    const h = y1 - y0;
+    for (let k = 0; k < 16; k++) { const a = k * Math.PI * 2 / 16; add(g, box(0.95, h, 0.95), rib, Math.sin(a) * r, y0 + h / 2, Math.cos(a) * r, a); }
+    add(g, cyl(r + 0.7, r + 0.7, 1.1, 16), dark, 0, y1, 0);
+  }
+  for (const y of [14, 24, 46, 56, 76]) add(g, cyl(7.3, 7.3, 0.8, 16), dark, 0, y, 0);
+  // open observation deck ring under the crown
+  add(g, cyl(8.3, 8.3, 2.4, 16), conc, 0, 86, 0);
+  add(g, cyl(9.0, 9.0, 0.7, 16), rib, 0, 88.4, 0);
+  // flared lotus crown: eight ribs leaning outward
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI * 2 / 8, geo = box(1.05, 12, 1.05); geo.rotateX(0.42);
+    add(g, geo, rib, Math.sin(a) * 7.0, 95.5, Math.cos(a) * 7.0, a);
+  }
+  // the wide flat disc the lotus opens into
+  add(g, cyl(15.5, 12.5, 2.0, 24), conc, 0, 100.5, 0);
+  add(g, cyl(15.9, 15.9, 0.6, 24), rib, 0, 102.5, 0);
+  // thin antenna mast from the centre of the crown
+  add(g, cyl(0.35, 0.9, 24, 8), dark, 0, 103.1, 0);
+  return g;
+}
 function uae() { // Burj Khalifa
   const g = new THREE.Group(); const glass = M(0xaec8e6, 0.35), glass2 = M(0x8fb0d6, 0.35), steel = M(0xe8eef6, 0.5);
   add(g, cyl(9, 11, 120, 12), glass, 0, 0, 0);
