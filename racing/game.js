@@ -1099,9 +1099,7 @@ ENVS.saudi = { ...ENVS.saudi, bg: null, pano: null, panoRep: 2.0, panoH: 942.5, 
 
 let LMP = null, LMSEQ = 0;
 function placeLandmark() { // lazy: fetched after the track is up, never blocks Start
-  const name = ENV.landmark; const seq = ++LMSEQ;
-  // Egypt is the one plate that already carries its tower in the art: the 3D tower is placed out at the plate's own tower, not in the near field
-  if (!name || (ENV.bgPhoto && name !== 'egypt')) return;
+  const name = ENV.landmark; const seq = ++LMSEQ; if (!name || ENV.bgPhoto) return;   // his plate already carries the landmark; the block model only hurt
   (LMP ||= import('./landmarks.js?v=tab20')).then((L) => {
     if (seq !== LMSEQ || ENV.landmark !== name) return; const g = L.build(name); if (!g) return;
     const i = (NN + 30) % NN, lat = 175; const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat; const [j, d] = nearest(x, z, -1);
@@ -2146,21 +2144,26 @@ function useItem(c, ev) {
     const x = ev ? ev.x : c.x - Math.sin(c.h) * 3.6, z = ev ? ev.z : c.z - Math.cos(c.h) * 3.6;
     const grp = new THREE.Group();
     if (isOil) {
-      const slick = new THREE.Mesh(new THREE.CircleGeometry(rr, 32), new THREE.MeshBasicMaterial({ color: 0x07060c, transparent: true, opacity: 0.97, depthWrite: false }));
+      // the slick is drawn a third wider than the patch it punishes: at the far camera the small one collapsed to a hairline
+      const vr = rr * 1.33;
+      const slick = new THREE.Mesh(new THREE.CircleGeometry(vr, 32), new THREE.MeshBasicMaterial({ color: 0x07060c, transparent: true, opacity: 0.97, depthWrite: false }));
       slick.rotation.x = -Math.PI / 2; grp.add(slick);
       // wet film: opaque spectral bands, so the slick throws a rainbow like real oil instead of one flat violet shape
       const bands = [0x8a4bff, 0x2f6bff, 0x1fc9c0, 0x8fd63a, 0xffd23a, 0xff5aa8];
       for (let b = 0; b < bands.length; b++) {
-        const r0 = rr * (0.05 + b * 0.15), r1 = r0 + rr * 0.19;
-        const film = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 34), new THREE.MeshBasicMaterial({ color: bands[b], transparent: true, opacity: 0.78, depthWrite: false }));
+        const r0 = vr * (0.05 + b * 0.15), r1 = r0 + vr * 0.19;
+        const film = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 34), new THREE.MeshBasicMaterial({ color: bands[b], transparent: true, opacity: 0.9, depthWrite: false }));
         film.rotation.x = -Math.PI / 2; film.position.y = 0.012 + b * 0.0015; grp.add(film);
       }
-      const gleam = new THREE.Mesh(new THREE.RingGeometry(rr * 0.50, rr * 0.90, 34), new THREE.MeshBasicMaterial({ color: 0xc9b2ff, transparent: true, opacity: 0.30, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const gleam = new THREE.Mesh(new THREE.RingGeometry(vr * 0.50, vr * 0.90, 34), new THREE.MeshBasicMaterial({ color: 0xc9b2ff, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false }));
+      // a second sheen disc, offset under the core, so the middle of the slick carries colour instead of staying black
+      const sheen = new THREE.Mesh(new THREE.CircleGeometry(vr * 0.62, 26), new THREE.MeshBasicMaterial({ color: 0xfff3c8, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
+      sheen.rotation.x = -Math.PI / 2; sheen.position.set(vr * 0.18, 0.020, vr * 0.22); grp.add(sheen);
       gleam.rotation.x = -Math.PI / 2; gleam.position.y = 0.024; grp.add(gleam);
-      const edge = new THREE.Mesh(new THREE.RingGeometry(rr * 0.86, rr, 34), new THREE.MeshBasicMaterial({ color: 0xffe9b0, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const edge = new THREE.Mesh(new THREE.RingGeometry(vr * 0.86, vr, 34), new THREE.MeshBasicMaterial({ color: 0xffe9b0, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false }));
       edge.rotation.x = -Math.PI / 2; edge.position.y = 0.028; grp.add(edge);
       // a bright halo just outside the rim: at the far camera the bands collapse, so the slick needs one shape that still reads at 50 m
-      const halo = new THREE.Mesh(new THREE.RingGeometry(rr, rr * 1.14, 34), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const halo = new THREE.Mesh(new THREE.RingGeometry(vr, vr * 1.14, 34), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false }));
       halo.rotation.x = -Math.PI / 2; halo.position.y = 0.010; grp.add(halo);
     } else {
       // a dark contact shadow under the spikes so the caltrops sit on the road and read as a shape at distance
