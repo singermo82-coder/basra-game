@@ -471,11 +471,11 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 #loading.ready #spBtns{display:flex}
 #spBtns{background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.55));border-radius:18px}
 </style>
-<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab110"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
+<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab111"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
-<meta name="ar-build" content="tab110">
+<meta name="ar-build" content="tab111">
 <script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and, when it is behind, reloads itself on a url the cache cannot answer - twice at most, then it stays */
-(function(){try{var B='tab110';window.AR_BUILD=B;
+(function(){try{var B='tab111';window.AR_BUILD=B;
 fetch('racing/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
 if(!v||!v.build||v.build===B)return;
 /* two tries at most, each on a url the cache cannot answer, then settle on the page we already have */
@@ -492,13 +492,20 @@ location.replace(location.pathname+'?b='+encodeURIComponent(v.build)+'&r='+(n+1)
 #menu .lcol button#cupBtn:active{filter:brightness(.92)}
 @media (orientation:portrait),(max-width:760px){#menu .lcol button#cupBtn{height:calc(var(--u)*7.4);font-size:calc(var(--u)*1.45)}#menu .lcol button#cupBtn svg{width:calc(var(--u)*2.7);height:calc(var(--u)*2.7)}}
 </style><style id="persistCss">
-#persistWarn{position:absolute;left:0;right:0;bottom:0;z-index:14;display:flex;align-items:center;gap:6px;padding:4px 8px calc(4px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(122,20,10,.96),rgba(58,8,4,.97));border-top:1px solid rgba(255,214,130,.55);font:800 11px/1.35 Cairo,sans-serif;color:#ffe9c9;direction:rtl;box-shadow:0 -6px 18px rgba(0,0,0,.5)}
+#persistWarn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(6px + env(safe-area-inset-bottom));z-index:14;display:flex;align-items:center;gap:6px;max-width:min(94vw,760px);padding:5px 10px;border-radius:999px;background:rgba(96,16,8,.96);border:1px solid rgba(255,214,130,.6);font:800 11px/1.3 Cairo,sans-serif;color:#ffe9c9;direction:rtl;box-shadow:0 6px 18px rgba(0,0,0,.55);white-space:nowrap;overflow:hidden}
 #persistWarn[hidden]{display:none}
 #persistWarn span{flex:1}
 #persistWarnX{all:unset;cursor:pointer;flex:0 0 auto;width:22px;height:22px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.14);color:#fff;font:900 16px/1 Cairo,sans-serif}
 #menu .stage{left:var(--sal);right:var(--sar);bottom:calc(var(--sab) + var(--warnH,0px))}
 #menu .lcol button#champBtn{background:linear-gradient(180deg,#33343c,#16171b);border-color:rgba(255,255,255,.24);color:#f4f2ec}
 #menu .lcol{will-change:transform}
+@media (max-height:560px){
+  #menu .lcol{top:calc(var(--u)*.4);gap:calc(var(--u)*.45)}
+  #menu .lcol button{height:calc(var(--u)*4.2)}
+  #menu .lcol button.go{height:calc(var(--u)*4.9)}
+  #menu .lcol button#cupBtn{height:calc(var(--u)*5.2);margin-top:calc(var(--u)*.2)}
+  #menu .lcol button#cupBtn svg{width:calc(var(--u)*2.4);height:calc(var(--u)*2.4)}
+}
 </style>
 </head>
 <body class="skinned">
@@ -633,8 +640,8 @@ setTimeout(function(){if(rdy||!st)return;var step=(window.__boot&&window.__boot.
  else{stall('التحميل واقف عند: '+step+(window.__err?(' - '+String(window.__err).slice(0,90)):''))}},30000);
 tick();})();
 </script>
-<script src="./racing/earn.js?v=tab110"></script>
-<script type="module" src="./racing/game.js?v=tab110"></script>
+<script src="./racing/earn.js?v=tab111"></script>
+<script type="module" src="./racing/game.js?v=tab111"></script>
 <script>try{localStorage.setItem('aq-sw-off','1')}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.getRegistrations().then(function(rs){for(var i=0;i<rs.length;i++){try{rs[i].unregister()}catch(e){}}}).catch(function(){});if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<ks.length;i++){try{caches.delete(ks[i])}catch(e){}}}).catch(function(){});})</script>
 <style>

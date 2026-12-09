@@ -3161,7 +3161,7 @@ function nameGet() { try { return (localStorage.getItem(NAME_KEY) || '').trim().
 function nameServer() {   /* what the account holds; undefined when the server cannot say */
   try { const st = window.EARN && EARN.state ? EARN.state() : null; if (!st || !('name' in st)) return undefined; return typeof st.name === 'string' && st.name ? st.name : null; } catch (e) { return undefined; }
 }
-function nameNow() { return nameGet() || nameServer() || ''; }
+function nameNow() { return nameServer() || nameGet() || ''; }   /* the profile is the authority, the device only remembers it */
 function nameSuggest() { const w = NAME_WORDS[Math.floor(Math.random() * NAME_WORDS.length)]; return w + ' ' + (10 + Math.floor(Math.random() * 90)); }
 function nameSave(v, cb) {   /* the device first, then the profile: the same player either way, so wins stay */
   const n = String(v == null ? '' : v).trim().replace(/\s+/g, ' ').slice(0, 16);
@@ -3258,20 +3258,46 @@ function openSettings() {
     window.__setNamePaint = namePaint;
     namePaint();
     /* which profile this device is on: small, readable, so it can be told back to us */
-    const idLine = mk('div', 'left:352px;top:512px;width:286px;height:26px;font:900 17px/26px Cairo,sans-serif;color:#ffd45a;text-align:center;direction:ltr;letter-spacing:3px;overflow:hidden;white-space:nowrap');
-    const idHint = mk('div', 'left:352px;top:538px;width:286px;height:16px;font:700 10.5px/16px Cairo,sans-serif;color:#cfd4da;opacity:.8;text-align:center;direction:rtl');
-    /* the account code is the one thing that brings this player back on another browser: shown here, never anywhere public */
+    /* the account code: the one thing that brings this player back on another browser.
+       shown here only, never in a room, a board or a link someone else can read. */
+    const codeLab = mk('div', 'left:352px;top:500px;width:286px;height:14px;font:800 11px/14px Cairo,sans-serif;color:#cfd4da;opacity:.85;text-align:center;direction:rtl');
+    codeLab.textContent = 'كود حسابك';
+    const idLine = mk('div', 'left:352px;top:514px;width:286px;height:32px;font:900 24px/32px Cairo,sans-serif;color:#ffd45a;text-align:center;direction:ltr;letter-spacing:5px;overflow:hidden;white-space:nowrap');
+    const idHint = mk('div', 'left:352px;top:546px;width:286px;height:14px;font:700 10px/14px Cairo,sans-serif;color:#cfd4da;opacity:.8;text-align:center;direction:rtl');
+    idHint.textContent = 'احتفظ بيه · بيه ترجع حسابك على أي متصفح أو جهاز';
+    const rIn = mk('input', 'left:352px;top:564px;width:176px;height:32px;box-sizing:border-box;border-radius:10px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#fff;font:800 14px/1 Cairo,sans-serif;padding:0 10px;direction:ltr;text-align:center;letter-spacing:2px;text-transform:uppercase');
+    rIn.id = 'setCode'; rIn.maxLength = 12; rIn.placeholder = 'الصق الكود'; rIn.autocomplete = 'off';
+    const rBtn = mk('button', 'left:534px;top:564px;width:104px;height:32px;border:0;border-radius:10px;cursor:pointer;background:linear-gradient(180deg,#ff3d3d,#9c0b0b);color:#fff;font:900 13px/1 Cairo,sans-serif');
+    rBtn.id = 'setRestore'; rBtn.textContent = 'استرجاع';
+    const rMsg = mk('div', 'left:352px;top:600px;width:286px;height:14px;font:800 10.5px/14px Cairo,sans-serif;color:#ffd45a;text-align:center;direction:rtl;opacity:0');
     const idPaint = () => {
-      let code = '', sid = '';
-      try { const s = window.EARN && EARN.state ? EARN.state() : null; if (s && s.code) code = String(s.code).toUpperCase().slice(0, 12); if (s && s.id) sid = String(s.id).slice(0, 14); } catch (e) { }
-      if (code) { idLine.textContent = code; idHint.textContent = 'كود حسابك · احتفظ بيه، بيه ترجع حسابك على أي متصفح أو جهاز'; return; }
-      if (!sid) { try { sid = window.EARN && EARN.diag ? EARN.diag().id : ''; } catch (e) { } }
-      idLine.style.letterSpacing = '0'; idLine.style.font = '800 11px/26px Cairo,sans-serif'; idLine.style.color = '#cfd4da';
-      idLine.textContent = sid ? 'ID ' + sid : 'ID —';
-      idHint.textContent = 'كود الحساب بيظهر هنا أول ما السيرفر يبعته';
+      let code = '';
+      try { const s = window.EARN && EARN.state ? EARN.state() : null; if (s && s.code) code = String(s.code).toUpperCase().slice(0, 12); } catch (e) { }
+      idLine.textContent = code || '— — — —';
     };
+    const rSay = (txt, ok) => { rMsg.textContent = txt; rMsg.style.color = ok ? '#9be08a' : '#ff9b8a'; rMsg.style.opacity = '1'; };
+    const doRestore = (code) => {
+      const v = String(code || '').trim();
+      if (!v) { rSay('اكتب الكود الأول', false); return; }
+      if (!(window.EARN && EARN.restore)) { rSay('مش متاح دلوقتي', false); return; }
+      rSay('بسترجع…', true);
+      EARN.restore(v).then((r) => {
+        if (r && r.ok) {
+          rSay(r.busy ? 'انت على حسابك بالفعل' : 'رجعت لحسابك', true);
+          paintMenuName(); idPaint();
+          try { if (window.__setNamePaint) window.__setNamePaint(); } catch (e) { }
+          try { const cd = document.querySelector('#setCtry'); if (cd && cd.__redraw) cd.__redraw(); } catch (e) { }
+        } else if (r && r.err === 'short') rSay('الكود ناقص', false);
+        else if (r && r.err === 'bad-code') rSay('الكود مش صح', false);
+        else if (r && r.err === 'offline') rSay('مفيش نت، جرب تاني', false);
+        else rSay('معرفتش أرجّع الحساب', false);
+      }).catch(() => rSay('معرفتش أرجّع الحساب', false));
+    };
+    rBtn.onclick = () => { try { sfx('click'); } catch (e) { } doRestore(rIn.value); };
+    rIn.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); doRestore(rIn.value); } };
     idPaint();
     window.__idPaint = idPaint;
+    window.__doRestore = doRestore;
     /* the plate, changeable here at any time: his own choice, nothing is verified */
     const ctryBox = mk('div', 'left:330px;top:632px;width:620px;height:50px;display:flex;gap:5px;align-items:center');
     ctryBox.id = 'setCtry';
@@ -3582,11 +3608,11 @@ function warnBoot() {
     return;
   }
   if (inAppShell()) {
-    warnShow('انت بتلعب من جوّه تطبيق تاني، وده مش بيحفظ حسابك. افتح اللعبة في سفاري أو كروم وضيفها للشاشة الرئيسية، وإلا رصيدك هيتصفّر كل مرة.');
+    warnShow('انت بتلعب من جوّه تطبيق تاني، وده مش بيحفظ حسابك. افتح اللعبة في سفاري أو كروم وضيفها للشاشة الرئيسية، وإلا رصيدك هيتصفّر كل مرة. واحتفظ بكود حسابك من الإعدادات.');
     return;
   }
   if (!storageOk()) {
-    warnShow('المتصفح ده مش بيحفظ بيانات اللعبة. افتحها في سفاري أو كروم عادي، وإلا رصيدك هيتصفّر كل مرة.');
+    warnShow('المتصفح ده مش بيحفظ بيانات اللعبة. افتحها في سفاري أو كروم عادي، واحتفظ بكود حسابك من الإعدادات.');
   }
 }
 /* the left column is the whole menu on a phone: shrink it, never clip it, when the viewport is short */
@@ -3605,6 +3631,20 @@ addEventListener('resize', () => setTimeout(fitLcol, 60));
 addEventListener('orientationchange', () => setTimeout(fitLcol, 250));
 setTimeout(fitLcol, 700); setTimeout(fitLcol, 2200);
 setTimeout(warnBoot, 1600);
+/* a link or a home-screen icon can carry the account code; it is read once and taken out of the address */
+(function () {
+  let pc = '';
+  try { pc = (new URL(location.href)).searchParams.get('p') || ''; } catch (e) { }
+  if (!pc) return;
+  try { const u = new URL(location.href); u.searchParams.delete('p'); history.replaceState(null, '', u.pathname + (u.search || '') + (u.hash || '')); } catch (e) { }
+  const run = () => {
+    try {
+      if (!(window.EARN && EARN.restore)) { setTimeout(run, 400); return; }
+      EARN.restore(pc).then(() => { paintMenuName(); if (window.__idPaint) window.__idPaint(); if (window.__setNamePaint) window.__setNamePaint(); });
+    } catch (e) { }
+  };
+  try { (window.EARN && EARN.ready ? EARN.ready : Promise.resolve()).then(() => setTimeout(run, 60)); } catch (e) { setTimeout(run, 1200); }
+})();
 
 /* ---------- first run: one dismissible screen saying what this is and how to play with friends, never again ---------- */
 (function () {

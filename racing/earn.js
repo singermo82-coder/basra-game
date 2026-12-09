@@ -96,6 +96,7 @@
     if (st.country !== undefined) S.country = st.country || null;
     if (typeof st.race_wins === 'number') S.race_wins = st.race_wins;
     if (typeof st.name === 'string') S.name = st.name;
+    else if (st.name === null) { S.name = null; try { localStorage.removeItem('aq-name'); } catch (e) { } }   /* the profile is the authority */
     if (typeof st.code === 'string') S.code = st.code;   /* the account code: shown to its owner, never published */
     if (typeof st.id === 'string') S.id = st.id;
     mirror();
@@ -193,7 +194,8 @@
         }, true);
         paint();
       }
-      rpc('earn_boot', { p_secret: secret(), p_legacy: legacy, p_name: playerName() })
+      /* no name is ever pushed on boot: the profile is the authority, the device only displays it */
+      rpc('earn_boot', { p_secret: secret(), p_legacy: legacy, p_name: '' })
         .then((st) => {
           if (st && st.ok) { S.online = true; S.booted = true; apply(st); }
           else { S.online = false; paint(); }
@@ -338,6 +340,24 @@
     }).catch(() => ({ ok: false, err: 'offline' }));
   }
 
+  /* ---------------------------------------------------------- restore --- */
+  /* bind this device to the account behind a code. device-busy means this device is already
+     on an account with coins: that is not a failure, it just shows the account it has. */
+  function restore(code) {
+    const c = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    if (c.length < 6) return Promise.resolve({ ok: false, err: 'short' });
+    return rpc('earn_restore', { p_secret: secret(), p_code: c }).then((st) => {
+      if (st && st.ok) { S.online = true; S.booted = true; apply(st); paint(); return { ok: true, state: S }; }
+      if (st && st.err === 'device-busy') {
+        return rpc('earn_state', { p_secret: secret() }).then((s2) => {
+          if (s2 && s2.ok) { S.online = true; S.booted = true; apply(s2); paint(); }
+          return { ok: true, busy: true, state: S };
+        }).catch(() => ({ ok: true, busy: true, state: S }));
+      }
+      return { ok: false, err: (st && st.err) || 'refused' };
+    }).catch(() => ({ ok: false, err: 'offline' }));
+  }
+
   /* the name on the profile: the same player row, so wins and history stay put */
   function setName(name) {
     const n = String(name == null ? '' : name).trim().replace(/\s+/g, ' ').slice(0, 16);
@@ -408,6 +428,7 @@
     buy: buy,
     setCountry: setCountry,
     setName: setName,
+    restore: restore,
     board: board,
     race: race,
     bonus: bonus,
