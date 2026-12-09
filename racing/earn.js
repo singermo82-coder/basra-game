@@ -198,12 +198,14 @@
   /* ------------------------------------------------------------ mutations -- */
 
   /* a finished race: id keeps a repeat from paying twice, the server bounds the amount */
-  function race(id, place, coins, gems) {
+  function race(id, place, coins, gems, run) {
     coins = Math.max(0, Math.round(coins || 0));
     gems = Math.max(0, Math.round(gems || 0));
     S.coins += coins; S.gems += gems;
     mirror(); paint(); emit('state', S);
-    qPush({ f: 'earn_race', b: { p_secret: secret(), p_race: String(id), p_place: place, p_coins: coins, p_gems: gems } });
+    const b = { p_secret: secret(), p_race: String(id), p_place: place, p_coins: coins, p_gems: gems };
+    if (uuidish(run)) b.p_run = String(run);   /* a cup race names its run; the server stamps the round and pays it */
+    qPush({ f: 'earn_race', b: b });
     return Promise.resolve({ ok: true, local: true, coins: coins, gems: gems });
   }
 
@@ -219,6 +221,63 @@
     if (S.bonus.indexOf(key) >= 0) return Promise.resolve({ ok: false, err: 'claimed' });
     qPush({ f: 'earn_bonus', b: { p_secret: secret(), p_key: key } });
     return Promise.resolve({ ok: true, local: true });
+  }
+
+  /* ----------------------------------------------------------------- cup --- */
+  /* The Arab Cup pays from the server: a run at the start, one claim for each of
+     the four elimination rounds, then the cup itself. Every call answers with the
+     amount the server actually put in the account, so a screen can show that
+     number instead of our own arithmetic. None of it is guessed here. */
+  const uuidish = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
+
+  /* the round claim only pays once the race row exists, and the queue is first in
+     first out, so the claim waits for the queue to drain instead of racing it */
+  function drain(ms) {
+    const end = Date.now() + (ms || 6000);
+    return new Promise((resolve) => {
+      const step = () => {
+        if (!qRead().length) return resolve(true);
+        if (Date.now() > end) return resolve(false);
+        setTimeout(step, 200);
+      };
+      flush();
+      step();
+    });
+  }
+
+  function credited(st) {
+    const c = (st && st.credited) || {};
+    return { ok: true, dup: !!(st && st.dup), coins: Math.round(c.coins || 0), gems: Math.round(c.gems || 0) };
+  }
+
+  function cupStart() {
+    return rpc('earn_cup_start', { p_secret: secret() }).then((st) => {
+      if (!st || !st.ok) return st || { ok: false, err: 'offline' };
+      S.online = true;
+      return { ok: true, run: st.run, round: st.round };
+    }).catch(() => ({ ok: false, err: 'offline' }));
+  }
+
+  function cupRound(run, round) {
+    const r = Math.round(round || 0);
+    if (!uuidish(run)) return Promise.resolve({ ok: false, err: 'no-run' });
+    if (!(r >= 1 && r <= 4)) return Promise.resolve({ ok: false, err: 'bad-round' });
+    return drain().then(() => rpc('earn_cup_round', { p_secret: secret(), p_run: String(run), p_round: r }))
+      .then((st) => {
+        if (st && st.ok) { S.online = true; apply(st); return credited(st); }
+        if (st && st.state) apply(st.state);
+        return { ok: false, dup: !!(st && st.dup), err: (st && st.err) || 'offline' };
+      }).catch(() => ({ ok: false, err: 'offline' }));
+  }
+
+  function cupFinish(run) {
+    if (!uuidish(run)) return Promise.resolve({ ok: false, err: 'no-run' });
+    return drain().then(() => rpc('earn_cup_finish', { p_secret: secret(), p_run: String(run) }))
+      .then((st) => {
+        if (st && st.ok) { S.online = true; apply(st); return credited(st); }
+        if (st && st.state) apply(st.state);
+        return { ok: false, dup: !!(st && st.dup), err: (st && st.err) || 'offline' };
+      }).catch(() => ({ ok: false, err: 'offline' }));
   }
 
   /* one purchase: cosmetic (then a free wear toggle), upgrade level, or a pack */
@@ -338,6 +397,9 @@
     board: board,
     race: race,
     bonus: bonus,
+    cupStart: cupStart,
+    cupRound: cupRound,
+    cupFinish: cupFinish,
     paint: paint,
     nextClaim: () => S.next,
     adAvailable: adAvailable,

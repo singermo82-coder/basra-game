@@ -1810,10 +1810,10 @@ function showResults() {
   if (newBest) { rows.push(['أفضل زمن جديد', 12]); total += 12; }
   if (champRace && me <= 3) { const c = getChamp(); if (c.round === champRoundAt && c.round < 3) { const b = [36, 48, 72][c.round]; rows.push(['مكافأة البطولة · الجولة ' + (c.round + 1), b]); total += b; c.round++; setChamp(c); } }
   champRace = false;
-  const gemAward = !player.finished ? RACE_GEMS.dnf : (me === 1 ? RACE_GEMS.win : me <= 3 ? RACE_GEMS.podium : RACE_GEMS.finish);
+  let gemAward = !player.finished ? RACE_GEMS.dnf : (me === 1 ? RACE_GEMS.win : me <= 3 ? RACE_GEMS.podium : RACE_GEMS.finish);
   const raceId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, '') : (String(Date.now()) + Math.random().toString(36).slice(2, 8));
   const cupRunId = CUPRUN && CUPRUN.run;   // with a server cup run the round pays from the server, so this race goes up with no coins
-  if (cupRunId) { rows.length = 0; rows.push(['سباق البطولة · الجائزة من السيرفر', 0]); total = 0; }
+  if (cupRunId) { rows.length = 0; rows.push(['سباق البطولة · الجائزة من السيرفر', 0]); total = 0; gemAward = 0; }   // the cup pays through the server's round claim, so this race goes up with 0 coins and 0 gems
   if (window.EARN) { EARN.race(raceId, me, total, gemAward, cupRunId || undefined); }
   else { stCoinsSet(stCoins() + total); if (gemAward > 0) gemsSet(gemsGet() + gemAward); }
   const bank = stCoins();
@@ -2814,7 +2814,6 @@ const arN = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 const cupLabel = (id) => (ENVS[id] && ENVS[id].label) || id;
 function cupGet() { try { const o = JSON.parse(localStorage.getItem('ar-cup') || 'null'); return o && o.v === 1 ? o : null; } catch (e) { return null; } }
 function cupSave(o) { try { localStorage.setItem('ar-cup', JSON.stringify(o)); } catch (e) { } }
-const cupMul = (o) => (o.strength === 'danger' ? 2 : o.strength === 'strong' ? 1.25 : 1) * (o.hardcore ? 1.5 : 1);
 function cupNew(strength, hardcore) {
   const plate = CUP_ALL.indexOf(S.env) >= 0 ? S.env : 'egypt';
   const alive = CUP_ALL.filter((k) => k !== plate), u = {}; alive.forEach((k) => { u[k] = Math.random(); });
@@ -2844,9 +2843,12 @@ function cupAfterRace(rk, me) {
   else if (last === player) { if (!o.hardcore && !o.tokenUsed) { res = 'retry'; o.tokenUsed = true; o.status = 'between'; } else { res = 'out'; o.status = 'over'; o.placed = 0; } }
   else { out = last; o.alive = o.alive.filter((k) => k !== last.cupId); o.round = r + 1; o.status = 'between'; }
   cupSave(o); CUPRUN = o;
-  /* the server pays the round only once the race row exists: the race goes up with the run id, then the round is claimed; a missing function just means not credited yet */
-  if (res === 'next' || res === 'done') { const run = o.run; cupEarn('cupRound', [run, r + 1]); if (res === 'done' && me === 1) cupEarn('cupFinish', [run]); }
-  cupResScreen(o, res, rk, me, out, r);
+  /* the server pays: each of the four elimination rounds through earn_cup_round, the final through earn_cup_finish.
+     earn.js drains the race queue first, so the race row the claim checks for is already recorded. */
+  const run = o.run; let pay = null;
+  if (run && res === 'next') pay = cupEarn('cupRound', [run, r + 1]);
+  else if (run && res === 'done' && me === 1) pay = cupEarn('cupFinish', [run]);
+  cupResScreen(o, res, rk, me, out, r, pay);
 }
 function cupCss() {
   if (document.getElementById('cupCss')) return; const s = document.createElement('style'); s.id = 'cupCss';
@@ -2869,10 +2871,9 @@ const CUP_TROPHY = '<svg class="tro" viewBox="0 0 200 220" width="200" style="di
 const CUP_DN = ['سهل', 'صعب', 'صعب جدا'];
 function cupShell(html) { cupCss(); cupClose(); const e = document.createElement('div'); e.id = 'cupOv'; e.innerHTML = html; document.body.appendChild(e); return e; }
 function cupLadderHtml(o, carsNow) {
-  const mul = o ? cupMul(o) : 1;
   return CUP_LADDER.map((L, i) => {
     const st = !o ? (i === 0 ? 'now' : 'lock') : i < o.round ? 'done' : i === o.round ? 'now' : 'lock';
-    const pay = i === 4 ? '🏆 ' + arN(Math.round(CUP_CHAMP * mul)) : arN(Math.round(CUP_PAY[i] * mul));
+    const pay = i === 4 ? '🏆 ' + arN(CUP_CHAMP) : arN(CUP_PAY[i]);
     return '<div class="r ' + st + '"><div class="n">' + (st === 'done' ? '✓' : arN(i + 1)) + '</div><span class="nm">' + (i === 4 ? 'النهائي · ' : 'الجولة ' + arN(i + 1) + ' · ') + cupLabel(L[0]) + '</span><span class="sp"></span><span class="cars">' + arN(9 - i) + ' سيارات · ' + arN(L[2]) + ' لفّات</span><span class="pill d' + L[1] + '">' + CUP_DN[L[1]] + '</span><span class="pill" style="color:#ffd27a">' + pay + '</span></div>';
   }).join('');
 }
@@ -2885,7 +2886,7 @@ function openCup() {
       + '<div class="chips"><button class="chip' + (hard ? ' on' : '') + '" data-h="1">هاردكور: بدون فرصة ثانية</button></div>';
     const e = cupShell('<div class="wrap"><div class="side">' + CUP_TROPHY + '<h1 style="font-size:24px;margin-top:6px">بطولة كأس العرب</h1><div class="sub">٩ سيارات · الأخير يخرج كل جولة · آخر ٥ في النهائي</div>' + last + settings
       + '<button class="btn" id="cupGo">' + (active ? 'تابع · الجولة ' + arN(o.round + 1) : 'ابدأ البطولة') + '</button>' + (active ? '<button class="btn alt" id="cupReset">إنهاء البطولة</button>' : '') + '<button class="btn alt" id="cupBack">رجوع</button></div>'
-      + '<div class="main">' + cupLadderHtml(active ? o : null) + '<div class="note">المكافآت المعروضة تُضاف من السيرفر فقط، وحتى تفعيلها لا تُحتسب هنا</div></div></div>');
+      + '<div class="main">' + cupLadderHtml(active ? o : null) + '<div class="note">المكافآت تُضاف لحسابك من السيرفر بعد كل جولة</div></div></div>');
     e.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { sfx('click'); strength = b.dataset.s; drawE(); }; });
     const hb = e.querySelector('[data-h]'); if (hb) hb.onclick = () => { sfx('click'); hard = !hard; drawE(); };
     e.querySelector('#cupBack').onclick = () => { sfx('click'); cupClose(); openChamp(); };
@@ -2897,14 +2898,22 @@ function openCup() {
   };
   drawE();
 }
-function cupResScreen(o, res, rk, me, out, r) {
-  const left = o.alive.length + 1, mul = cupMul(o);
+function cupResScreen(o, res, rk, me, out, r, pay) {
+  const left = o.alive.length + 1;
   const title = res === 'done' ? (me === 1 ? 'بطل كأس العرب! 🏆' : 'انتهت البطولة · المركز ' + arN(me)) : res === 'out' ? 'خرجت من البطولة' : res === 'retry' ? 'آخر مكان · خرجت من الجولة' : 'نجوت من الجولة ' + arN(r + 1);
   const sub = res === 'done' ? 'النهائي · ' + arN(rk.length) + ' سيارات' : res === 'out' ? 'وصلت للجولة ' + arN(r + 1) + ' من ٥' : res === 'retry' ? 'معاك فرصة ثانية واحدة · أعد نفس الجولة' : (out ? 'خرجت: ' + out.name + ' · ' : '') + 'الجولة ' + arN(r + 2) + ' · ' + arN(left) + ' سيارات · المنافسون أقوى';
-  const reward = (res === 'next' || res === 'done') ? '<div class="lb">مكافأة الجولة: ' + arN(Math.round(CUP_PAY[Math.min(r, 3)] * mul)) + ' عملة' + (res === 'done' && me === 1 ? ' + الكأس ' + arN(Math.round(CUP_CHAMP * mul)) + ' عملة و ' + arN(CUP_CHAMP_GEMS) + ' جوهرة' : '') + '</div><div class="note">تُحتسب من السيرفر فقط</div>' : '';
+  const reward = (res === 'next' || res === 'done') ? '<div class="lb" id="cupPay">' + (pay ? 'جارٍ احتساب المكافأة من السيرفر…' : res === 'done' ? 'النهائي يُحتسب بالكأس فقط' : '') + '</div>' : '';
   const rows = rk.map((c, k) => { const isOut = c === out || (res === 'out' && c === player) || (res === 'retry' && c === player); return '<div class="r' + (c.human ? ' now' : '') + (isOut ? ' out' : '') + '" style="min-height:40px;margin-bottom:5px"><div class="n" style="width:28px;height:28px;font-size:14px">' + arN(k + 1) + '</div><span class="nm">' + (c.human ? 'أنت' : c.name) + '</span><span class="sp"></span>' + (isOut ? '<span class="no">خرج</span>' : res === 'done' ? '' : '<span class="ok">تأهل</span>') + '</div>'; }).join('');
   const e = cupShell('<div class="wrap"><div class="main"><h1>' + title + '</h1><div class="sub">' + sub + '</div><div class="rs">' + rows + '</div>' + reward + '</div><div class="side">' + CUP_TROPHY
     + '<button class="btn" id="cupNext">' + (res === 'next' ? 'الجولة التالية' : res === 'retry' ? 'أعد الجولة' : 'رجوع للبطولة') + '</button><button class="btn alt" id="cupExit">القائمة</button></div></div>');
+  if (pay) pay.then((ans) => {
+    const el = e.querySelector('#cupPay'); if (!el) return;
+    if (!ans) { el.textContent = 'لم يصل رد السيرفر'; return; }
+    if (ans.dup) { el.textContent = 'هذه المكافأة محسوبة في حسابك بالفعل'; return; }
+    if (!ans.ok) { el.innerHTML = '<span class="no">لم تُحتسب هذه المكافأة</span><div class="note">' + (ans.err === 'no-race' ? 'سباق هذه الجولة لم يصل للسيرفر' : ans.err === 'offline' ? 'تعذّر الاتصال بالسيرفر' : 'رفض السيرفر الاحتساب') + '</div>'; return; }
+    const what = res === 'done' ? 'الكأس' : 'مكافأة الجولة';
+    el.innerHTML = what + ': <span style="color:#8be08b">+' + arN(ans.coins) + ' عملة' + (ans.gems > 0 ? ' و ' + arN(ans.gems) + ' جوهرة' : '') + '</span><div class="note">أُضيفت لحسابك من السيرفر</div>';
+  });
   e.querySelector('#cupNext').onclick = () => { sfx('click'); if (res === 'next' || res === 'retry') cupStartRound(); else { cupClose(); cupRestore(); toMenu(); openCup(); } };
   e.querySelector('#cupExit').onclick = () => { sfx('click'); cupClose(); cupRestore(); toMenu(); };
 }
