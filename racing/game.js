@@ -43,7 +43,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(66, 1, 0.5, 2600);
 const HORIZ_FRAC = 0.56;   // where the true horizon sits, as a fraction of screen height from the top: his photo owns everything above it
-let HORIZ_FAR = 0.38;   // far camera: horizon higher up the frame so his landmarks read at a distance and his plate is drawn smaller
+let HORIZ_FAR = 0.16;   // far camera: horizon higher up the frame so his landmarks read at a distance and his plate is drawn smaller
 window.__hfFar = (v) => { HORIZ_FAR = v; };
 /* ---------- screen-space backdrop (arcade style): his photo fills the view behind the world ---------- */
 const bgScene = new THREE.Scene(); const bgCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 10); bgCam.position.z = 1;
@@ -1950,7 +1950,8 @@ function updateCamera(dt0) {
   if (!camInit) { camYaw = c.h; camInit = true; _camSnap = true; }
   camYaw = lerpAngle(camYaw, tgtYaw, ex(5));
   if (camMode !== 0 && camMode !== 1 && camMode !== 2) camMode = 0;
-  const CK = S.veh === 'kart' ? 0.56 : 0.82; const dist = ([5.8, 6.6, 0][camMode] + (camMode < 2 ? sp * 0.8 : 0)) * CK, height = [3.05, 3.10, 1.15][camMode] * (S.veh === 'kart' ? 0.78 : 0.85);   // a step higher over the car, same close distance, so cars ahead separate instead of merging   // closer and lower: the car reads big and the horizon sits low in frame
+  const CK = S.veh === 'kart' ? 0.56 : 0.82; let dist = ([5.8, 6.6, 0][camMode] + (camMode < 2 ? sp * 0.8 : 0)) * CK, height = [3.05, 3.10, 1.15][camMode] * (S.veh === 'kart' ? 0.78 : 0.85); if (camMode === 1) { const kt = S.veh === 'kart'; dist = (kt ? 6.8 : 9.6) + sp * 1.0; height = kt ? 6.0 : 7.0; }   // far camera: high and tilted down, the car in the lower middle, road and rivals spread out ahead
+    // a step higher over the car, same close distance, so cars ahead separate instead of merging   // closer and lower: the car reads big and the horizon sits low in frame
   if (_camSnap) { _camSnap = false; camPos.set(c.x - Math.sin(camYaw) * dist, c.y + height, c.z - Math.cos(camYaw) * dist); _camY = null; }
   const bx = c.x - Math.sin(camYaw) * dist, bz = c.z - Math.cos(camYaw) * dist; let by = c.y + height; if (camMode === 2) { camPos.set(c.x + Math.sin(c.h) * 1.1, by, c.z + Math.cos(c.h) * 1.1); } else { camPos.lerp(new THREE.Vector3(bx, by, bz), camMode === 0 ? ex(KP || 9) : ex(KP || 7)); if (camPos.distanceTo(new THREE.Vector3(c.x, c.y, c.z)) > 25) camPos.set(bx, by, bz); }
   const [ni, nd] = nearest(camPos.x, camPos.z, c.hint); const gh = groundH(camPos.x, camPos.z, ni, nd); const rh = Math.abs(((camPos.x - px[ni]) * tz[ni] + (camPos.z - pz[ni]) * -tx[ni])) < GRAV ? py[ni] : gh; { const ty = Math.max(camPos.y, rh + 0.9); if (OLD || _camY === null || Math.abs(ty - _camY) > 8) _camY = ty; else _camY += (ty - _camY) * ex(12); camPos.y = _camY; }
