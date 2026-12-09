@@ -80,10 +80,34 @@ function placeBackdrop() { // lazy: photo becomes the whole background, never bl
     if (seq !== BGSEQ || ENV.bgPhoto !== file) { tex.dispose(); return; }
     tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.anisotropy = MAXANI;
+    // the plate is drawn a little larger than the screen, so on a dpr-2 tablet it is upscaled: give its edges back
+    const sharp = sharpenPlate(tex.image);
+    if (sharp) { tex.image = sharp; tex.needsUpdate = true; }
     bgTex = tex; bgMat.map = tex; bgMat.needsUpdate = true; bgMat.visible = true; bgState.ready = true;
     if (tex.image) nearTint(tex.image);
     scene.background = null;   // the photo is the background now: drop the HDR sky that would paint over it
   }, undefined, (e) => console.warn('bgphoto', e));
+}
+function sharpenPlate(img) { // unsharp mask on the photo before it becomes a texture; returns a canvas or null
+  if (!img || !img.width || !img.height) return null;
+  const w = img.width, h = img.height; const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }); if (!g) return null;
+  g.drawImage(img, 0, 0);
+  const src = g.getImageData(0, 0, w, h); const d = src.data; const out = g.createImageData(w, h); const o = out.data;
+  const amt = 0.32, row = w * 4;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * row) + (x * 4);
+    if (x === 0 || y === 0 || x === w - 1 || y === h - 1) { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = d[i + 3]; continue; }
+    const l = i - 4, r = i + 4, u = i - row, dn = i + row;
+    for (let k = 0; k < 3; k++) {
+      const blur = (d[l + k] + d[r + k] + d[u + k] + d[dn + k]) * 0.25;
+      const v = d[i + k] + (d[i + k] - blur) * amt;
+      o[i + k] = v < 0 ? 0 : (v > 255 ? 255 : v);
+    }
+    o[i + 3] = d[i + 3];
+  }
+  g.putImageData(out, 0, 0);
+  return c;
 }
 const _bgV = new THREE.Vector3();
 function drawBackdrop(dt) { // place the photo so its horizon row sits on the game's horizon, pan with heading
@@ -131,7 +155,7 @@ function applyQuality() {
   const q = QSET[qLevel];
   const coarse = matchMedia('(pointer:coarse)').matches;
   const dpr = devicePixelRatio || 1;
-  const want = (coarse ? Math.min(dpr, Math.max(q.pr, 3)) : Math.max(dpr, q.pr)) * (window.__prScale || 1);
+  const want = (coarse ? Math.min(dpr, Math.max(q.pr, 3)) : Math.max(dpr, q.pr)) * Math.max(0.8, window.__prScale || 1);
   renderer.setPixelRatio(Math.min(want, coarse ? 3 : 2.5));
   renderer.shadowMap.enabled = q.shadow > 0;
   if (sun) {
@@ -1738,8 +1762,8 @@ function autoRes(ts) {
   if (!_pend || ts < _dcool) return;
   if (cornering()) { _midCorner++; return; }
   if (_pend === 'down') {
-    if (window.__prScale > 0.5) window.__prScale = Math.max(0.5, window.__prScale - 0.1);
-    else if (qLevel > 0) qLevel--;
+    if (qLevel > 0) qLevel--;
+    else if (window.__prScale > 0.8) window.__prScale = Math.max(0.8, window.__prScale - 0.1);
     else { _pend = null; _bad = 0; return; }
     _dcool = ts + 1500;
   } else {
