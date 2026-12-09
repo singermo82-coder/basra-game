@@ -1537,15 +1537,19 @@ function setupRaceOnline(info) {
 function setupRace() {
   cars.forEach((c) => scene.remove(c.root)); cars = [];
   const pm = models[S.car]; player = new Car(pm, true, 'أنت'); cosApply(player.root); cars.push(player);
-  const others = [0, 1, 2, 3, 4, 5].filter((k) => k !== S.car); const grid = [[-3.5, -8], [3.5, -8], [-3.5, -17], [3.5, -17], [-3.5, -26], [3.5, -26]];
+  const others = [0, 1, 2, 3, 4, 5].filter((k) => k !== S.car); const grid = CUPRUN ? [[-3.5, -8], [3.5, -8], [-3.5, -17], [3.5, -17], [-3.5, -26], [3.5, -26], [-3.5, -35], [3.5, -35], [-3.5, -44]] : [[-3.5, -8], [3.5, -8], [-3.5, -17], [3.5, -17], [-3.5, -26], [3.5, -26]];
   const startIdx = (k) => (NN + Math.round(k / SP)) % NN;
   const slots = grid.slice(); const ps = slots.splice(4, 1)[0]; player.reset(startIdx(ps[1]), ps[0]);
   // the level owns the field: skill carries the whole spread now, so base stays at 1 and the numbers in DIFF are the only thing that changes between levels
   const D = DIF();
   const diffBase = 1.0;
   const RIVAL_CARS = ['egypt', 'uae', 'qatar', 'kuwait', 'morocco', 'jordan', 'lebanon', 'palestine'];
-  for (let k = 0; k < D.rivals; k++) { const c = new Car(models[others[k % 5]], false, AINAMES[k]); const s = slots[k]; c.reset(startIdx(s[1]), s[0]); c.laneGoal = s[0]; c.laneT = s[0]; c.skill = (D.skill[0] + rnd() * (D.skill[1] - D.skill[0])) - k * 0.006; c.defend = D.defend; const rid = RIVAL_CARS[(k + RIVAL_CARS.indexOf(S.env) + 1) % RIVAL_CARS.length]; if (rid !== S.env) photoRival(c, rid); cars.push(c); }
-  { const rest = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'palestine', 'morocco', 'jordan', 'lebanon'].filter((k) => k !== S.env); photoCar(player, S.env); cars.slice(1).forEach((c, k) => photoCar(c, rest[k % rest.length])); }
+  for (let k = 0; !CUPRUN && k < D.rivals; k++) { const c = new Car(models[others[k % 5]], false, AINAMES[k]); const s = slots[k]; c.reset(startIdx(s[1]), s[0]); c.laneGoal = s[0]; c.laneT = s[0]; c.skill = (D.skill[0] + rnd() * (D.skill[1] - D.skill[0])) - k * 0.006; c.defend = D.defend; const rid = RIVAL_CARS[(k + RIVAL_CARS.indexOf(S.env) + 1) % RIVAL_CARS.length]; if (rid !== S.env) photoRival(c, rid); cars.push(c); }
+  if (CUPRUN) {   // Arab Cup: the survivors are fixed countries, each with its own plate and its own strength for the whole cup
+    CUPRUN.alive.forEach((id, k) => { const c = new Car(models[others[k % 5]], false, cupLabel(id)); const s = slots[k]; c.reset(startIdx(s[1]), s[0]); c.laneGoal = s[0]; c.laneT = s[0]; c.skill = cupSkill(CUPRUN, id); c.defend = D.defend; c.cupId = id; cars.push(c); photoCar(c, id); });
+    photoCar(player, CUPRUN.plate);
+  }
+  if (!CUPRUN) { const rest = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'palestine', 'morocco', 'jordan', 'lebanon'].filter((k) => k !== S.env); photoCar(player, S.env); cars.slice(1).forEach((c, k) => photoCar(c, rest[k % rest.length])); }
   cars.forEach((c) => { c.vx = c.vz = 0; });
   laps = S.laps; finishOrder = []; raceT = 0; fx.shake = 0; camInit = false; player.diffBase = diffBase;
   $('#lapN').textContent = `1/${laps}`; $('#mmWrap').style.display = '';
@@ -1722,7 +1726,7 @@ function buildMenu() {
 }
 function useVeh() { models.length = 0; (vmodels[S.veh] && vmodels[S.veh].length ? vmodels[S.veh] : vmodels.kart).forEach((x) => models.push(x)); }
 let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.root); if (!models.length) return; menuCar = new Car(models[S.car], true, ''); cosApply(menuCar.root); photoCar(menuCar, S.env); menuCar.reset(Math.round(8 / SP) % NN, 0); const f = trackFrame(menuCar.idx); menuCar.root.position.set(menuCar.x, f.y, menuCar.z); menuCar.root.rotation.y = menuCar.h; }
-function toMenu() { champRace = false; { const nt = document.getElementById('nearTint'); if (nt) nt.style.opacity = '0'; } if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; paintMenuName(); $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false;
+function toMenu() { champRace = false; if (CUPRUN) cupRestore(); { const nt = document.getElementById('nearTint'); if (nt) nt.style.opacity = '0'; } if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; paintMenuName(); $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false;
   // the menu has to re-read the saved level here, otherwise the level buttons keep showing the one from before the race
   buildMenu(); }
 function startGame() { if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.add('off');
@@ -1808,7 +1812,9 @@ function showResults() {
   champRace = false;
   const gemAward = !player.finished ? RACE_GEMS.dnf : (me === 1 ? RACE_GEMS.win : me <= 3 ? RACE_GEMS.podium : RACE_GEMS.finish);
   const raceId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, '') : (String(Date.now()) + Math.random().toString(36).slice(2, 8));
-  if (window.EARN) { EARN.race(raceId, me, total, gemAward); }
+  const cupRunId = CUPRUN && CUPRUN.run;   // with a server cup run the round pays from the server, so this race goes up with no coins
+  if (cupRunId) { rows.length = 0; rows.push(['سباق البطولة · الجائزة من السيرفر', 0]); total = 0; }
+  if (window.EARN) { EARN.race(raceId, me, total, gemAward, cupRunId || undefined); }
   else { stCoinsSet(stCoins() + total); if (gemAward > 0) gemsSet(gemsGet() + gemAward); }
   const bank = stCoins();
   let pay = document.getElementById('resPay');
@@ -1821,6 +1827,7 @@ function showResults() {
   if (gemAward > 0) { const bl = document.getElementById('rBal'); if (bl) bl.textContent = '\u2066+' + gemAward + '\u2069 \u00b7 \u2066' + gemsGet().toLocaleString('en-US') + '\u2069'; }
   $('#hud').classList.remove('on');
   $('#results').classList.add('on'); if (me === 1 && window.AQFX) { }
+  if (CUPRUN) cupAfterRace(rk, me);
 }
 
 /* ---------- main loop ---------- */
@@ -1910,9 +1917,9 @@ function simulate(dt) {
       if (state === 'cd') inp = { steer: 0, throttle: false, brake: true, nitro: false };
       else if (c.human && !c.finishedAuto && !Q.get('autopilot')) inp = playerInput();
       else if (c.human) { const a = aiInput(c, h, 1); inp = a; if (Q.get('autopilot')) { inp.nitro = c.nitro > 60; } c.speedMul = Math.min(1.1, c.speedMul * 1.0); if (c.finishedAuto) c.speedMul = 0.5; }
-      else { const sl = DIF().slip; if (sl > 0 && !c.finished && Math.random() < sl * h) c.liftT = 0.45 + Math.random() * 0.5; inp = aiInput(c, h, player ? player.diffBase : 0.92); if (state !== 'cd' && player) { const gap = (c.prog - player.prog) * SP; // the rubber band works off the gap in seconds, not track units: about 0.97 when the car is ahead of the player and up to 1.15 when it is behind, and the product is still capped at 1.0 so the field can hold station but never pass on a straight
+      else { const sl = CUPRUN ? (CUPRUN.strength === 'danger' ? 0 : CUPRUN.strength === 'strong' ? DIF().slip * 0.5 : DIF().slip) : DIF().slip; if (sl > 0 && !c.finished && Math.random() < sl * h) c.liftT = 0.45 + Math.random() * 0.5; inp = aiInput(c, h, player ? player.diffBase : 0.92); if (state !== 'cd' && player) { const gap = (c.prog - player.prog) * SP; // the rubber band works off the gap in seconds, not track units: about 0.97 when the car is ahead of the player and up to 1.15 when it is behind, and the product is still capped at 1.0 so the field can hold station but never pass on a straight
         const gapSec = (c.prog - player.prog) * SP / Math.max(player.speed, 10);
-        const rb = DIF().rubber; c.rubberWant = clamp(1 - gapSec * 0.08, rb[1], rb[0]); if (c.nitro > 70 && Math.random() < 0.01) inp.nitro = true; } if (c.finished) c.speedMul = 0.5; }
+        const rb = CUP_RB || DIF().rubber; c.rubberWant = clamp(1 - gapSec * 0.08, rb[1], rb[0]); if (c.nitro > 70 && Math.random() < 0.01) inp.nitro = true; } if (c.finished) c.speedMul = 0.5; }
       if (state === 'cd') { c.vx *= 0.9; c.vz *= 0.9; }
       if (c.stun > 0) { c.stun -= h; c.vx *= 1 - 3.5 * h; c.vz *= 1 - 3.5 * h; inp.throttle = false; inp.nitro = false; }
       stepCar(c, h, inp, state === 'race' || state === 'finished');
@@ -2489,7 +2496,7 @@ function bestSet(c, t) { const a = bestAll(); if (!a[c] || t < a[c]) a[c] = t; l
 function claimAll() { try { return JSON.parse(localStorage.getItem('ar-claim') || '[]') || []; } catch (e) { return []; } }
 function getChamp() { try { return Object.assign({ round: 0, paid: false }, JSON.parse(localStorage.getItem('ar-champ') || '{}')); } catch (e) { return { round: 0, paid: false }; } }
 function setChamp(c) { localStorage.setItem('ar-champ', JSON.stringify(c)); }
-let champRace = false, champRoundAt = 0;
+let champRace = false, champRoundAt = 0; let CUPRUN = null, CUP_RB = null;   // Arab Cup state: the running cup, and its rubber-band override
 let scrEl = null;
 function bgFill(el, src) {
   const im = document.createElement('img'); im.src = src; im.alt = '';
@@ -2781,6 +2788,7 @@ function openChampPortrait(api) {
       co.innerHTML = '<b style="font:800 15px/1 Cairo,sans-serif">' + rw + '</b><span style="font:600 8px/1 Cairo,sans-serif;opacity:.8">عملة</span>'; }
     return api.mk('button', 'left:16px;top:' + (y + 18) + 'px;width:88px;height:50px;font:800 16px/1 Cairo,sans-serif;border-radius:14px;z-index:3');
   };
+  { const cb = api.mk('button', 'left:16px;top:' + (78 + 5 * 94) + 'px;width:' + (W - 32) + 'px;height:54px;z-index:3'); cb.className = 'bb gold'; cb.textContent = '🏆 بطولة كأس العرب'; cb.onclick = () => { sfx('click'); openCup(); }; }
   CHROUNDS.forEach((r, i) => {
     const state = i < c.round ? 'done' : i === c.round ? 'now' : 'locked';
     const stxt = state === 'done' ? 'مكتملة' : state === 'now' ? 'الجولة الحالية' : 'مقفولة';
@@ -2798,10 +2806,114 @@ function openChampPortrait(api) {
     b.textContent = 'إعادة';
     b.onclick = () => { if (c.round === 0 && !c.paid) return; sfx('click'); setChamp({ round: 0, paid: false }); scrClose(); openChamp(); }; }
 }
+/* ---------- Arab Cup: elimination, 9 cars down to 5, saved in localStorage ---------- */
+const CUP_LADDER = [['jordan', 0, 2], ['kuwait', 0, 2], ['saudi', 1, 3], ['uae', 1, 3], ['egypt', 2, 4]];   // [country road, level 0/1/2, laps]
+const CUP_ALL = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'palestine', 'morocco', 'jordan', 'lebanon'];
+const CUP_PAY = [60, 90, 140, 200], CUP_CHAMP = 3000, CUP_CHAMP_GEMS = 25;
+const arN = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+const cupLabel = (id) => (ENVS[id] && ENVS[id].label) || id;
+function cupGet() { try { const o = JSON.parse(localStorage.getItem('ar-cup') || 'null'); return o && o.v === 1 ? o : null; } catch (e) { return null; } }
+function cupSave(o) { try { localStorage.setItem('ar-cup', JSON.stringify(o)); } catch (e) { } }
+const cupMul = (o) => (o.strength === 'danger' ? 2 : o.strength === 'strong' ? 1.25 : 1) * (o.hardcore ? 1.5 : 1);
+function cupNew(strength, hardcore) {
+  const plate = CUP_ALL.indexOf(S.env) >= 0 ? S.env : 'egypt';
+  const alive = CUP_ALL.filter((k) => k !== plate), u = {}; alive.forEach((k) => { u[k] = Math.random(); });
+  return { v: 1, round: 0, alive, u, plate, strength, hardcore: !!hardcore, tokenUsed: false, status: 'between', placed: 0, run: null, prev: { env: S.env, diff: S.diff, laps: S.laps, lapsUser: S.lapsUser || 0 } };
+}
+/* a rival keeps one strength for the whole cup; the level of the round, the round number and the strength setting lift it */
+function cupSkill(o, id) {
+  const D = DIFF[CUP_LADDER[o.round][1]], off = o.strength === 'danger' ? 0.03 : o.strength === 'strong' ? 0.015 : 0;
+  return D.skill[0] + (o.u[id] || 0) * (D.skill[1] - D.skill[0]) + o.round * 0.02 + off;
+}
+function cupRestore() {
+  CUPRUN = null; CUP_RB = null; const o = cupGet(); if (!o || !o.prev) return;
+  S.diff = o.prev.diff; S.laps = o.prev.laps; S.lapsUser = o.prev.lapsUser; S.env = o.prev.env; saveS(); makeTrackData();
+  if (APPLIED === S.env) buildTrack(); else setEnv(S.env);
+}
+function cupClose() { const e = document.getElementById('cupOv'); if (e) e.remove(); }
+function cupStartRound() {
+  const o = cupGet(); if (!o || o.status === 'over') return; const L = CUP_LADDER[o.round];
+  o.status = 'racing'; cupSave(o); CUPRUN = o; CUP_RB = o.strength === 'danger' ? [1, 1] : null;
+  S.diff = L[1]; S.laps = L[2]; S.lapsUser = 1; S.env = L[0]; saveS(); makeTrackData(); if (APPLIED === L[0]) buildTrack();
+  cupClose(); $('#results').classList.remove('on'); champRace = false; sfx('click'); audioInit(); startGame();
+}
+const cupEarn = (fn, a) => { try { if (window.EARN && typeof EARN[fn] === 'function') return Promise.resolve(EARN[fn].apply(EARN, a)).catch(() => null); } catch (e) { } return Promise.resolve(null); };
+function cupAfterRace(rk, me) {
+  const o = CUPRUN; if (!o) return; const r = o.round, fin = r === CUP_LADDER.length - 1, last = rk[rk.length - 1]; let res = 'next', out = null;
+  if (fin) { res = 'done'; o.placed = me; o.status = 'over'; }
+  else if (last === player) { if (!o.hardcore && !o.tokenUsed) { res = 'retry'; o.tokenUsed = true; o.status = 'between'; } else { res = 'out'; o.status = 'over'; o.placed = 0; } }
+  else { out = last; o.alive = o.alive.filter((k) => k !== last.cupId); o.round = r + 1; o.status = 'between'; }
+  cupSave(o); CUPRUN = o;
+  /* the server pays the round only once the race row exists: the race goes up with the run id, then the round is claimed; a missing function just means not credited yet */
+  if (res === 'next' || res === 'done') { const run = o.run; cupEarn('cupRound', [run, r + 1]); if (res === 'done' && me === 1) cupEarn('cupFinish', [run]); }
+  cupResScreen(o, res, rk, me, out, r);
+}
+function cupCss() {
+  if (document.getElementById('cupCss')) return; const s = document.createElement('style'); s.id = 'cupCss';
+  s.textContent = '#cupOv{position:fixed;inset:0;z-index:99990;background:radial-gradient(120% 90% at 50% 0,#4a0f14 0,#1a0709 55%,#0b0405 100%);color:#f4e3c6;direction:rtl;font-family:Cairo,Tahoma,sans-serif;overflow:auto;-webkit-overflow-scrolling:touch}'
+    + '#cupOv .wrap{min-height:100%;display:flex;gap:28px;align-items:center;justify-content:center;padding:18px max(18px,env(safe-area-inset-left)) 18px max(18px,env(safe-area-inset-right))}'
+    + '#cupOv .side{width:270px;flex:0 0 auto;text-align:center}#cupOv .main{flex:1 1 auto;max-width:760px;min-width:0}'
+    + '#cupOv h1{font:800 30px/1.2 Cairo,Tahoma;color:#f3c969;text-shadow:0 2px 14px #000;text-align:center}#cupOv .sub{font:600 14px/1.5 Cairo,Tahoma;color:#c9b89c;text-align:center;margin:4px 0 12px}'
+    + '#cupOv .r{display:flex;align-items:center;gap:12px;min-height:54px;margin-bottom:8px;padding:6px 14px;border-radius:15px;background:rgba(12,10,10,.62);box-shadow:inset 0 0 0 2px rgba(255,255,255,.13);font:700 16px Cairo,Tahoma}'
+    + '#cupOv .r.now{box-shadow:inset 0 0 0 3px #f3c969,0 0 20px rgba(243,201,105,.35);background:rgba(60,12,16,.8)}#cupOv .r.lock{opacity:.55}#cupOv .r.done{opacity:.8}#cupOv .r.out{background:rgba(120,10,16,.55);box-shadow:inset 0 0 0 2px #e3262f;opacity:.9}#cupOv .r.out .nm{text-decoration:line-through}'
+    + '#cupOv .n{width:34px;height:34px;flex:0 0 auto;border-radius:50%;background:#7a1119;display:flex;align-items:center;justify-content:center;font:800 17px Cairo}#cupOv .now .n{background:#f3c969;color:#2a0b0e}'
+    + '#cupOv .sp{flex:1}#cupOv .pill{padding:3px 11px;border-radius:12px;font:700 12px Cairo;background:rgba(255,255,255,.1);white-space:nowrap}#cupOv .d0{background:#2e6b3a}#cupOv .d1{background:#a2651a}#cupOv .d2{background:#9d1420}#cupOv .cars{font:600 12px Cairo;color:#c9b89c;white-space:nowrap}#cupOv .ok{color:#8be08b;font:800 13px Cairo}#cupOv .no{color:#ff8b8b;font:800 13px Cairo}'
+    + '#cupOv .btn{display:block;width:100%;height:54px;margin-top:10px;border:0;border-radius:15px;background:linear-gradient(#e3262f,#9d1420);color:#fff;font:800 20px Cairo,Tahoma;box-shadow:0 6px 18px #000a;cursor:pointer}#cupOv .btn.alt{background:#23201f;color:#f0d9b4;box-shadow:inset 0 0 0 2px rgba(255,190,90,.45);height:46px;font-size:16px}'
+    + '#cupOv .chips{display:flex;gap:6px;justify-content:center;margin:6px 0}#cupOv .chip{padding:7px 12px;border-radius:12px;border:0;background:#23201f;color:#c9b89c;font:700 14px Cairo;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12);cursor:pointer}#cupOv .chip.on{background:#7a1119;color:#fff3d6;box-shadow:inset 0 0 0 2px #f3c969}'
+    + '#cupOv .lb{font:700 13px Cairo;color:#f3c969;margin-top:8px}#cupOv .note{font:600 11px/1.5 Cairo;color:#9d8f78;text-align:center;margin-top:8px}'
+    + '@media (max-height:640px) and (orientation:landscape){#cupOv .rs .r{min-height:34px!important;margin-bottom:3px!important;padding:2px 12px}#cupOv .rs .n{width:24px!important;height:24px!important;font-size:12px!important}#cupOv h1{font-size:24px}#cupOv .sub{font-size:13px}#cupOv .lb{margin-top:4px}#cupOv .note{margin-top:2px}#cupOv .tro{width:120px!important}#cupOv .btn{height:46px;margin-top:6px}#cupOv .sub{margin:2px 0 6px}#cupOv .r{min-height:48px;margin-bottom:6px}}'
+    + '@media (orientation:portrait),(max-width:760px){#cupOv .wrap{flex-direction:column;gap:10px;justify-content:flex-start}#cupOv .side{width:100%;max-width:420px}#cupOv .main{width:100%}#cupOv .tro{width:130px!important}}';
+  document.head.appendChild(s);
+}
+const CUP_TROPHY = '<svg class="tro" viewBox="0 0 200 220" width="200" style="display:block;margin:0 auto"><defs><linearGradient id="cpg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#f3c969"/><stop offset="1" stop-color="#a8761a"/></linearGradient></defs><path d="M50 20h100v50c0 38-24 62-50 62S50 108 50 70z" fill="url(#cpg)" stroke="#6b4710" stroke-width="3"/><path d="M50 34H20c0 34 14 50 36 56M150 34h30c0 34-14 50-36 56" fill="none" stroke="url(#cpg)" stroke-width="9"/><rect x="92" y="130" width="16" height="36" fill="url(#cpg)"/><rect x="62" y="166" width="76" height="14" rx="4" fill="url(#cpg)"/><rect x="50" y="180" width="100" height="22" rx="5" fill="#5a0d14" stroke="#f3c969" stroke-width="2"/><text x="100" y="78" text-anchor="middle" font-size="40" fill="#7a1119" font-family="Cairo" font-weight="800">★</text></svg>';
+const CUP_DN = ['سهل', 'صعب', 'صعب جدا'];
+function cupShell(html) { cupCss(); cupClose(); const e = document.createElement('div'); e.id = 'cupOv'; e.innerHTML = html; document.body.appendChild(e); return e; }
+function cupLadderHtml(o, carsNow) {
+  const mul = o ? cupMul(o) : 1;
+  return CUP_LADDER.map((L, i) => {
+    const st = !o ? (i === 0 ? 'now' : 'lock') : i < o.round ? 'done' : i === o.round ? 'now' : 'lock';
+    const pay = i === 4 ? '🏆 ' + arN(Math.round(CUP_CHAMP * mul)) : arN(Math.round(CUP_PAY[i] * mul));
+    return '<div class="r ' + st + '"><div class="n">' + (st === 'done' ? '✓' : arN(i + 1)) + '</div><span class="nm">' + (i === 4 ? 'النهائي · ' : 'الجولة ' + arN(i + 1) + ' · ') + cupLabel(L[0]) + '</span><span class="sp"></span><span class="cars">' + arN(9 - i) + ' سيارات · ' + arN(L[2]) + ' لفّات</span><span class="pill d' + L[1] + '">' + CUP_DN[L[1]] + '</span><span class="pill" style="color:#ffd27a">' + pay + '</span></div>';
+  }).join('');
+}
+function openCup() {
+  scrClose(true); let o = cupGet(); const active = o && o.status !== 'over'; let strength = (o && o.strength) || 'normal', hard = !!(o && o.hardcore);
+  const drawE = () => {
+    const last = o && o.status === 'over' ? '<div class="lb">آخر بطولة: ' + (o.placed === 1 ? 'بطل كأس العرب 🏆' : o.placed > 1 ? 'المركز ' + arN(o.placed) + ' في النهائي' : 'خرجت في الجولة ' + arN(o.round + 1)) + '</div>' : '';
+    const settings = active ? '<div class="lb">' + (o.strength === 'danger' ? 'خطر' : o.strength === 'strong' ? 'قوي' : 'عادي') + ' · ' + (o.hardcore ? 'هاردكور · بدون فرصة ثانية' : o.tokenUsed ? 'الفرصة الثانية مستخدمة' : 'فرصة ثانية: ١') + '</div>'
+      : '<div class="lb">قوة المنافسين</div><div class="chips">' + [['normal', 'عادي'], ['strong', 'قوي'], ['danger', 'خطر']].map((x) => '<button class="chip' + (strength === x[0] ? ' on' : '') + '" data-s="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>'
+      + '<div class="chips"><button class="chip' + (hard ? ' on' : '') + '" data-h="1">هاردكور: بدون فرصة ثانية</button></div>';
+    const e = cupShell('<div class="wrap"><div class="side">' + CUP_TROPHY + '<h1 style="font-size:24px;margin-top:6px">بطولة كأس العرب</h1><div class="sub">٩ سيارات · الأخير يخرج كل جولة · آخر ٥ في النهائي</div>' + last + settings
+      + '<button class="btn" id="cupGo">' + (active ? 'تابع · الجولة ' + arN(o.round + 1) : 'ابدأ البطولة') + '</button>' + (active ? '<button class="btn alt" id="cupReset">إنهاء البطولة</button>' : '') + '<button class="btn alt" id="cupBack">رجوع</button></div>'
+      + '<div class="main">' + cupLadderHtml(active ? o : null) + '<div class="note">المكافآت المعروضة تُضاف من السيرفر فقط، وحتى تفعيلها لا تُحتسب هنا</div></div></div>');
+    e.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { sfx('click'); strength = b.dataset.s; drawE(); }; });
+    const hb = e.querySelector('[data-h]'); if (hb) hb.onclick = () => { sfx('click'); hard = !hard; drawE(); };
+    e.querySelector('#cupBack').onclick = () => { sfx('click'); cupClose(); openChamp(); };
+    const rs = e.querySelector('#cupReset'); if (rs) rs.onclick = () => { sfx('click'); cupRestore(); try { localStorage.removeItem('ar-cup'); } catch (x) { } o = null; openCup(); };
+    e.querySelector('#cupGo').onclick = () => {
+      if (!active) { o = cupNew(strength, hard); cupSave(o); cupEarn('cupStart', []).then((r) => { const c = cupGet(); if (c && r && r.ok && r.run) { c.run = r.run; cupSave(c); if (CUPRUN) CUPRUN.run = r.run; } }); }
+      cupStartRound();
+    };
+  };
+  drawE();
+}
+function cupResScreen(o, res, rk, me, out, r) {
+  const left = o.alive.length + 1, mul = cupMul(o);
+  const title = res === 'done' ? (me === 1 ? 'بطل كأس العرب! 🏆' : 'انتهت البطولة · المركز ' + arN(me)) : res === 'out' ? 'خرجت من البطولة' : res === 'retry' ? 'آخر مكان · خرجت من الجولة' : 'نجوت من الجولة ' + arN(r + 1);
+  const sub = res === 'done' ? 'النهائي · ' + arN(rk.length) + ' سيارات' : res === 'out' ? 'وصلت للجولة ' + arN(r + 1) + ' من ٥' : res === 'retry' ? 'معاك فرصة ثانية واحدة · أعد نفس الجولة' : (out ? 'خرجت: ' + out.name + ' · ' : '') + 'الجولة ' + arN(r + 2) + ' · ' + arN(left) + ' سيارات · المنافسون أقوى';
+  const reward = (res === 'next' || res === 'done') ? '<div class="lb">مكافأة الجولة: ' + arN(Math.round(CUP_PAY[Math.min(r, 3)] * mul)) + ' عملة' + (res === 'done' && me === 1 ? ' + الكأس ' + arN(Math.round(CUP_CHAMP * mul)) + ' عملة و ' + arN(CUP_CHAMP_GEMS) + ' جوهرة' : '') + '</div><div class="note">تُحتسب من السيرفر فقط</div>' : '';
+  const rows = rk.map((c, k) => { const isOut = c === out || (res === 'out' && c === player) || (res === 'retry' && c === player); return '<div class="r' + (c.human ? ' now' : '') + (isOut ? ' out' : '') + '" style="min-height:40px;margin-bottom:5px"><div class="n" style="width:28px;height:28px;font-size:14px">' + arN(k + 1) + '</div><span class="nm">' + (c.human ? 'أنت' : c.name) + '</span><span class="sp"></span>' + (isOut ? '<span class="no">خرج</span>' : res === 'done' ? '' : '<span class="ok">تأهل</span>') + '</div>'; }).join('');
+  const e = cupShell('<div class="wrap"><div class="main"><h1>' + title + '</h1><div class="sub">' + sub + '</div><div class="rs">' + rows + '</div>' + reward + '</div><div class="side">' + CUP_TROPHY
+    + '<button class="btn" id="cupNext">' + (res === 'next' ? 'الجولة التالية' : res === 'retry' ? 'أعد الجولة' : 'رجوع للبطولة') + '</button><button class="btn alt" id="cupExit">القائمة</button></div></div>');
+  e.querySelector('#cupNext').onclick = () => { sfx('click'); if (res === 'next' || res === 'retry') cupStartRound(); else { cupClose(); cupRestore(); toMenu(); openCup(); } };
+  e.querySelector('#cupExit').onclick = () => { sfx('click'); cupClose(); cupRestore(); toMenu(); };
+}
+
 function openChamp() {
   scrOpenFn = openChamp;
   const s = scrStage('racing/screens/challenges.jpg', 1280, 720, 'البطولة', false, openChampPortrait);
   if (s.portrait) return;
+  { const cb = s.mk('button', 'left:112px;top:44px;width:250px;height:52px;z-index:3'); cb.className = 'bb gold'; cb.textContent = '🏆 بطولة كأس العرب'; cb.onclick = () => { sfx('click'); openCup(); }; }
   const c = getChamp();
   const rowUi = (i, nm, rw, state) => {
     const y0 = 192 + 96 * i;
