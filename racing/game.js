@@ -1105,7 +1105,7 @@ function placeLandmark() { // lazy: fetched after the track is up, never blocks 
     // placed in the car's own start frame so it covers the plate's mosque-topped tower in the skyline: 485 m out, 128 m to the right, scale 1.51
     const sx = player ? player.x : px[0], sz = player ? player.z : pz[0], sh = player ? player.h : Math.atan2(px[3] - px[0], pz[3] - pz[0]);
     const fx = Math.sin(sh), fz = Math.cos(sh), rx = fz, rz = -fx;
-    const x = sx + fx * 485 + rx * -128, z = sz + fz * 485 + rz * -128; const [j, d] = nearest(x, z, -1);
+    const x = sx + fx * 485 + rx * -80, z = sz + fz * 485 + rz * -80; const [j, d] = nearest(x, z, -1);
     g.scale.setScalar(name === 'egypt' ? 1.51 : 1);
     g.position.set(x, groundH(x, z, j, d) - 1.5, z); g.rotation.y = Math.atan2(fx, fz); trackGroup.add(g); window.__lm = g;
   }).catch((e) => console.warn('landmark', e));
