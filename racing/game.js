@@ -1598,7 +1598,7 @@ function buildMenu() {
   const CK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
   { const es = $('#eSel'); es.innerHTML = '';
     // the level sits under the country grid: the player picks the road here and the race starts from it
-    const ls = $('#lvlSel'); if (ls) { ls.innerHTML = ''; [[0, 'سهل'], [1, 'صعب'], [2, 'صعب جدا']].forEach(([v, tt]) => { const b = document.createElement('button'); b.className = v === S.diff ? 'on' : ''; b.textContent = tt; b.onclick = () => { sfx('click'); audioInit(); setLevel(v); startGame(); }; ls.appendChild(b); }); }
+    const ls = $('#lvlSel'); if (ls) { ls.innerHTML = ''; [[0, 'سهل'], [1, 'صعب'], [2, 'صعب جدا']].forEach(([v, tt]) => { const b = document.createElement('button'); b.className = v === S.diff ? 'on' : ''; b.textContent = tt; b.onclick = () => { sfx('click'); audioInit(); if (v === S.diff) return; setLevel(v); buildMenu(); }; ls.appendChild(b); }); }
     MENU_CTRY.forEach((k) => {
       const b = document.createElement('button'); b.className = 'fc' + (k === S.env ? ' on' : '');
       b.setAttribute('aria-label', LBL[k]); b.dataset.k = k;
