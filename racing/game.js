@@ -2176,7 +2176,8 @@ function useItem(c, ev) {
         sp.position.set(Math.cos(a) * rad, 0, Math.sin(a) * rad); grp.add(sp);
       }
     }
-    grp.position.set(x, c.y + 0.05, z); scene.add(grp);
+    // the asphalt ribbon sits above the car's own y, so a slick placed on the car was drawn under the road
+    grp.position.set(x, c.y + 0.40, z); scene.add(grp);
     hazards.push({ type: it, m: grp, x, z, r: rr, owner: c, t: 0, life: isOil ? 16 : 22 });
     if (c.human) { sfx(isOil ? 'pass' : 'pop'); }
   }
