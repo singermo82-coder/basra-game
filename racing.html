@@ -452,11 +452,11 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 #lvlSel{margin-top:6px}
 #lvlSel button{font-weight:800;white-space:nowrap;font-size:clamp(11px,1.9vmin,14px);padding:0 4px}
 </style>
-<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab90"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
+<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab91"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
-<meta name="ar-build" content="tab90">
+<meta name="ar-build" content="tab91">
 <script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and reloads itself once when it is behind */
-(function(){try{var B='tab90';window.AR_BUILD=B;
+(function(){try{var B='tab91';window.AR_BUILD=B;
 fetch('racing/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
 if(!v||!v.build||v.build===B)return;
 if(sessionStorage.getItem('ar-reload')===v.build)return;
@@ -560,7 +560,11 @@ tr=0.06+n/55,tt=0.10+0.82*(1-Math.exp(-el/4.5)),t=Math.min(0.93,Math.max(tr,tt))
 if(t>p)p=t;F.style.width=(p*100).toFixed(1)+'%';requestAnimationFrame(tick)}
 window.__splashReady=function(){rdy=true;mark('splash');try{sessionStorage.removeItem('aq-boot-retry')}catch(e){}F.style.width='100%';L.classList.add('ready')};
 function hide(){L.classList.add('off');setTimeout(function(){L.style.display='none'},500)}
-L.addEventListener('click',function(){if(!rdy)return;hide()});
+/* the start screen used to wait on one callback: if it never came the tap did nothing and the page sat on the splash with the music playing */
+function forceReady(){if(rdy)return;try{if(window.__race&&window.__race.ready)window.__splashReady()}catch(e){}}
+setTimeout(forceReady,9000);setInterval(forceReady,4000);
+setTimeout(function(){if(!rdy&&window.__bootFail)window.__bootFail('التحميل واقف — دوس إعادة المحاولة')},30000);
+L.addEventListener('click',function(){if(!rdy){forceReady();if(!rdy)return}hide()});
 var secs=document.querySelectorAll('.spSec');for(var si=0;si<secs.length;si++)secs[si].addEventListener('click',function(e){e.stopPropagation()});
 var art=document.getElementById('splashArt'),hs=document.getElementById('splashSet');
 function placeHs(){if(!art||!hs)return;var nw=art.naturalWidth||900,nh=art.naturalHeight||507,r=art.getBoundingClientRect();if(!r.width||!r.height)return;
@@ -585,7 +589,7 @@ setTimeout(function(){if(rdy||!st)return;var step=(window.__boot&&window.__boot.
 tick();})();
 </script>
 <script src="./racing/earn.js?v=tab65"></script>
-<script type="module" src="./racing/game.js?v=tab90"></script>
+<script type="module" src="./racing/game.js?v=tab91"></script>
 <script>try{localStorage.setItem('aq-sw-off','1')}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.getRegistrations().then(function(rs){for(var i=0;i<rs.length;i++){try{rs[i].unregister()}catch(e){}}}).catch(function(){});if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<ks.length;i++){try{caches.delete(ks[i])}catch(e){}}}).catch(function(){});})</script>
 <style>
