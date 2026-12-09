@@ -3257,6 +3257,21 @@ function openSettings() {
     nameChip.onclick = () => { sfx('click'); openRename(() => { namePaint(); }); };
     window.__setNamePaint = namePaint;
     namePaint();
+    /* which profile this device is on: small, readable, so it can be told back to us */
+    const idLine = mk('div', 'left:352px;top:512px;width:286px;height:26px;font:900 17px/26px Cairo,sans-serif;color:#ffd45a;text-align:center;direction:ltr;letter-spacing:3px;overflow:hidden;white-space:nowrap');
+    const idHint = mk('div', 'left:352px;top:538px;width:286px;height:16px;font:700 10.5px/16px Cairo,sans-serif;color:#cfd4da;opacity:.8;text-align:center;direction:rtl');
+    /* the account code is the one thing that brings this player back on another browser: shown here, never anywhere public */
+    const idPaint = () => {
+      let code = '', sid = '';
+      try { const s = window.EARN && EARN.state ? EARN.state() : null; if (s && s.code) code = String(s.code).toUpperCase().slice(0, 12); if (s && s.id) sid = String(s.id).slice(0, 14); } catch (e) { }
+      if (code) { idLine.textContent = code; idHint.textContent = 'كود حسابك · احتفظ بيه، بيه ترجع حسابك على أي متصفح أو جهاز'; return; }
+      if (!sid) { try { sid = window.EARN && EARN.diag ? EARN.diag().id : ''; } catch (e) { } }
+      idLine.style.letterSpacing = '0'; idLine.style.font = '800 11px/26px Cairo,sans-serif'; idLine.style.color = '#cfd4da';
+      idLine.textContent = sid ? 'ID ' + sid : 'ID —';
+      idHint.textContent = 'كود الحساب بيظهر هنا أول ما السيرفر يبعته';
+    };
+    idPaint();
+    window.__idPaint = idPaint;
     /* the plate, changeable here at any time: his own choice, nothing is verified */
     const ctryBox = mk('div', 'left:330px;top:632px;width:620px;height:50px;display:flex;gap:5px;align-items:center');
     ctryBox.id = 'setCtry';
@@ -3286,7 +3301,7 @@ function openSettings() {
     setEl.appendChild(st); bgFill(setEl, 'racing/screens/settings.jpg'); document.body.appendChild(setEl);
     addEventListener('resize', setFit);
   }
-  setAudio(); if (window.__setNamePaint) window.__setNamePaint(); setEl.classList.add('on'); setFit();
+  setAudio(); if (window.__setNamePaint) window.__setNamePaint(); if (window.__idPaint) window.__idPaint(); setEl.classList.add('on'); setFit();
 }
 function closeSettings() { if (setEl) setEl.classList.remove('on'); }
 
@@ -3529,6 +3544,68 @@ document.addEventListener('click', async (e) => {
 }, true);
 setTimeout(a2hShow, 1200);
 
+/* ---------- the webview warning: this browser is not keeping the account ---------- */
+function inAppShell() {   /* an in-app browser keeps its storage until the app closes, and sometimes not that long */
+  const ua = navigator.userAgent || '';
+  return /Telegram|WhatsApp|FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Twitter/i.test(ua)
+    || !!window.TelegramWebviewProxy
+    || (/Android/i.test(ua) && /;\s*wv\)/i.test(ua))
+    || (/iPhone|iPad|iPod/i.test(ua) && !/Safari/i.test(ua));
+}
+function storageOk() {   /* can this browser hold a value at all? */
+  try {
+    const k = 'ar-probe', v = String(Date.now());
+    localStorage.setItem(k, v); const back = localStorage.getItem(k); localStorage.removeItem(k);
+    return back === v;
+  } catch (e) { return false; }
+}
+function warnHide() {
+  const w = document.getElementById('persistWarn'), m = document.getElementById('menu');
+  if (w) w.hidden = true;
+  if (m) m.style.setProperty('--warnH', '0px');
+  try { fitLcol(); } catch (e) { }
+}
+function warnShow(msg) {
+  const w = document.getElementById('persistWarn'), tx = document.getElementById('persistWarnTx'), m = document.getElementById('menu');
+  if (!w || !tx) return;
+  tx.textContent = msg; w.hidden = false;
+  if (m) m.style.setProperty('--warnH', Math.round(w.getBoundingClientRect().height) + 'px');
+  try { fitLcol(); } catch (e) { }
+  const x = document.getElementById('persistWarnX');
+  if (x) x.onclick = () => { sfx('click'); warnHide(); };
+}
+function warnBoot() {
+  let lost = '0';
+  try { lost = localStorage.getItem('ar-id-lost') || '0'; } catch (e) { }
+  if (lost === '1') {   /* the id this device was on is gone: say it, never pretend it is a new player */
+    warnShow('معرّف حسابك القديم ضاع من الجهاز ده، فاتعمل حساب جديد. رصيدك القديم لسه على الحساب القديم ومش اتمسح.');
+    return;
+  }
+  if (inAppShell()) {
+    warnShow('انت بتلعب من جوّه تطبيق تاني، وده مش بيحفظ حسابك. افتح اللعبة في سفاري أو كروم وضيفها للشاشة الرئيسية، وإلا رصيدك هيتصفّر كل مرة.');
+    return;
+  }
+  if (!storageOk()) {
+    warnShow('المتصفح ده مش بيحفظ بيانات اللعبة. افتحها في سفاري أو كروم عادي، وإلا رصيدك هيتصفّر كل مرة.');
+  }
+}
+/* the left column is the whole menu on a phone: shrink it, never clip it, when the viewport is short */
+function fitLcol() {
+  const m = document.getElementById('menu'); if (!m) return;
+  const st = m.querySelector('.stage'), lc = m.querySelector('.lcol'); if (!st || !lc) return;
+  lc.style.transform = '';
+  const top = lc.getBoundingClientRect().top, sb = st.getBoundingClientRect().bottom;
+  const need = lc.scrollHeight, avail = sb - top - 4;
+  if (!(need > 0) || !(avail > 0)) return;
+  const k = need > avail ? Math.max(0.6, avail / need) : 1;
+  if (k < 0.999) { lc.style.transformOrigin = 'top left'; lc.style.transform = 'scale(' + k.toFixed(3) + ')'; }
+}
+try { window.fitLcol = fitLcol; } catch (e) { }
+addEventListener('resize', () => setTimeout(fitLcol, 60));
+addEventListener('orientationchange', () => setTimeout(fitLcol, 250));
+setTimeout(fitLcol, 700); setTimeout(fitLcol, 2200);
+setTimeout(warnBoot, 1600);
+
 /* ---------- first run: one dismissible screen saying what this is and how to play with friends, never again ---------- */
 (function () {
   const KEY = 'ar-intro';
@@ -3537,7 +3614,9 @@ setTimeout(a2hShow, 1200);
   const serverSays = () => { try { const st = window.EARN && EARN.state ? EARN.state() : null; if (!st) return undefined; if (typeof st.country === 'string') return st.country; return st.country === null ? null : undefined; } catch (e) { return undefined; } };
   /* the device holds the name, the profile keeps it too: nothing here waits for the server to report it */
   const haveName = () => !!nameGet();
-  if (haveName() && serverSays()) return;   /* named and plated: nothing to ask */
+  /* nothing is drawn until the account has answered: a player the profile already knows is never asked again */
+  const acct = () => { try { const s = window.EARN && EARN.state ? EARN.state() : null; return s && s.booted ? s : null; } catch (e) { return null; } };
+  if (haveName() || nameServer()) return;   /* this device or the profile already knows the player */
   let el = null;
   function done(pick) {
     const nm = el && el.querySelector('#introName');
@@ -3600,7 +3679,18 @@ setTimeout(a2hShow, 1200);
     if (inMenu && (!covering || tries <= 0)) { build(); return; }
     if (tries > 0) setTimeout(() => tryShow(tries - 1), 700);
   }
-  setTimeout(() => tryShow(14), 1800);
+  let waits = 0;
+  const poll = () => {
+    if (el || nameNow()) return;                 /* the device or the profile knows the player */
+    const a = acct();
+    if (!a) { if (++waits <= 40) setTimeout(poll, 500); else tryShow(4); return; }   /* wait for the account, then a slow offline first run may still name itself */
+    if (a.name) { paintMenuName(); return; }      /* named on the profile: never ask again */
+    if (a.country || (a.race_wins || 0) > 0 || (a.coins || 0) > 0) return;   /* has played: this is not a first run */
+    if (state !== 'menu' || cupGet()) return;     /* never over a screen that is already in play */
+    tryShow(6);
+  };
+  setTimeout(poll, 1500);
+  try { if (window.EARN && EARN.on) EARN.on('state', () => setTimeout(poll, 60)); } catch (e) { }
 })();
 
 /* the header keeps up with the profile once boot answers */

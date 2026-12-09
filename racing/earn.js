@@ -33,7 +33,7 @@
 
   const S = {
     coins: 0, gems: 0, owned: {}, items: {}, daily: [], streak: 0,
-    next: 0, bonus: [], online: false, booted: false, country: null, race_wins: 0, name: null
+    next: 0, bonus: [], online: false, booted: false, country: null, race_wins: 0, name: null, code: null, id: null
   };
 
   const listeners = {};
@@ -45,6 +45,14 @@
     let s = null;
     try { s = localStorage.getItem(LSID); } catch (e) { }
     if (s && /^[A-Za-z0-9_-]{24,80}$/.test(s)) return s;
+    /* the id is gone but this device still carries the marks of a player: that is a lost identity,
+       not a first run, so it is recorded instead of quietly starting from zero */
+    try {
+      if (localStorage.getItem('aq-name') || localStorage.getItem('ar-earn-c') || localStorage.getItem('ar-cc')
+        || (+localStorage.getItem('ar-coins') || 0) > 0 || localStorage.getItem('ar-cup') || localStorage.getItem('ar-best')) {
+        localStorage.setItem('ar-id-lost', '1');
+      }
+    } catch (e) { }
     const b = new Uint8Array(24);
     if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b);
     else for (let i = 0; i < b.length; i++) b[i] = Math.floor(Math.random() * 256);
@@ -88,6 +96,8 @@
     if (st.country !== undefined) S.country = st.country || null;
     if (typeof st.race_wins === 'number') S.race_wins = st.race_wins;
     if (typeof st.name === 'string') S.name = st.name;
+    if (typeof st.code === 'string') S.code = st.code;   /* the account code: shown to its owner, never published */
+    if (typeof st.id === 'string') S.id = st.id;
     mirror();
     if (!silent) { paint(); emit('state', S); }
     return S;
