@@ -471,11 +471,11 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 #loading.ready #spBtns{display:flex}
 #spBtns{background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.55));border-radius:18px}
 </style>
-<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab112"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
+<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab113"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
-<meta name="ar-build" content="tab112">
+<meta name="ar-build" content="tab113">
 <script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and, when it is behind, reloads itself on a url the cache cannot answer - twice at most, then it stays */
-(function(){try{var B='tab112';window.AR_BUILD=B;
+(function(){try{var B='tab113';window.AR_BUILD=B;
 fetch('racing/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
 if(!v||!v.build||v.build===B)return;
 /* two tries at most, each on a url the cache cannot answer, then settle on the page we already have */
@@ -575,6 +575,7 @@ location.replace(location.pathname+'?b='+encodeURIComponent(v.build)+'&r='+(n+1)
     <div id="best"></div>
   </div>
   <div id="pgLinks" style="position:absolute;right:calc(var(--u)*2);bottom:calc(var(--sab) + 52px);z-index:5;display:flex;align-items:center;gap:2px;padding:4px 8px;border-radius:999px;background:rgba(10,6,20,.72);border:1px solid var(--line);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font:700 11px/1 Cairo,sans-serif;white-space:nowrap"><a href="racing-play.html" style="color:var(--cream);text-decoration:none;padding:5px 6px;opacity:.9">طريقة اللعب</a><span style="opacity:.35;padding:0 1px">·</span><a href="racing-rules.html" style="color:var(--cream);text-decoration:none;padding:5px 6px;opacity:.9">القواعد</a><span style="opacity:.35;padding:0 1px">·</span><a href="racing-about.html" style="color:var(--cream);text-decoration:none;padding:5px 6px;opacity:.9">عن اللعبة</a><span style="opacity:.35;padding:0 1px">·</span><a href="racing-privacy.html" style="color:var(--cream);text-decoration:none;padding:5px 6px;opacity:.9">الخصوصية</a></div>
+  <button id="credBtn" aria-label="موسيقى اللعبة وحقوقها" title="الموسيقى والحقوق" style="position:absolute;right:calc(10px + var(--sar));bottom:calc(var(--sab) + 88px);z-index:7;width:36px;height:36px;min-width:36px;min-height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(10,6,20,.74);color:var(--cream);font:900 16px/1 Georgia,serif;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:.85">i</button>
 </div>
 <div id="gar">
   <img class="gart" src="racing/ui/garage-art.jpg" alt="">
@@ -640,8 +641,8 @@ setTimeout(function(){if(rdy||!st)return;var step=(window.__boot&&window.__boot.
  else{stall('التحميل واقف عند: '+step+(window.__err?(' - '+String(window.__err).slice(0,90)):''))}},30000);
 tick();})();
 </script>
-<script src="./racing/earn.js?v=tab112"></script>
-<script type="module" src="./racing/game.js?v=tab112"></script>
+<script src="./racing/earn.js?v=tab113"></script>
+<script type="module" src="./racing/game.js?v=tab113"></script>
 <script>try{localStorage.setItem('aq-sw-off','1')}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.getRegistrations().then(function(rs){for(var i=0;i<rs.length;i++){try{rs[i].unregister()}catch(e){}}}).catch(function(){});if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<ks.length;i++){try{caches.delete(ks[i])}catch(e){}}}).catch(function(){});})</script>
 <style>
@@ -674,5 +675,31 @@ if('serviceWorker' in navigator)addEventListener('load',function(){navigator.ser
   }, 800);
 })();
 </script>
+<div id="credSheet" hidden>
+  <div id="credBox" class="credBox" role="dialog" aria-modal="true" aria-label="الموسيقى والحقوق">
+    <div class="credHd"><b>الموسيقى والحقوق</b><button id="credX" aria-label="إغلاق">×</button></div>
+    <div class="credBody"><div class="ce"><b>&quot;Tomb of Khufu&quot;</b> · JMHBM<br><a href="https://freemusicarchive.org/music/beat-mekanik/single/tomb-of-khufu/" target="_blank" rel="noopener">Free Music Archive</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · معدّل: مقطع متكرر وضبط المستوى</div><div class="ce"><b>&quot;Harsh arabic scale hip hop&quot;</b> · Lundstroem<br><a href="https://freemusicarchive.org/music/lundstroem/old-swedish-beats-for-a-hometown/harsh-arabic-scale-hip-hop/" target="_blank" rel="noopener">Free Music Archive</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · معدّل: مقطع متكرر وضبط المستوى</div><div class="ce"><b>&quot;Arab Appal&quot;</b> · Noisy Oyster<br><a href="https://freemusicarchive.org/index.php/music/noisy-oyster/single/arab-appal/" target="_blank" rel="noopener">Free Music Archive</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · معدّل: مقطع متكرر وضبط المستوى</div><div class="ce"><b>&quot;Dimension&quot;</b> · Creo<br><a href="https://freemusicarchive.org/music/Creo/Dimension/" target="_blank" rel="noopener">Free Music Archive</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · معدّل: مقطع متكرر وضبط المستوى</div><div class="ce"><b>&quot;GT3&quot;</b> · 1000 Handz<br><a href="https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-gran-turismo-ep/gt3/" target="_blank" rel="noopener">Free Music Archive</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · معدّل: مقطع متكرر وضبط المستوى</div><div class="ce"><b>&quot;Top Speed&quot;</b> · Kirk Osamayo<br><a href="https://freemusicarchive.org/index.php/music/kirk-osamayo/season-two-purple/top-speed/" target="_blank" rel="noopener">Free Music Archive</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · معدّل: مقطع متكرر وضبط المستوى</div><div class="ce"><b>&quot;Live Action&quot;</b> · 1000 Handz<br><a href="https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-gran-turismo-ep/live-action/" target="_blank" rel="noopener">Free Music Archive</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · معدّل: مقطع متكرر وضبط المستوى</div></div>
+    <div class="credFt">التراكات السبعة كلها مرخّصة CC BY 4.0، وكلها اتعدّلت: مقطع منها بيتكرر على نفسه ومستوى الصوت مضبوط.</div>
+  </div>
+</div>
+<style>
+#credSheet{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:12px;background:rgba(6,4,12,.86);direction:rtl;font-family:Cairo,sans-serif}
+#credSheet[hidden]{display:none}
+#credBox{width:min(560px,94vw);max-height:84vh;display:flex;flex-direction:column;border-radius:16px;border:1px solid rgba(244,197,111,.4);background:rgba(20,10,34,.98);box-shadow:0 18px 50px rgba(0,0,0,.6);color:#f2e6d2;overflow:hidden}
+#credBox .credHd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.12);font-size:16px;color:#ffd45a}
+#credBox .credHd button{all:unset;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:rgba(255,255,255,.1);color:#fff;font:900 17px/1 Cairo,sans-serif}
+#credBox .credBody{overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 14px 2px;font-size:12px;line-height:1.5}
+#credBox .ce{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+#credBox .ce b{color:#ffe0a6}
+#credBox a{color:#9fd0ff;text-decoration:none;border-bottom:1px solid rgba(159,208,255,.4)}
+#credBox .credFt{padding:10px 14px 12px;font-size:11.5px;line-height:1.6;opacity:.8}
+@media (max-height:560px){#credBox{max-height:94vh}#credBox .credHd{padding:7px 12px;font-size:14px}#credBox .credBody{font-size:10.5px;line-height:1.38}#credBox .ce{padding:4px 0}#credBox .credFt{padding:6px 12px 7px;font-size:10px;line-height:1.4}}
+</style>
+<script>(function(){var b=document.getElementById("credBtn"),s=document.getElementById("credSheet"),x=document.getElementById("credX");
+if(!b||!s)return;var open=function(){s.hidden=false;};var close=function(){s.hidden=true;};
+b.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();open();});
+if(x)x.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();close();});
+s.addEventListener("click",function(e){if(e.target===s)close();});
+addEventListener("keydown",function(e){if(e.key==="Escape")close();});})();</script>
 </body>
 </html>

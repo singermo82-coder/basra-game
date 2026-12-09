@@ -1,7 +1,87 @@
-All tracks are CC0 1.0 (public domain) from OpenGameArt.org. Converted to MP3 only.
-menu.mp3  = "Cyber Runner Music" by ansimuz    https://opengameart.org/content/cyber-runner-music
-race1.mp3 = "Hyper Ultra-Racing" by cynicmusic https://opengameart.org/content/hyper-ultra-racing
-race2.mp3 = "Super Wreck Roadway" (loop) by Umplix https://opengameart.org/content/super-wreck-roadway
-race3.mp3 = "Hot Roadway [Remake]" by MintoDog https://opengameart.org/content/hot-roadway-remake
-race4.mp3 = "Drum and bass" by bertsz         https://opengameart.org/content/drum-and-bass
-race5.mp3 = "Fast Cheerful punk rock lo-fi" by annandistance https://opengameart.org/content/fast-cheerful-punk-rock-lo-fi
+RACING GAME SOUNDTRACK - MUSIC LICENCES
+=======================================
+
+All seven tracks are licensed CC BY 4.0 (Creative Commons Attribution 4.0
+International). That licence allows commercial use and redistribution inside a
+published game, and it requires attribution: name the artist, link the licence,
+and say that the track was edited. A ready credit line is given for each track
+below; the game should show them on a credits screen or page.
+
+Source: Free Music Archive (freemusicarchive.org). All seven were downloaded and
+their licence checked on the track page itself on 2026-12-09.
+
+Every file was edited the same way: a section was cut on bar lines, the join was
+made seamless with a 40 ms equal-power crossfade, the level was set to -15 LUFS,
+and it was re-encoded to MP3 96 kbps (Opus 80 kbps for race6.ogg).
+
+1. menu.mp3   57.40 s loop   673 KB
+   Title   : Tomb of Khufu
+   Artist  : JMHBM
+   Source  : https://freemusicarchive.org/music/beat-mekanik/single/tomb-of-khufu/
+   Licence : CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+   Taken   : 2026-12-09
+   Cut     : 33.00s to 90.40s of the original (12 bars at 50.2 BPM)
+   Credit  : "Tomb of Khufu" by JMHBM, CC BY 4.0, via Free Music Archive. Edited: excerpt looped and re-levelled.
+
+2. race1.mp3   51.27 s loop   602 KB
+   Title   : Harsh arabic scale hip hop
+   Artist  : Lundstroem
+   Source  : https://freemusicarchive.org/music/lundstroem/old-swedish-beats-for-a-hometown/harsh-arabic-scale-hip-hop/
+   Licence : CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+   Taken   : 2026-12-09
+   Cut     : 15.57s to 66.84s of the original (16 bars at 74.9 BPM)
+   Credit  : "Harsh arabic scale hip hop" by Lundstroem, CC BY 4.0, via Free Music Archive. Edited: excerpt looped and re-levelled.
+
+3. race2.mp3   67.99 s loop   797 KB
+   Title   : Arab Appal
+   Artist  : Noisy Oyster
+   Source  : https://freemusicarchive.org/index.php/music/noisy-oyster/single/arab-appal/
+   Licence : CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+   Taken   : 2026-12-09
+   Cut     : 156.59s to 224.57s of the original (12 bars at 42.4 BPM)
+   Credit  : "Arab Appal" by Noisy Oyster, CC BY 4.0, via Free Music Archive. Edited: excerpt looped and re-levelled.
+
+4. race3.mp3   50.16 s loop   588 KB
+   Title   : Dimension
+   Artist  : Creo
+   Source  : https://freemusicarchive.org/music/Creo/Dimension/
+   Licence : CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+   Taken   : 2026-12-09
+   Cut     : 37.94s to 88.10s of the original (12 bars at 57.4 BPM)
+   Credit  : "Dimension" by Creo, CC BY 4.0, via Free Music Archive. Edited: excerpt looped and re-levelled.
+
+5. race4.mp3   62.42 s loop   732 KB
+   Title   : GT3
+   Artist  : 1000 Handz
+   Source  : https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-gran-turismo-ep/gt3/
+   Licence : CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+   Taken   : 2026-12-09
+   Cut     : 12.33s to 74.75s of the original (12 bars at 46.1 BPM)
+   Credit  : "GT3" by 1000 Handz, CC BY 4.0, via Free Music Archive. Edited: excerpt looped and re-levelled.
+
+6. race5.mp3   48.11 s loop   565 KB
+   Title   : Top Speed
+   Artist  : Kirk Osamayo
+   Source  : https://freemusicarchive.org/index.php/music/kirk-osamayo/season-two-purple/top-speed/
+   Licence : CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+   Taken   : 2026-12-09
+   Cut     : 82.51s to 130.62s of the original (28 bars at 139.7 BPM)
+   Credit  : "Top Speed" by Kirk Osamayo, CC BY 4.0, via Free Music Archive. Edited: excerpt looped and re-levelled.
+
+7. race6.ogg   57.96 s loop   584 KB
+   Title   : Live Action
+   Artist  : 1000 Handz
+   Source  : https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-gran-turismo-ep/live-action/
+   Licence : CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+   Taken   : 2026-12-09
+   Cut     : 57.77s to 115.73s of the original (16 bars at 66.3 BPM)
+   Credit  : "Live Action" by 1000 Handz, CC BY 4.0, via Free Music Archive. Edited: excerpt looped and re-levelled.
+
+Notes
+-----
+- CC BY 4.0 asks for the attribution to be reasonable to the medium. A credits
+  line in the game (menu credits, or the page footer) is enough.
+- None of these tracks are NC (non-commercial) or ND (no derivatives); all permit
+  commercial use and the edits described above.
+- The artist page for JMHBM is listed under beat-mekanik on Free Music Archive:
+  https://freemusicarchive.org/music/beat-mekanik/
