@@ -294,7 +294,7 @@ const MAXN = 1500;                                       // the cap's longest la
 const DIFF = [
   { skill: [0.82, 0.88], rubber: [1.00, 0.90], defend: 0.0,  slip: 0.09,  width: 1.12, laps: 2, rivals: 4, desc: 'منافسون أبطأ منك · طريق أوسع · لفّتان' },
   { skill: [1.03, 1.07], rubber: [1.15, 0.95], defend: 0.75, slip: 0.012, width: 1.00, laps: 3, rivals: 5, desc: 'منافسون بسرعتك · يدافعون عن مكانهم · ٣ لفّات' },
-  { skill: [1.05, 1.09], cap: 1.06, rubber: [1.18, 0.98], defend: 1.0,  slip: 0.0,   width: 0.94, laps: 4, rivals: 5, desc: 'أسرع منك في المنعطفات · طريق أضيق · ٤ لفّات' },
+  { skill: [1.05, 1.09], cap: 1.18, nitro: 1, items: 3, rubber: [1.18, 0.98], defend: 1.0,  slip: 0.0,   width: 0.94, laps: 4, rivals: 5, desc: 'أسرع منك في المنعطفات · طريق أضيق · ٤ لفّات' },
 ];
 const DIF = () => DIFF[S.diff | 0] || DIFF[1];
 let CP = [], curve = null, LEN = 0, NN = 0, SP = 0;
@@ -1474,7 +1474,14 @@ function aiInput(c, dt, base) {
   const ceil = Math.min(1, ceiling * rivalCap);
   c.speedMul = Math.min(1, ceil * base * (c.skill || 1) * c.rubber);
   if (c.liftT > 0) { c.liftT -= dt; return { steer, throttle: false, brake: false, nitro: false }; }
-  return { steer, throttle: true, brake: false, nitro: false };
+  /* a level can let the field spend its nitro on purpose: on a straight, where it buys real distance,
+     instead of the one per cent chance per step that every level used to share */
+  let nitro = false;
+  if (!c.human && !CUPRUN && DIF().nitro && c.nitro > 40) {
+    let km = 0; for (let k = 0; k <= 26; k += 4) km = Math.max(km, cv[(i + k) % NN]);
+    if (Math.sqrt(36 / Math.max(km, 1e-4)) / MAXV > 0.93) nitro = true;
+  }
+  return { steer, throttle: true, brake: false, nitro: nitro };
 }
 
 /* ---------- state ---------- */
@@ -2334,7 +2341,7 @@ function useItem(c, ev) {
 function itemsUpdate(dt) {
   for (const b of itemBoxes) { b.m.rotation.y += dt * 2.2; b.m.rotation.x += dt * 1.1; b.m.position.y = b.y + Math.sin(tAll * 3 + b.x) * 0.15; if (b.t > 0) { b.t -= dt; if (b.t <= 0) b.m.visible = true; } else for (const c of cars) if (!c.finished && (!ONLINE || c.human) && Math.hypot(c.x - b.x, c.z - b.z) < 2.3) { b.t = 6; b.m.visible = false; giveItem(c); if (c.human) statAdd('boxes'); if (ONLINE) netEv({ e: 'box', i: itemBoxes.indexOf(b) }); break; } }
   for (const c of cars) {
-    if (!c.human && c.item && !c.finished) { c.itemT -= dt; if (c.itemT <= 0) useItem(c); }
+    if (!c.human && c.item && !c.finished) { c.itemT -= dt * (CUPRUN ? 1 : (DIF().items || 1)); if (c.itemT <= 0) useItem(c); }
     if (c.shield > 0) c.shield -= dt; if (c.spin > 0) { c.spin -= dt; c.tilt.rotation.y = c.spin * 9; } else c.tilt.rotation.y = 0;
     if (!c.shieldSp) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(120,200,255,.8)', 'rgba(60,140,255,.35)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); s.scale.set(5.2, 5.2, 1); s.position.y = 0.9; c.root.add(s); c.shieldSp = s; }
     c.shieldSp.visible = c.shield > 0;
