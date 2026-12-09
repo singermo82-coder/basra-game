@@ -220,6 +220,27 @@ const CP_EASY = [[0, 0, 0], [420, 0, 2], [700, -120, 6], [760, -360, 9], [600, -
 const CP_VHARD = [[0, 0, 0], [200, 0, 1], [300, -70, 3], [240, -160, 5], [110, -150, 6], [60, -250, 8], [190, -300, 9], [150, -400, 10], [20, -380, 8], [-60, -470, 9], [-200, -430, 10], [-230, -320, 8], [-140, -250, 5], [-190, -140, 2]];
 const _cpCurve = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[2], p[1])), true, 'centripetal');
 const LEN_CAP = _cpCurve(CP_HARD).getLength() * 1.15;   // a longer road means more crowd instances, so cap it
+/* ---- roads per country: every country drives its own three layouts instead of the same three shared ones ----
+   A layout is a closed loop starting at the grid (0,0) heading +x: radius R0 around a centre, shaped by harmonics (m, a)
+   so the loop can never cross itself, stretched by sx / sz, and lifted by `hill` over its far side. Fewer, softer
+   harmonics read as long river sweeps, more of them as a twisting town road. */
+function mkLoop(R0, sx, sz, harm, hill, n) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const f = i / n * Math.PI * 2; let k = 1; for (const [m, a] of harm) k += a * Math.cos(m * f);
+    const r = R0 * k;
+    pts.push([Math.round(r * Math.sin(f) * sx), Math.round((r * Math.cos(f) - R0) * sz), +(hill * (0.5 - 0.5 * Math.cos(f))).toFixed(1)]);
+  }
+  return pts;
+}
+const ROADS = {
+  /* Egypt: [0] the Nile corniche, long wide sweeps along the river; [1] the pyramids road, one long out-and-back that climbs the plateau; [2] downtown Cairo, a compact twisting town circuit */
+  egypt: [
+    mkLoop(320, 1.7, 1.0, [[2, 0.10], [3, 0.05]], 4, 44),
+    mkLoop(300, 1.9, 0.8, [[2, 0.10], [4, 0.04], [5, 0.025]], 14, 52),
+    mkLoop(300, 1.25, 1.0, [[3, 0.13], [5, 0.08], [7, 0.04]], 5, 60),
+  ],
+};
 const MAXN = 1500;                                       // the cap's longest layout plus headroom, so the buffers never resize
 /* One table owns every level, so a level is a set of numbers and not a mood.
    skill  = the share of the corner limit the rivals actually use. It multiplies the same corner ceiling the player is
@@ -241,8 +262,9 @@ const px = new Float32Array(MAXN), pz = new Float32Array(MAXN), py = new Float32
 // the whole road is a function of the layout descriptor, so a level switch rebuilds it in place
 function makeTrackData() {
   { const w = DIF().width; ROAD = 8 * w; CURB = 9.3 * w; GRAV = 12.4 * w; BARR = 12.8 * w; WALL = 11.6 * w; }
-  CP = (S.diff === 0 ? CP_EASY : S.diff === 2 ? CP_VHARD : CP_HARD).map((p) => p.slice());
-  if (((S.env || '').length + (S.diff || 0)) % 2) CP = CP.map((p) => [-p[0], p[1], p[2]]);
+  const R = ROADS[S.env];
+  CP = (R ? R[S.diff | 0] : (S.diff === 0 ? CP_EASY : S.diff === 2 ? CP_VHARD : CP_HARD)).map((p) => p.slice());
+  if (!R && ((S.env || '').length + (S.diff || 0)) % 2) CP = CP.map((p) => [-p[0], p[1], p[2]]);
   curve = _cpCurve(CP); LEN = curve.getLength();
   if (LEN > LEN_CAP) {
     let cx = 0, cz = 0; for (const p of CP) { cx += p[0]; cz += p[1]; } cx /= CP.length; cz /= CP.length;
