@@ -2144,24 +2144,30 @@ function useItem(c, ev) {
     const x = ev ? ev.x : c.x - Math.sin(c.h) * 3.6, z = ev ? ev.z : c.z - Math.cos(c.h) * 3.6;
     const grp = new THREE.Group();
     if (isOil) {
-      const slick = new THREE.Mesh(new THREE.CircleGeometry(rr, 32), new THREE.MeshBasicMaterial({ color: 0x3a2763, transparent: true, opacity: 0.9, depthWrite: false }));
+      const slick = new THREE.Mesh(new THREE.CircleGeometry(rr, 32), new THREE.MeshBasicMaterial({ color: 0x07060c, transparent: true, opacity: 0.97, depthWrite: false }));
       slick.rotation.x = -Math.PI / 2; grp.add(slick);
       // wet film: opaque spectral bands, so the slick throws a rainbow like real oil instead of one flat violet shape
       const bands = [0x8a4bff, 0x2f6bff, 0x1fc9c0, 0x8fd63a, 0xffd23a, 0xff5aa8];
       for (let b = 0; b < bands.length; b++) {
-        const r0 = rr * (0.08 + b * 0.145), r1 = r0 + rr * 0.175;
-        const film = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 34), new THREE.MeshBasicMaterial({ color: bands[b], transparent: true, opacity: 0.62, depthWrite: false }));
+        const r0 = rr * (0.05 + b * 0.15), r1 = r0 + rr * 0.19;
+        const film = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 34), new THREE.MeshBasicMaterial({ color: bands[b], transparent: true, opacity: 0.78, depthWrite: false }));
         film.rotation.x = -Math.PI / 2; film.position.y = 0.012 + b * 0.0015; grp.add(film);
       }
       const gleam = new THREE.Mesh(new THREE.RingGeometry(rr * 0.50, rr * 0.90, 34), new THREE.MeshBasicMaterial({ color: 0xc9b2ff, transparent: true, opacity: 0.30, blending: THREE.AdditiveBlending, depthWrite: false }));
       gleam.rotation.x = -Math.PI / 2; gleam.position.y = 0.024; grp.add(gleam);
-      const edge = new THREE.Mesh(new THREE.RingGeometry(rr * 0.92, rr, 34), new THREE.MeshBasicMaterial({ color: 0xe2d2ff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const edge = new THREE.Mesh(new THREE.RingGeometry(rr * 0.86, rr, 34), new THREE.MeshBasicMaterial({ color: 0xffe9b0, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
       edge.rotation.x = -Math.PI / 2; edge.position.y = 0.028; grp.add(edge);
+      // a bright halo just outside the rim: at the far camera the bands collapse, so the slick needs one shape that still reads at 50 m
+      const halo = new THREE.Mesh(new THREE.RingGeometry(rr, rr * 1.14, 34), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false }));
+      halo.rotation.x = -Math.PI / 2; halo.position.y = 0.010; grp.add(halo);
     } else {
-      const mat = new THREE.MeshStandardMaterial({ color: 0xe4ecf8, metalness: 0.9, roughness: 0.22, emissive: 0x2a3550, emissiveIntensity: 0.55 });
+      // a dark contact shadow under the spikes so the caltrops sit on the road and read as a shape at distance
+      const shade = new THREE.Mesh(new THREE.CircleGeometry(rr * 1.05, 26), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false }));
+      shade.rotation.x = -Math.PI / 2; shade.position.y = 0.008; grp.add(shade);
+      const mat = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, metalness: 0.85, roughness: 0.16, emissive: 0x6a7ea8, emissiveIntensity: 0.8 });
       for (let k = 0; k < 12; k++) {
         const sp = new THREE.Group(); const a = k / 12 * Math.PI * 2, rad = k === 0 ? 0 : rr * (0.3 + Math.random() * 0.6);
-        for (const ax of [0, 1, 2]) { const spike = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.95, 5), mat); spike.position.y = 0.45; spike.rotation.set(ax === 0 ? 0 : (ax === 1 ? Math.PI / 2 : 0), 0, ax === 2 ? Math.PI / 2 : 0); sp.add(spike); }
+        for (const ax of [0, 1, 2]) { const spike = new THREE.Mesh(new THREE.ConeGeometry(0.19, 1.15, 5), mat); spike.position.y = 0.55; spike.rotation.set(ax === 0 ? 0 : (ax === 1 ? Math.PI / 2 : 0), 0, ax === 2 ? Math.PI / 2 : 0); sp.add(spike); }
         sp.position.set(Math.cos(a) * rad, 0, Math.sin(a) * rad); grp.add(sp);
       }
     }
