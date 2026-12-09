@@ -142,7 +142,26 @@
   /* --------------------------------------------------------------- queue --- */
   function qRead() { try { return JSON.parse(localStorage.getItem(LSQ) || '[]') || []; } catch (e) { return []; } }
   function qWrite(q) { try { localStorage.setItem(LSQ, JSON.stringify(q.slice(-60))); } catch (e) { } }
-  function qPush(op) { const q = qRead(); q.push(op); qWrite(q); flush(); }
+  /* every pushed op carries its own id, and its caller can wait for the answer to that op instead of
+     guessing from the length of the queue: the race row a cup round is paid against is only certain once
+     that race's own call has come back */
+  const qWait = {};
+  let qSeq = 0;
+  function qPush(op) {
+    op.i = 'q' + (++qSeq) + '.' + Date.now().toString(36);
+    const p = new Promise((resolve) => { qWait[op.i] = resolve; });
+    const q = qRead(); q.push(op); qWrite(q); flush();
+    return p;
+  }
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  /* one claim at a time per cup run: a later round can never be claimed while an earlier one is still open */
+  const runLock = {};
+  function serial(key, fn) {
+    const prev = runLock[key] || Promise.resolve();
+    const p = prev.then(fn, fn);
+    runLock[key] = p.then(() => { }, () => { });
+    return p;
+  }
 
   let flushing = false;
   function flush() {
@@ -154,6 +173,7 @@
     return rpc(op.f, op.b).then((st) => {
       const rest = qRead(); rest.shift(); qWrite(rest);
       S.online = true;
+      const w = qWait[op.i]; if (w) { delete qWait[op.i]; w({ ok: !!(st && st.ok), err: (st && st.err) || null }); }
       if (st && st.ok) apply(st.state || st);
       else {
         if (st && st.state) apply(st.state);
@@ -164,6 +184,7 @@
     }).catch(() => {
       flushing = false;
       S.online = false;
+      const w = qWait[op.i]; if (w) { delete qWait[op.i]; w({ ok: false, err: 'offline' }); }   /* the op stays queued and is replayed */
       emit('offline', null);
     });
   }
@@ -274,26 +295,33 @@
     }).catch(() => ({ ok: false, err: 'offline' }));
   }
 
-  function cupRound(run, round) {
+  /* `after` is the promise of the race call that pays this round: the claim waits for that exact call to be
+     answered, then keeps asking while the server answers no-race, because the row can land a moment later.
+     A repeat claim cannot pay twice - the server answers dup - so asking again is always safe. */
+  function cupRound(run, round, after) {
     const r = Math.round(round || 0);
     if (!uuidish(run)) return Promise.resolve({ ok: false, err: 'no-run' });
     if (!(r >= 1 && r <= 4)) return Promise.resolve({ ok: false, err: 'bad-round' });
-    return drain().then(() => rpc('earn_cup_round', { p_secret: secret(), p_run: String(run), p_round: r }))
+    const claim = (left) => drain().then(() => rpc('earn_cup_round', { p_secret: secret(), p_run: String(run), p_round: r }))
       .then((st) => {
         if (st && st.ok) { S.online = true; apply(st); return credited(st); }
+        if (st && st.err === 'no-race' && left > 0) return sleep(700).then(() => claim(left - 1));
         if (st && st.state) apply(st.state);
         return { ok: false, dup: !!(st && st.dup), err: (st && st.err) || 'offline' };
       }).catch(() => ({ ok: false, err: 'offline' }));
+    return serial(run, () => Promise.resolve(after).then(() => claim(4)));
   }
 
-  function cupFinish(run) {
+  function cupFinish(run, after) {
     if (!uuidish(run)) return Promise.resolve({ ok: false, err: 'no-run' });
-    return drain().then(() => rpc('earn_cup_finish', { p_secret: secret(), p_run: String(run) }))
+    const claim = (left) => drain().then(() => rpc('earn_cup_finish', { p_secret: secret(), p_run: String(run) }))
       .then((st) => {
         if (st && st.ok) { S.online = true; apply(st); return credited(st); }
+        if (st && st.err === 'no-race' && left > 0) return sleep(700).then(() => claim(left - 1));
         if (st && st.state) apply(st.state);
         return { ok: false, dup: !!(st && st.dup), err: (st && st.err) || 'offline' };
       }).catch(() => ({ ok: false, err: 'offline' }));
+    return serial(run, () => Promise.resolve(after).then(() => claim(4)));
   }
 
   /* one purchase: cosmetic (then a free wear toggle), upgrade level, or a pack */

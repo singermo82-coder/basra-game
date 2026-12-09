@@ -1819,7 +1819,8 @@ function showResults() {
   const raceId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, '') : (String(Date.now()) + Math.random().toString(36).slice(2, 8));
   const cupRunId = CUPRUN && CUPRUN.run;   // with a server cup run the round pays from the server, so this race goes up with no coins
   if (cupRunId) { rows.length = 0; rows.push(['سباق البطولة · الجائزة من السيرفر', 0]); total = 0; gemAward = 0; }   // the cup pays through the server's round claim, so this race goes up with 0 coins and 0 gems
-  if (window.EARN) { EARN.race(raceId, me, total, gemAward, cupRunId || undefined); }
+  let raceP = null;   /* the race call's own promise: a cup round claim waits for it, so the row it pays against exists */
+  if (window.EARN) { raceP = EARN.race(raceId, me, total, gemAward, cupRunId || undefined); }
   else { stCoinsSet(stCoins() + total); if (gemAward > 0) gemsSet(gemsGet() + gemAward); }
   const bank = stCoins();
   let pay = document.getElementById('resPay');
@@ -1832,7 +1833,7 @@ function showResults() {
   if (gemAward > 0) { const bl = document.getElementById('rBal'); if (bl) bl.textContent = '\u2066+' + gemAward + '\u2069 \u00b7 \u2066' + gemsGet().toLocaleString('en-US') + '\u2069'; }
   $('#hud').classList.remove('on');
   $('#results').classList.add('on'); if (me === 1 && window.AQFX) { }
-  if (CUPRUN) cupAfterRace(rk, me);
+  if (CUPRUN) cupAfterRace(rk, me, raceP);
 }
 
 /* ---------- main loop ---------- */
@@ -2839,23 +2840,29 @@ function cupRestore() {
 }
 function cupClose() { const e = document.getElementById('cupOv'); if (e) e.remove(); }
 function cupStartRound() {
-  const o = cupGet(); if (!o || o.status === 'over') return; const L = CUP_LADDER[o.round];
+  const o = cupGet(); if (!o || o.status === 'over') return;
+  /* two rounds can never complete inside the same second: a round that just finished holds the next start
+     off until a second has passed, so its race and the next race cannot land on the server together */
+  const since = o.doneAt ? Date.now() - o.doneAt : 9e9;
+  if (since < 1050) { setTimeout(cupStartRound, 1050 - since); return; }
+  const L = CUP_LADDER[o.round];
   o.status = 'racing'; cupSave(o); CUPRUN = o; CUP_RB = o.strength === 'danger' ? [1, 1] : null;
   S.diff = L[1]; S.laps = L[2]; S.lapsUser = 1; S.env = L[0]; saveS(); makeTrackData(); if (APPLIED === L[0]) buildTrack();
   cupClose(); $('#results').classList.remove('on'); champRace = false; sfx('click'); audioInit(); startGame();
 }
 const cupEarn = (fn, a) => { try { if (window.EARN && typeof EARN[fn] === 'function') return Promise.resolve(EARN[fn].apply(EARN, a)).catch(() => null); } catch (e) { } return Promise.resolve(null); };
-function cupAfterRace(rk, me) {
+function cupAfterRace(rk, me, raceP) {
   const o = CUPRUN; if (!o) return; const r = o.round, fin = r === CUP_LADDER.length - 1, last = rk[rk.length - 1]; let res = 'next', out = null;
   if (fin) { res = 'done'; o.placed = me; o.status = 'over'; }
   else if (last === player) { if (!o.hardcore && !o.tokenUsed) { res = 'retry'; o.tokenUsed = true; o.status = 'between'; } else { res = 'out'; o.status = 'over'; o.placed = 0; } }
   else { out = last; o.alive = o.alive.filter((k) => k !== last.cupId); o.round = r + 1; o.status = 'between'; }
+  o.doneAt = Date.now();   /* stamped on the round that just finished, so the next one cannot start inside the same second */
   cupSave(o); CUPRUN = o;
   /* the server pays: each of the four elimination rounds through earn_cup_round, the final through earn_cup_finish.
      earn.js drains the race queue first, so the race row the claim checks for is already recorded. */
   const run = o.run; let pay = null;
-  if (run && res === 'next') pay = cupEarn('cupRound', [run, r + 1]);
-  else if (run && res === 'done') pay = cupEarn('cupFinish', [run]);   /* the champion takes the cup, the runner-up the consolation; the server decides which */
+  if (run && res === 'next') pay = cupEarn('cupRound', [run, r + 1, raceP]);
+  else if (run && res === 'done') pay = cupEarn('cupFinish', [run, raceP]);   /* the champion takes the cup, the runner-up the consolation; the server decides which */
   cupResScreen(o, res, rk, me, out, r, pay);
 }
 function cupCss() {
@@ -2924,7 +2931,17 @@ function cupResScreen(o, res, rk, me, out, r, pay) {
     const what = res === 'done' ? (me === 1 ? 'الكأس' : 'مكافأة الوصيف') : 'مكافأة الجولة';
     el.innerHTML = what + ': <span style="color:#8be08b">+' + arN(ans.coins) + ' عملة' + (ans.gems > 0 ? ' و ' + arN(ans.gems) + ' جوهرة' : '') + '</span><div class="note">أُضيفت لحسابك من السيرفر</div>';
   });
-  e.querySelector('#cupNext').onclick = () => { sfx('click'); if (res === 'next' || res === 'retry') cupStartRound(); else { cupClose(); cupRestore(); toMenu(); openCup(); } };
+  const nx = e.querySelector('#cupNext');
+  /* the next round cannot start until this round's claim has been answered, which is what stopped round two
+     from slipping past unpaid when two races landed together */
+  let canGo = !pay;
+  nx.onclick = () => { if (!canGo) return; sfx('click'); if (res === 'next' || res === 'retry') cupStartRound(); else { cupClose(); cupRestore(); toMenu(); openCup(); } };
+  if (pay) {
+    const label = nx.textContent; nx.disabled = true; nx.style.opacity = '.65'; nx.textContent = 'جارٍ احتساب المكافأة…';
+    const free = () => { canGo = true; nx.disabled = false; nx.style.opacity = ''; nx.textContent = label; };
+    pay.then(free, free);
+    setTimeout(free, 12000);   /* a silent server must not lock him out of the next round */
+  }
   e.querySelector('#cupExit').onclick = () => { sfx('click'); cupClose(); cupRestore(); toMenu(); };
 }
 
