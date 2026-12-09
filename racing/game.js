@@ -3299,6 +3299,7 @@ function closeSettings() { if (setEl) setEl.classList.remove('on'); }
   const stubOpen = (t) => { const s = $('#scrT'); if (s) s.textContent = t; const el = $('#scr'); if (el) { const a = SCREEN_ART[t]; el.style.backgroundImage = a ? 'url(' + a + ')' : 'none'; el.classList.add('on'); } };
   document.querySelectorAll('#menu [data-st]').forEach((el) => { el.addEventListener('click', () => { const t = el.getAttribute('data-st'); if (!t) return; sfx('click'); audioInit(); if (t === 'المتجر') { openStore(); return; } if (t === 'التحديات' || t === 'التحديات اليومية') { openChallenges(); return; } if (t === 'الترتيب') { openBoard(true); return; } if (t === 'السيارات') { openCars(); return; } if (t === 'طور القصة') { openChamp(); return; } stubOpen(t); }); });
   { const cb2 = $('#cupBtn'); if (cb2) cb2.addEventListener('click', () => { sfx('click'); audioInit(); cupBackTo = 'menu'; openCup(); }); }
+  { const chb = $('#champBtn'); if (chb) chb.addEventListener('click', () => { sfx('click'); audioInit(); openChamp(); }); }
   { const gb = $('#garageBtn'); if (gb) gb.addEventListener('click', () => { sfx('click'); audioInit(); openGarage(); });
     const gbk = $('#garBack'); if (gbk) gbk.onclick = () => { sfx('click'); $('#gar').classList.remove('on'); };
     const gbuy = $('#garBuy'); if (gbuy) gbuy.onclick = () => { const k = garSel; if (garBuy(k)) sfx('click'); };
