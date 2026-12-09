@@ -250,8 +250,12 @@
     return { ok: true, dup: !!(st && st.dup), coins: Math.round(c.coins || 0), gems: Math.round(c.gems || 0) };
   }
 
-  function cupStart() {
-    return rpc('earn_cup_start', { p_secret: secret() }).then((st) => {
+  /* the strength is the payout level the server stores with the run: ordinary / strong / danger / hardcore.
+     it has to go up with the start, because the run keeps the level it was created with. */
+  const CUP_LEVELS = ['ordinary', 'strong', 'danger', 'hardcore'];
+  function cupStart(strength) {
+    const lv = CUP_LEVELS.indexOf(String(strength)) >= 0 ? String(strength) : 'ordinary';
+    return rpc('earn_cup_start', { p_secret: secret(), p_strength: lv }).then((st) => {
       if (!st || !st.ok) return st || { ok: false, err: 'offline' };
       S.online = true;
       return { ok: true, run: st.run, round: st.round };
