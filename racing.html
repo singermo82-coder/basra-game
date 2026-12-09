@@ -141,7 +141,12 @@ html,body,button{font-family:Cairo,Tahoma,Arial,sans-serif}
 @keyframes glow{from{box-shadow:0 6px 20px rgba(255,130,30,.35),inset 0 2px 0 #fff7}to{box-shadow:0 8px 34px rgba(255,150,40,.85),inset 0 2px 0 #fff7}}
 #itemBtn{position:absolute;right:calc(12px + var(--sar));bottom:calc(150px + var(--sab));width:76px;height:76px;border-radius:50%;padding:0;font-size:36px;display:grid;place-items:center;pointer-events:auto;background:rgba(20,10,40,.6);border:3px solid rgba(255,255,255,.35);opacity:.7}
 #itemBtn.has{opacity:1;border-color:#ffd45a;background:radial-gradient(circle at 40% 30%,#ffe9a0,#ff8a1a);box-shadow:0 0 22px rgba(255,170,40,.8);animation:ipulse .8s ease-in-out infinite alternate}
-#itemBtn svg{width:86%;height:86%;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}#itemBtn small{font:900 11px/1 Cairo,sans-serif;color:#3a1c00;margin-top:1px;letter-spacing:0}
+#itemBtn svg{width:86%;height:86%;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+#dropCue{position:absolute;right:calc(12px + var(--sar));bottom:calc(150px + var(--sab));width:76px;height:76px;display:grid;place-items:center;pointer-events:none;opacity:0;z-index:5}
+#dropCue svg{width:86%;height:86%;filter:drop-shadow(0 0 12px rgba(255,176,48,.95))}
+#dropCue.on{animation:dropcue 1.15s ease-out forwards}
+@keyframes dropcue{0%{opacity:0;transform:translateY(-12px) scale(.7)}16%{opacity:1;transform:translateY(0) scale(1.14)}55%{opacity:1;transform:translateY(6px) scale(1)}100%{opacity:0;transform:translateY(28px) scale(.85)}
+html.tui #dropCue{width:clamp(66px,15vmin,100px);height:clamp(66px,15vmin,100px)}#itemBtn small{font:900 11px/1 Cairo,sans-serif;color:#3a1c00;margin-top:1px;letter-spacing:0}
 html.tui #itemBtn{width:clamp(66px,15vmin,100px);height:clamp(66px,15vmin,100px);border-width:3px}
 /* phone landscape: the tool buttons move out of the way of the new thumb controls */
 @media (max-height:520px){html.tui #tctl #bAuto{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + var(--sab));z-index:2}html.tui #hud .icons{flex-direction:row;top:calc(var(--sat) + 84px);right:calc(10px + var(--sar));bottom:auto;gap:6px}html.tui #hud .icons button{width:40px;height:40px}html.tui #hud #bVc,html.tui #hud #bCm{display:none}}
@@ -447,7 +452,7 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 #lvlSel{margin-top:6px}
 #lvlSel button{font-weight:800;white-space:nowrap;font-size:clamp(11px,1.9vmin,14px);padding:0 4px}
 </style>
-<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab88"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
+<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab89"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
 </head>
 <body class="skinned">
@@ -571,7 +576,7 @@ setTimeout(function(){if(rdy||!st)return;var step=(window.__boot&&window.__boot.
 tick();})();
 </script>
 <script src="./racing/earn.js?v=tab65"></script>
-<script type="module" src="./racing/game.js?v=tab88"></script>
+<script type="module" src="./racing/game.js?v=tab89"></script>
 <script>try{localStorage.setItem('aq-sw-off','1')}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.getRegistrations().then(function(rs){for(var i=0;i<rs.length;i++){try{rs[i].unregister()}catch(e){}}}).catch(function(){});if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<ks.length;i++){try{caches.delete(ks[i])}catch(e){}}}).catch(function(){});})</script>
 <style>

@@ -2096,6 +2096,14 @@ function giveItem(c) {
   if (c.item) return; const pool = ONLINE ? ['rocket', 'rocket', 'mine', 'shield', 'turbo'] : ['rocket', 'rocket', 'mine', 'shield', 'turbo', 'oil', 'caltrops'];
   c.item = pool[Math.floor(Math.random() * pool.length)]; c.itemT = 2.5 + Math.random() * 5; if (c.human) { sfx('pick'); updItemBtn(); }
 }
+/* the drop point is behind the car and below the camera, so the weapon cannot confirm itself in the world: the button flashes where his thumb is, then the cue fades */
+function dropCue(it) {
+  const hud = document.getElementById('hud'); if (!hud) return;
+  let el = document.getElementById('dropCue');
+  if (!el) { el = document.createElement('div'); el.id = 'dropCue'; hud.appendChild(el); }
+  el.innerHTML = ITEM_ICON[it] || ''; el.className = ''; void el.offsetWidth; el.className = 'on';
+  clearTimeout(dropCue._t); dropCue._t = setTimeout(() => { el.className = ''; }, 1150);
+}
 function hitBanner(t, cls) { let b = $('#hitb'); if (!b) { b = document.createElement('div'); b.id = 'hitb'; document.getElementById('hud').appendChild(b); } b.textContent = t; b.className = cls + ' on'; clearTimeout(hitBanner._t); hitBanner._t = setTimeout(() => { b.className = ''; }, 2600); }
 /* ---------- hit feedback on his own car: a quick tint, plus one line of his own words where he wants words; both clear themselves ---------- */
 const HIT_FX = { /* [his words where he wants words, and the colour the flash takes] */
@@ -2186,7 +2194,7 @@ function useItem(c, ev) {
     // the asphalt ribbon sits above the car's own y, so a slick placed on the car was drawn under the road
     grp.position.set(x, c.y + 0.40, z); scene.add(grp);
     hazards.push({ type: it, m: grp, x, z, r: rr, owner: c, t: 0, life: isOil ? 16 : 22, shim });
-    if (c.human) { sfx(isOil ? 'pass' : 'pop'); }
+    if (c.human) { sfx(isOil ? 'pass' : 'pop'); dropCue(it); }
   }
   else if (it === 'mine') {
     const m = new THREE.Group(); const b = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), new THREE.MeshStandardMaterial({ color: 0x1a1a1e, roughness: 0.5, metalness: 0.6 })); m.add(b);
