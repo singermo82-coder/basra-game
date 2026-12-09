@@ -293,7 +293,7 @@ const MAXN = 1500;                                       // the cap's longest la
    width  = road width multiplier (ROAD and the shoulder scale with it). */
 const DIFF = [
   { skill: [0.82, 0.88], rubber: [1.00, 0.90], defend: 0.0,  slip: 0.09,  width: 1.12, laps: 2, rivals: 4, desc: 'منافسون أبطأ منك · طريق أوسع · لفّتان' },
-  { skill: [0.99, 1.04], rubber: [1.15, 0.95], defend: 0.55, slip: 0.025, width: 1.00, laps: 3, rivals: 5, desc: 'منافسون بسرعتك · يدافعون عن مكانهم · ٣ لفّات' },
+  { skill: [1.03, 1.07], rubber: [1.15, 0.95], defend: 0.75, slip: 0.012, width: 1.00, laps: 3, rivals: 5, desc: 'منافسون بسرعتك · يدافعون عن مكانهم · ٣ لفّات' },
   { skill: [1.05, 1.09], rubber: [1.18, 0.98], defend: 1.0,  slip: 0.0,   width: 0.94, laps: 4, rivals: 5, desc: 'أسرع منك في المنعطفات · طريق أضيق · ٤ لفّات' },
 ];
 const DIF = () => DIFF[S.diff | 0] || DIFF[1];
