@@ -3,7 +3,7 @@ import { GLTFLoader } from './GLTFLoader.js';
 import { DRACOLoader } from './DRACOLoader.js';
 import { RGBELoader } from './RGBELoader.js';
 import { mergeGeometries } from './BufferGeometryUtils.js';
-import { createOnline } from './online.js?v=tab45';
+import { createOnline } from './online.js?v=tab102';
 
 /* Standalone kart racer (name in racing/brand.json). Assets: Kenney engine sounds (CC0), Ferrari 458 model (CC-BY 4.0), karts generated in code. */
 try{if(window.__bootMark)window.__bootMark('module')}catch(e){}
@@ -1455,6 +1455,9 @@ function remoteState(id, m) {
   const t = performance.now();
   if (!c.buf) { c.buf = []; c.x = m.x; c.z = m.z; c.y = m.y; c.h = m.h; }
   c.buf.push({ t, m }); if (c.buf.length > 30) c.buf.shift();
+  /* how often this car actually reports in: a direct race is 15 a second, a relayed room is slower, and the
+     draw buffer below has to follow it or every frame runs past the newest packet and jumps on the next one */
+  if (c.buf.length > 1) { const g = t - c.buf[c.buf.length - 2].t; c.gap = c.gap ? c.gap * 0.6 + g * 0.4 : g; }
   c.net = m; c.netT = t;
 }
 function netEvent(m) {
@@ -1470,12 +1473,12 @@ function remoteStep(c, h) {
   const m = c.net; if (!m) return;
   const b = c.buf;
   if (b && b.length > 1) {
-    const now = performance.now() - NET_DELAY;
+    const now = performance.now() - Math.max(NET_DELAY, (c.gap || 0) * 0.5);
     let i = b.length - 2; while (i > 0 && b[i].t > now) i--;
     const a = b[i], z = b[i + 1], span = z.t - a.t;
     const u = span > 0 ? Math.max(0, Math.min(1.5, (now - a.t) / span)) : 1;
     c.x = a.m.x + (z.m.x - a.m.x) * u; c.z = a.m.z + (z.m.z - a.m.z) * u; c.y = a.m.y + (z.m.y - a.m.y) * u;
-    c.h = lerpAngle(a.m.h, z.m.h, Math.min(1, u));
+    c.h = lerpAngle(a.m.h, z.m.h, u);   /* the heading dead-reckons with the position, or a car in a turn lags a whole packet behind it */
     if (b[0].t < now - 500) b.shift();
   }
   c.vx = m.vx; c.vz = m.vz; c.speed = m.sp; c.idx = m.idx; c.prog = m.pr; c.lap = m.lap; c.lat = m.lat; c.boost = !!m.b; c.steer = m.st; c.rawSteer = m.st; c.shield = m.sh ? 1 : 0; c.spin = m.sn ? 0.4 : 0; c.stun = 0; c.wrot = (c.wrot || 0) + c.speed * h * 0.9;

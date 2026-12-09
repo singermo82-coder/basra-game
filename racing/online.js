@@ -14,13 +14,28 @@ const CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const SEATS_MAX = 9, SEATS_MIN = 2;
 const P2P_WAIT = 4000;   /* ms a direct path gets before that peer moves to the relay */
 const TICK = 66;         /* host broadcast period, ms */
-const RELAY_TICK = 125;  /* slower period while anything is on the relay */
+const RELAY_TICK = 125;  /* older fixed relay period, kept for the readout */
+/* Supabase counts an event twice over: once when a client sends it and again for every copy it delivers,
+   and the Free tier allows 100 a second. A full nine-seat room on the relay has to live inside that, so
+   the room spends at most RELAY_BUDGET events a second on race state and picks its rates from the seat count. */
+const RELAY_BUDGET = 76;
 const REC = 24;          /* bytes per racer in a batch */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const mkCode = () => Array.from({ length: 6 }, () => CH[Math.floor(Math.random() * 32)]).join('');
 const mkId = () => Array.from({ length: 8 }, () => CH[Math.floor(Math.random() * 32)]).join('');
 const jparse = (s) => { try { return JSON.parse(s); } catch (e) { return null; } };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+/* n = the other players in the room. A guest's own upload costs two events (sent, delivered to the host);
+   the host's batch costs one plus a copy for every member. Uplink is the knob that decides how smoothly the
+   other cars move, so it gets the larger share and the broadcast rate is whatever is left. */
+function ratePlan(n) {
+  n = Math.max(1, n | 0);
+  /* a car's new position reaches the others only when the host rebroadcasts, so the room runs both directions
+     at one interval: the slower of the two would be the one players feel. Three events a tick per other player
+     (their upload costs two, its copy in the broadcast costs one), so the interval falls out of the budget. */
+  const ms = clamp(Math.round(3000 * n / RELAY_BUDGET), TICK, 1000);
+  return { ms, hz: Math.round((1000 / ms) * 10) / 10 };
+}
 
 /* ---- packed state: 24 bytes a racer ---- */
 const Q = 0.1, IQ = 1 / Q;
@@ -149,9 +164,18 @@ export function createOnline(cb) {
   }
   function sendBatch(buf) {
     const enc = b64(buf);
+    let relayed = 0, direct = 0;
     for (const p of O.peers.values()) {
-      if (p.transport === 'p2p') { try { if (p.u && p.u.readyState === 'open') { p.u.send(buf); continue; } } catch (e) { /* relay below */ } }
-      if (p.ch) p.ch.send({ t: 'b', n: ++seq, b64: enc });   /* one small channel per relayed peer: fanout 2, not the whole room */
+      if (p.transport === 'p2p') { try { if (p.u && p.u.readyState === 'open') { p.u.send(buf); direct++; continue; } } catch (e) { /* relay below */ } }
+      if (p.ch) relayed++;
+    }
+    if (!relayed) return;
+    /* a copy per relayed peer costs two events each, one room broadcast costs one plus a copy for every member;
+       a small relayed minority is cheaper one by one, a relayed majority is cheaper as one broadcast */
+    if (2 * relayed <= 1 + relayed + direct) {
+      for (const p of O.peers.values()) if (p.transport !== 'p2p' && p.ch) p.ch.send({ t: 'b', n: ++seq, b64: enc });
+    } else {
+      O.bus.send({ k: 'down', f: O.me, to: '*', d: { t: 'b', n: ++seq, b64: enc } });
     }
   }
 
@@ -166,7 +190,7 @@ export function createOnline(cb) {
     O.connected = true;
     pushLobby();
     /* the roster doubles as the "this room exists" signal for anyone typing the code */
-    timer(() => { if (!O.started && !O.closed) O.bus.send({ k: 'down', f: O.me, to: '*', d: { t: 'lobby', players: roster(), left: O.left, mode: O.mode, code: O.code, seats: O.seats } }); }, 1000);
+    timer(() => { if (!O.started && !O.closed) O.bus.send({ k: 'down', f: O.me, to: '*', d: { t: 'lobby', players: roster(), left: O.left, mode: O.mode, code: O.code, seats: O.seats } }); }, 2000);
     timer(() => { if (O.started && !O.closed) tick(); }, TICK);
     timer(() => { if (O.started && !O.closed) { const anyRelay = [...O.peers.values()].some((p) => p.transport !== 'p2p'); if (anyRelay) tick(); } }, RELAY_TICK);
     if (mode === 'pub') {
@@ -187,11 +211,21 @@ export function createOnline(cb) {
   }
 
   let seq = 0, lastTick = 0;
+  function tickGap() {
+    let relayed = 0, direct = 0;
+    for (const p of O.peers.values()) { if (p.transport === 'p2p') direct++; else relayed++; }
+    if (!relayed) return TICK;
+    const plan = ratePlan(Math.max(1, O.players.length - 1));
+    const perTick = Math.min(2 * relayed, 1 + relayed + direct);      /* the cheaper of the two downlink paths */
+    const upCost = 2 * (1000 / plan.ms) * relayed;                     /* what the relayed guests' uploads spend */
+    const left = Math.max(12, RELAY_BUDGET - upCost);
+    /* a mostly direct room pays little for its few relayed peers and keeps ticking at full speed */
+    return clamp(Math.round((1000 * perTick) / left), TICK, plan.ms);
+  }
   function tick() {
     if (!O.peers.size) return;
     const now = Date.now();
-    const anyRelay = [...O.peers.values()].some((p) => p.transport !== 'p2p');
-    if (now - lastTick < (anyRelay ? RELAY_TICK : TICK) - 5) return;   /* a relayed room pays per message, so it ticks slower */
+    if (now - lastTick < tickGap() - 5) return;   /* a relayed room pays per message, so it ticks slower */
     lastTick = now;
     const list = [];
     for (const [slot, m] of O.states) list.push({ slot, m });
@@ -238,7 +272,11 @@ export function createOnline(cb) {
     const p = O.peers.get(pid); if (!p || p.transport === 'p2p' || O.closed) return;
     p.transport = 'relay'; try { if (p.pc) p.pc.close(); } catch (e) { /* gone */ }
     const ch = 'racing:r:' + O.code + ':p:' + pid;
-    p.ch = new Bus(ch, O.me, (m) => { if (m && m.t === 'b' && m.b64) { const list = unpackBatch(unb64(m.b64)); for (const s of list) { O.states.set(s.slot, s); if (s.slot !== 0) cb.onState(O.players[s.slot] ? O.players[s.slot].id : null, s); } } });
+    p.ch = new Bus(ch, O.me, (m) => {
+      if (!m) return;
+      if (m.t === 'b' && m.b64) { const list = unpackBatch(unb64(m.b64)); for (const s of list) { O.states.set(s.slot, s); if (s.slot !== 0) cb.onState(O.players[s.slot] ? O.players[s.slot].id : null, s); } return; }
+      if (m.t === 'ping') { try { p.ch.send({ t: 'pong', t: m.t }); } catch (e) { /* next time */ } }
+    });
     if (!O.players.find((x) => x.id === pid)) O.players.push({ id: pid, name: p.name, car: p.car, cc: p.cc || '', slot: O.players.length });
     /* answer first: the channel queues anything sent before its join lands */
     O.bus.send({ k: 'down', f: O.me, to: '*', d: { t: 'ready', to: pid, host: O.me, relay: true, ch, players: roster(), mode: O.mode, code: O.code, seats: O.seats } });
@@ -295,7 +333,11 @@ export function createOnline(cb) {
         O.players = d.players || O.players; O.mode = d.mode || O.mode; O.code = d.code || O.code;
         O.connected = true; O.net.transport = 'relay'; netUpd(); pushLobby(); finishJoin('relay');
         if (d.ch && !O.rbus) {
-          O.rbus = new Bus(d.ch, O.me, (m) => { if (m && m.t === 'b' && m.b64) { const list = unpackBatch(unb64(m.b64)); for (const s of list) if (s.slot !== mySlot()) cb.onState(pidOf(s.slot), s); } });
+          O.rbus = new Bus(d.ch, O.me, (m) => {
+            if (!m) return;
+            if (m.t === 'b' && m.b64) { const list = unpackBatch(unb64(m.b64)); for (const s of list) if (s.slot !== mySlot()) cb.onState(pidOf(s.slot), s); return; }
+            if (m.t === 'pong') { O.net.rtt = Date.now() - m.t; O.net.worst = O.net.rtt; O.net.transport = 'relay'; netUpd(); }
+          });
           O.rbus.connect();
         }
       }
@@ -355,7 +397,14 @@ export function createOnline(cb) {
     O.connected = true; O.net.transport = what === 'relay' ? 'relay' : 'p2p';
     pushLobby();
     /* its own timer, so the race start clearing the room timers does not stop pings */
-    setInterval(() => { if (O.closed) return; if (O.peer && O.peer.transport === 'p2p') sendPingDC(); else O.bus.send({ k: 'up', f: O.me, to: 'host', d: { t: 'ping', t: Date.now() } }); }, 1500);
+    /* the round trip is a readout, not gameplay: five seconds apart, and on the per-peer channel when there is
+       one, because a ping on the room channel is delivered to every member and the Free tier counts each copy */
+    setInterval(() => {
+      if (O.closed) return;
+      if (O.peer && O.peer.transport === 'p2p') sendPingDC();
+      else if (O.rbus) O.rbus.send({ t: 'ping', t: Date.now() });
+      else O.bus.send({ k: 'up', f: O.me, to: 'host', d: { t: 'ping', t: Date.now() } });
+    }, 5000);
     return true;
   }
 
@@ -396,7 +445,7 @@ export function createOnline(cb) {
   function sendState(m) {
     if (!O.connected) return;
     const relay = O.role === 'host' ? [...O.peers.values()].some((p) => p.transport !== 'p2p') : !(O.peer && O.peer.transport === 'p2p');
-    const gap = relay ? RELAY_TICK : TICK;
+    const gap = relay ? ratePlan(Math.max(1, O.players.length - 1)).ms : TICK;
     const now = Date.now(); if (now - lastState < gap) return; lastState = now;
     const slot = O.role === 'host' ? 0 : mySlot();
     if (slot < 0) return;
