@@ -1441,12 +1441,12 @@ function stepCar(c, dt, inp, race) {
 function hit(c, vn, nx, nz) {
   const k = clamp(vn / 22, 0.2, 1);
   for (let j = 0; j < 14; j++) glow.emit(c.x + nx * 1, c.y + 0.7, c.z + nz * 1, (Math.random() - 0.5) * 14 - nx * 6, Math.random() * 7, (Math.random() - 0.5) * 14 - nz * 6, 0.45 + Math.random() * 0.3, 0.55, 0.15, 1, 0.7, 0.25, 1, 0.94);
-  if (c.human) { fx.shake = Math.max(fx.shake, k); sfx('hit', k); if (k > 0.55) cm('crash'); }
+  if (c.human) { fx.shake = Math.max(fx.shake, k); sfx('hit', k); if (k > 0.55) cm('crash'); if (vn > 7) purHeat(0.16); }
 }
 function carCollide(a, b) {
   const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), R = 2.5; if (d >= R || d < 1e-4) return;
   const nx = dx / d, nz = dz / d, pen = R - d; a.x -= nx * pen * 0.5; a.z -= nz * pen * 0.5; b.x += nx * pen * 0.5; b.z += nz * pen * 0.5;
-  const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz; if (rv < 0) { const j = -rv * 0.6; a.vx -= nx * j; a.vz -= nz * j; b.vx += nx * j; b.vz += nz * j; if (rv < -5) { if (a.human || b.human) { fx.shake = Math.max(fx.shake, 0.35); sfx('hit', 0.45); } for (let k = 0; k < 16; k++) sparkFx.emit((a.x + b.x) / 2, a.y + 0.7, (a.z + b.z) / 2, (Math.random() - 0.5) * 12, 1 + Math.random() * 6, (Math.random() - 0.5) * 12, 0.44, 3.0, 0.5, 1, 0.9, 0.7, 1, 0.9); for (let k = 0; k < 6; k++) glow.emit((a.x + b.x) / 2, a.y + 0.7, (a.z + b.z) / 2, (Math.random() - 0.5) * 10, Math.random() * 5, (Math.random() - 0.5) * 10, 0.35, 0.45, 0.1, 1, 0.8, 0.3, 1, 0.94); } }
+  const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz; if (rv < 0) { const j = -rv * 0.6; a.vx -= nx * j; a.vz -= nz * j; b.vx += nx * j; b.vz += nz * j; if (rv < -5) { if (a.human || b.human) { fx.shake = Math.max(fx.shake, 0.35); sfx('hit', 0.45); purHeat(0.09); } for (let k = 0; k < 16; k++) sparkFx.emit((a.x + b.x) / 2, a.y + 0.7, (a.z + b.z) / 2, (Math.random() - 0.5) * 12, 1 + Math.random() * 6, (Math.random() - 0.5) * 12, 0.44, 3.0, 0.5, 1, 0.9, 0.7, 1, 0.9); for (let k = 0; k < 6; k++) glow.emit((a.x + b.x) / 2, a.y + 0.7, (a.z + b.z) / 2, (Math.random() - 0.5) * 10, Math.random() * 5, (Math.random() - 0.5) * 10, 0.35, 0.45, 0.1, 1, 0.8, 0.3, 1, 0.94); } }
 }
 
 /* AI */
@@ -1571,7 +1571,7 @@ function lapDone(c) {
   if (c.human && c.clean) c.cleanLaps = (c.cleanLaps || 0) + 1;
   c.clean = true;
   if (c.lap >= laps + 0) { /* lap counter counts completed laps; */ }
-  if (c.lap >= laps && !c.finished) { c.finished = true; c.fin = raceT; finishOrder.push(c); if (c.human) { c.finishedAuto = true; setTimeout(showResults, 1400); sfx('fin'); setTimeout(() => sfx('cheer'), 300); const fr = rankOf(c); cm(fr === 1 ? 'win' : fr <= 3 ? 'podium' : 'lose', 1); } }
+  if (c.lap >= laps && !c.finished) { c.finished = true; c.fin = raceT; finishOrder.push(c); if (c.human) { if (PUR.on && PUR.lvl > 0 && !PUR.busted) purEscape(true); c.finishedAuto = true; setTimeout(showResults, 1400); sfx('fin'); setTimeout(() => sfx('cheer'), 300); const fr = rankOf(c); cm(fr === 1 ? 'win' : fr <= 3 ? 'podium' : 'lose', 1); } }
   else if (c.human) { const lt = raceT - lapStart; lapStart = raceT; sfx('lap'); flashMsg(`اللفة ${c.lap}/${laps} · ${fmt(lt)}`); if (!c.best || lt < c.best) c.best = lt; }
 }
 const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`; };
@@ -1617,6 +1617,7 @@ function sfx(k, a) {
   else if (k === 'boom') { noiseBurst(0.6, 0.7, 1400, 90); beep(90, 0.4, 0.4, 'sawtooth', 40); }
   else if (k === 'rocket') { noiseBurst(0.5, 0.3, 2400, 600); }
   else if (k === 'pick') { beep(700, 0.08, 0.22, 'triangle', 1000); setTimeout(() => beep(1200, 0.12, 0.22, 'triangle'), 80); }
+  else if (k === 'siren') { beep(820, 0.17, 0.085, 'square', 560); setTimeout(() => beep(560, 0.17, 0.085, 'square', 820), 180); }
 }
 function audioUpdate() {
   if (!AC || !soundOn) return; const p = player; const t = AC.currentTime; const run = state === 'race' || state === 'cd' || state === 'finished';
@@ -1738,12 +1739,12 @@ function buildMenu() {
 }
 function useVeh() { models.length = 0; (vmodels[S.veh] && vmodels[S.veh].length ? vmodels[S.veh] : vmodels.kart).forEach((x) => models.push(x)); }
 let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.root); if (!models.length) return; menuCar = new Car(models[S.car], true, ''); cosApply(menuCar.root); photoCar(menuCar, S.env); menuCar.reset(Math.round(8 / SP) % NN, 0); const f = trackFrame(menuCar.idx); menuCar.root.position.set(menuCar.x, f.y, menuCar.z); menuCar.root.rotation.y = menuCar.h; }
-function toMenu() { champRace = false; if (CUPRUN) cupRestore(); { const nt = document.getElementById('nearTint'); if (nt) nt.style.opacity = '0'; } if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; paintMenuName(); $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false;
+function toMenu() { champRace = false; purClear(); if (CUPRUN) cupRestore(); { const nt = document.getElementById('nearTint'); if (nt) nt.style.opacity = '0'; } if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; paintMenuName(); $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false;
   // the menu has to re-read the saved level here, otherwise the level buttons keep showing the one from before the race
   buildMenu(); }
 function startGame() { if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.add('off');
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
-  if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
+  if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); purClear(); PUR.on = !ONLINE && !CUPRUN;   /* a cup round is an elimination and an online race cannot sync a car that only exists on one screen */ $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
   // far camera is the default at the start of every race; a mid-race choice is not carried over
   camMode = 1; camInit = false; _camSnap = true;
   // the plate is anchored to the camera horizon, so draw the first countdown frame from the racing pose instead of the menu pose
@@ -1792,7 +1793,7 @@ function buildResultsStage() {
 }
 function drawResults(rk, me, rows, total, bank, bestLap, raceTime) {
   buildResultsStage();
-  const t = document.getElementById('rTitle'); if (t) t.textContent = me === 1 ? 'فزت بالسباق!' : 'المركز ' + me + ' من ' + rk.length;
+  const t = document.getElementById('rTitle'); if (t) t.textContent = PUR.busted ? 'اتقبض عليك!' : me === 1 ? 'فزت بالسباق!' : 'المركز ' + me + ' من ' + rk.length;
   const ISO = (t) => '\u2066' + t + '\u2069'; /* LTR isolate: a number pair keeps its own direction inside RTL text */
   const set = (i, k, v) => { const e = document.getElementById('rBar' + i); if (!e) return; e.textContent = k + ':  ' + ISO(v); };
   set(0, 'مركزك', me + '/' + rk.length);
@@ -1806,9 +1807,9 @@ function drawResults(rk, me, rows, total, bank, bestLap, raceTime) {
 
 function showResults() {
   state = 'finished'; const rk = cars.slice().sort((a, b) => (b.finished - a.finished) || (a.finished ? a.fin - b.fin : b.prog - a.prog));
-  const me = rk.indexOf(player) + 1; $('#resTitle').textContent = me === 1 ? 'فزت بالسباق!' : me <= 3 ? `المركز ${me}` : `المركز ${me}`;
+  const me = rk.indexOf(player) + 1; $('#resTitle').textContent = PUR.busted ? 'اتقبض عليك!' : me === 1 ? 'فزت بالسباق!' : `المركز ${me}`;
   statAdd('races'); if (me === 1) { statAdd('wins'); statAdd('w:' + S.env); }
-  if (player.finished) bestSet(S.env, player.fin);
+  if (player.finished && !PUR.busted) bestSet(S.env, player.fin);   /* a busted race is not a lap record */
   if (player.finished && player.clean) statAdd('clean');
   $('#resList').innerHTML = rk.map((c, k) => `<li class="${c.human ? 'me' : ''}"><b>${k + 1}</b><span>${c.human ? 'أنت' : c.name}</span><em>${c.finished ? fmt(c.fin) : '—'}</em></li>`).join('');
   if (player.finished && (!S.best || player.fin < S.best) && S.laps === 3) { S.best = player.fin; saveS(); $('#resNote').textContent = '⭐ رقم قياسي جديد لسباق ٣ لفّات'; } else $('#resNote').textContent = player.best ? `أسرع لفة: ${fmt(player.best)}` : '';
@@ -1822,7 +1823,12 @@ function showResults() {
   if (newBest) { rows.push(['أفضل زمن جديد', 12]); total += 12; }
   if (champRace && me <= 3) { const c = getChamp(); if (c.round === champRoundAt && c.round < 3) { const b = [36, 48, 72][c.round]; rows.push(['مكافأة البطولة · الجولة ' + (c.round + 1), b]); total += b; c.round++; setChamp(c); } }
   champRace = false;
+  /* police money rides on the same race call as everything else: one earn_race, no new payout
+     type, and these rows are what the server is asked to credit. Busted forfeits the race. */
+  if (PUR.busted) { rows.length = 0; total = 0; rows.push(['اتقبض عليك · مفيش مكافأة سباق', 0]); }
+  else if (PUR.bounty > 0) { rows.push(['هروب من الشرطة · ' + PUR.escaped + ' مرة', PUR.bounty]); total += PUR.bounty; }
   let gemAward = !player.finished ? RACE_GEMS.dnf : (me === 1 ? RACE_GEMS.win : me <= 3 ? RACE_GEMS.podium : RACE_GEMS.finish);
+  if (PUR.busted) gemAward = 0;   /* a busted race pays no gems */
   const raceId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, '') : (String(Date.now()) + Math.random().toString(36).slice(2, 8));
   const cupRunId = CUPRUN && CUPRUN.run;   // with a server cup run the round pays from the server, so this race goes up with no coins
   if (cupRunId) { rows.length = 0; rows.push(['سباق البطولة · الجائزة من السيرفر', 0]); total = 0; gemAward = 0; }   // the cup pays through the server's round claim, so this race goes up with 0 coins and 0 gems
@@ -1940,6 +1946,7 @@ function simulate(dt) {
     for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) carCollide(cars[a], cars[b]);
   }
   if (run) itemsUpdate(dt);
+  if (state === 'race') purUpdate(dt);
   // visuals per car
   for (const c of cars) {
     const f = trackFrame(c.idx); if (c.fly) { c.fly.t += dt; c.fly.vy -= 26 * dt; c.fly.y += c.fly.vy * dt; if (c.fly.y <= 0 && c.fly.vy < 0) c.fly = null; } c.root.position.set(c.x, c.y + (c.fly ? c.fly.y : 0), c.z); c.root.rotation.y = c.h; const acc = (c.speed - (c.lsp === undefined ? c.speed : c.lsp)) / Math.max(dt, 1e-3); c.lsp = c.speed; if (c.sy === undefined) { c.sy = 0; c.sv = 0; c.lbump = 0; c.lboost = false; }
@@ -2029,6 +2036,221 @@ function updateCamera(dt0) {
   { const nt = document.getElementById('nearTint'); if (nt && nt.dataset.ready) nt.style.opacity = '1'; }
   sun.position.set(c.x, c.y, c.z).addScaledVector(SUNDIR, 150); sun.target.position.set(c.x, c.y, c.z); sun.target.updateMatrixWorld();
   drawLines(sp, c.boost); fx.flash = Math.max(0, fx.flash - dt * 2.2); { const fo = (fx.flash * 0.35 + (c.boost ? 0.12 : 0)).toFixed(2); if (fo !== _fo) { _fo = fo; _flashEl.style.opacity = fo; } }
+}
+
+/* ===== POLICE PURSUIT =====
+   The signature the game was missing: drive fast, hit things, and the heat climbs. Once it
+   is hot enough the police join the race, hunt the player down the road and try to box him
+   in. They live outside `cars` on purpose - the ranking, the results table, the cup and the
+   network code never see them, so nothing else in the game has to know they exist.
+   Bust fills while they have him pinned and slow. Break away for a stretch, or reach the
+   finish, and the chase is over and pays. Getting busted ends the race.
+   Single-player quick races only: a cup round is an elimination and an online race cannot
+   sync cars that only exist on one screen. */
+const PUR = {
+  on: false,        /* a race this build is willing to police */
+  heat: 0,          /* 0..5, continuous: what the police react to */
+  lvl: 0,           /* heat rounded down: the wanted level on screen */
+  bust: 0,          /* 0..1, the bar that ends the race */
+  breakaway: 0,     /* seconds spent clear of every cruiser */
+  escaped: 0,       /* how many times he has lost them this race */
+  bounty: 0,        /* coins won by escaping, paid with the race at the finish */
+  busted: false,
+  cops: [],
+  t: 0, siren: 0, flash: 0
+};
+const PUR_STARS = 5, PUR_MAXCOPS = 4;
+
+const PUR_CSS = '#pur{position:absolute;left:calc(10px + var(--sal));top:calc(var(--sat) + 184px);z-index:5;display:none;flex-direction:column;gap:4px;pointer-events:none;direction:ltr}'
+  + '#pur.on{display:flex}'
+  + '#pur .st{display:flex;gap:1px;align-items:center;background:rgba(20,10,36,.62);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:3px 8px 2px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}'
+  + '#pur .st b{font:900 16px/1 Cairo,sans-serif;color:rgba(255,255,255,.22);text-shadow:none}'
+  + '#pur .st b.f{color:#ffd34a;text-shadow:0 0 9px rgba(255,190,60,.85)}'
+  + '#pur .st b.p{color:#ff5a4a;text-shadow:0 0 11px rgba(255,60,40,.95);animation:purP .46s infinite alternate}'
+  + '@keyframes purP{from{opacity:1}to{opacity:.4}}'
+  + '#pur .bar{height:7px;width:98px;border-radius:4px;background:rgba(8,4,16,.72);border:1px solid rgba(255,255,255,.2);overflow:hidden;opacity:0;transition:opacity .2s}'
+  + '#pur .bar.on{opacity:1}'
+  + '#pur .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffc23a,#ff2d1a)}';
+let PUR_EL = null;
+function purHud() {
+  if (PUR_EL) return PUR_EL;
+  const hudEl = document.getElementById('hud'); if (!hudEl) return null;
+  const st = document.createElement('style'); st.id = 'purCss'; st.textContent = PUR_CSS; document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'pur';
+  const row = document.createElement('div'); row.className = 'st';
+  for (let i = 0; i < PUR_STARS; i++) { const b = document.createElement('b'); b.textContent = '\u2605'; row.appendChild(b); }
+  const bar = document.createElement('div'); bar.className = 'bar'; const fill = document.createElement('i'); bar.appendChild(fill);
+  el.appendChild(row); el.appendChild(bar); hudEl.appendChild(el);
+  PUR_EL = { el, stars: row.querySelectorAll('b'), bar, fill };
+  return PUR_EL;
+}
+function purHudPaint() {
+  const H = purHud(); if (!H) return;
+  H.el.classList.toggle('on', PUR.lvl > 0 || PUR.bust > 0.02);
+  for (let i = 0; i < H.stars.length; i++) { const b = H.stars[i]; const on = i < PUR.lvl; b.className = on ? (i >= PUR.lvl - 1 ? 'f p' : 'f') : ''; }
+  H.bar.classList.toggle('on', PUR.bust > 0.02);
+  H.fill.style.width = Math.round(PUR.bust * 100) + '%';
+}
+
+/* the heat is the whole chase in one number: speed, nitro and damage feed it, standing
+   still lets it cool. It is capped so a long clean run cannot spiral past five stars. */
+function purHeat(n) { if (!PUR.on) return; PUR.heat = clamp(PUR.heat + n, 0, PUR_STARS); }
+
+function purClear() {
+  for (const c of PUR.cops) { scene.remove(c.root); if (c.tag) { scene.remove(c.tag); } }
+  PUR.cops.length = 0;
+  PUR.heat = 0; PUR.lvl = 0; PUR.bust = 0; PUR.breakaway = 0; PUR.escaped = 0; PUR.bounty = 0;
+  PUR.busted = false; PUR.on = false; PUR.t = 0; PUR.siren = 0;
+  if (PUR_EL) { PUR_EL.el.classList.remove('on'); PUR_EL.fill.style.width = '0%'; }
+}
+
+/* one cruiser: the same car body the player races, in police paint, with a light bar on the
+   roof and the two beacons that make it readable at 200 metres */
+function purCop(i) {
+  const src = models[(S.car + 2 + i) % Math.max(1, models.length)] || models[0];
+  const c = new Car(src, false, 'شرطة');
+  c.livery = true; c.side = i % 2 ? 1 : -1; c.copId = i;
+  c.m.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    const m = o.material.clone(); m.color = new THREE.Color(0xdde6f5);   /* white over the body colours: a patrol livery, not a racer */
+    o.material = m;
+  });
+  const bar = new THREE.Group();
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.16, 0.34), new THREE.MeshStandardMaterial({ color: 0x1a1d26, roughness: 0.6, metalness: 0.2 }));
+  bar.add(shell);
+  const lamps = [];
+  const cols = [0x2a6bff, 0xff2a2a];
+  for (let k = 0; k < 2; k++) {
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.13, 0.26), new THREE.MeshBasicMaterial({ color: cols[k] }));
+    lamp.position.set(k ? 0.42 : -0.42, 0.03, 0); bar.add(lamp);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(k ? 'rgba(255,60,50,1)' : 'rgba(60,120,255,1)', k ? 'rgba(255,20,10,.55)' : 'rgba(20,80,255,.55)', ), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+    sp.position.set(k ? 0.42 : -0.42, 0.12, 0); sp.scale.set(2.6, 2.6, 1); bar.add(sp); lamps.push(sp);
+  }
+  bar.position.set(0, 1.5, -0.15); c.tilt.add(bar); c.bar = bar; c.lamps = lamps;
+  addTag(c);   /* the plate above the roof: he can see what is chasing him */
+  return c;
+}
+
+function purPlace(c, idx, lat) {
+  const p = player;
+  c.reset(idx, lat); c.lap = p.lap - (idx > p.idx ? 1 : 0); c.prevIdx = idx;
+  c.nitro = 100; c.skill = 1; c.rubber = 1; c.rubberWant = 1; c.defend = 0;
+  c.hint = idx; c.vx = Math.sin(c.h) * 26; c.vz = Math.cos(c.h) * 26;
+}
+function purSpawn(i) {
+  const p = player; if (!p) return null;
+  const back = 30 + i * 6;
+  const idx = (NN + p.idx - Math.round(back / SP)) % NN;
+  const lat = clamp(p.lat + (i % 2 ? 3.6 : -3.6), -(ROAD - 2), ROAD - 2);
+  const c = purCop(i);
+  purPlace(c, idx, lat);
+  PUR.cops.push(c);
+  return c;
+}
+
+/* a cruiser drives at the lane BESIDE the player rather than at the player: two of them take
+   a side each, which is what turns a chase into a box. The corner ceiling is the same one the
+   field uses, so they brake for a bend like a car instead of sliding through it. */
+function purCopInput(c, dt) {
+  const p = player; const i = c.idx;
+  const la = clamp(Math.round((c.speed * 0.55 + 8) / SP), 4, 60), j = (i + la) % NN;
+  const aheadM = (c.prog - p.prog) * SP;
+  const lane = clamp(p.lat + (aheadM < 0 ? c.side * 3.4 : c.side * 1.2), -(ROAD - 1.6), ROAD - 1.6);
+  const want = Math.atan2(px[j] + tz[j] * lane - c.x, pz[j] - tx[j] * lane - c.z);
+  let d = want - c.h; d = Math.atan2(Math.sin(d), Math.cos(d));
+  const steer = -clamp(d * 2.6, -1, 1);
+  let kmax = 0; for (let k = 0; k <= 22; k += 2) kmax = Math.max(kmax, cv[(i + k) % NN]);
+  const ceil = clamp(Math.sqrt(36 / Math.max(kmax, 1e-4)) / MAXV, 0.5, 1);
+  const far = Math.hypot(p.x - c.x, p.z - c.z);
+  /* behind and far: a little faster than him, so a chase cannot be walked away from.
+     alongside or ahead: a little slower, so breaking away is always possible. */
+  const chase = aheadM < 0 ? clamp(0.99 + Math.max(0, far - 12) * 0.006, 0.99, 1.30) : 0.93;
+  c.speedMul = Math.min(1.32, Math.max(ceil, 0.80) * chase);   /* they corner a little better than a racer, or they fall out of the mirror and the chase stops being one */
+  const nitro = aheadM < -18 && c.nitro > 45 && ceil > 0.9;
+  if (c.liftT > 0) { c.liftT -= dt; return { steer, throttle: false, brake: false, nitro: false }; }
+  if (aheadM > 15) return { steer, throttle: false, brake: false, nitro: false };   /* ahead of him: lift off and let him come back to the bumper */
+  return { steer, throttle: true, brake: false, nitro };
+}
+
+window.__pur = PUR;   /* diag: the chase state, same as the other __ hooks */
+function purBust() {
+  if (PUR.busted || state !== 'race') return;
+  PUR.busted = true; PUR.bust = 1;
+  const p = player; if (!p) return;
+  p.busted = true; p.finished = true; p.fin = 1e6; p.finishedAuto = true;
+  purHudPaint();
+  hitBanner('اتقبض عليك', 'bad'); cm('lose', 1); sfx('boom'); fx.flash = Math.max(fx.flash, 0.9);
+  flashMsg('الشرطة قبضت عليك');
+  setTimeout(() => { if (state === 'race') showResults(); }, 1700);
+}
+
+function purEscape(byFinish) {
+  if (!PUR.cops.length && !PUR.lvl) return;
+  const pay = 30 + 20 * Math.max(1, PUR.lvl);
+  PUR.bounty += pay; PUR.escaped++;
+  PUR.heat = 0; PUR.lvl = 0; PUR.bust = 0; PUR.breakaway = 0;
+  for (const c of PUR.cops) { c.leaving = 2.5; c.speedMul = 0.9; c.side = 0; }   /* they pull away instead of vanishing */
+  purHudPaint();
+  hitBanner('هربت منهم! +' + pay, 'ok'); cm('win', 1); sfx('cheer');
+  if (!byFinish) flashMsg('ابعد عنهم · هربت');
+}
+
+function purUpdate(dt) {
+  if (!PUR.on || !player || state !== 'race') return;
+  PUR.t += dt;
+  const p = player;
+  /* ---- heat ---- */
+  if (PUR.busted) { purHudPaint(); return; }
+  if (p.speed > 22) purHeat(dt * clamp((p.speed - 22) / MAXV, 0, 1) * 0.155);
+  if (p.boost) purHeat(dt * 0.10);
+  if (PUR.lvl === 0 && p.speed < 14) purHeat(-dt * 0.06);
+  const lvl = Math.min(PUR_STARS, Math.floor(PUR.heat));
+  if (lvl !== PUR.lvl) { PUR.lvl = lvl; if (lvl === 1 && !PUR.cops.length) { flashMsg('الشرطة دخلت السباق'); sfx('siren'); } }
+  /* ---- cruisers ---- */
+  const want = Math.min(PUR_MAXCOPS, PUR.lvl);
+  while (PUR.cops.length < want) purSpawn(PUR.cops.length);
+  let dn = 1e9, near = 0;
+  for (let k = 0; k < PUR.cops.length; k++) {
+    const c = PUR.cops[k];
+    const inp = purCopInput(c, dt);
+    if (c.stun > 0) { c.stun -= dt; inp.throttle = false; }
+    stepCar(c, dt, inp, false);
+    c.root.position.set(c.x, c.y, c.z); c.root.rotation.y = c.h;
+    c.wrot = (c.wrot || 0) + c.speed * dt / 0.4; for (const wk in c.wh) c.wh[wk].rotation.x = c.wrot;
+    c.tilt.rotation.x = -c.pitch; c.tilt.rotation.z = c.roll + c.steer * c.speed * 0.0006;
+    for (const o of cars) carCollide(c, o);
+    for (let m = k + 1; m < PUR.cops.length; m++) carCollide(c, PUR.cops[m]);
+    /* a cruiser that has dropped more than 130 m comes back onto his tail: at 60 m/s that is
+       under two seconds of clean road, so it reads as traffic catching up, not a teleport */
+    if (!c.leaving && (c.prog - p.prog) * SP < -130) {
+      const idx = (NN + p.idx - Math.round(36 / SP)) % NN;
+      purPlace(c, idx, clamp(p.lat + (k % 2 ? 3.6 : -3.6), -(ROAD - 2), ROAD - 2));
+    }
+    const d = Math.hypot(c.x - p.x, c.z - p.z); dn = Math.min(dn, d); if (d < 10) near++;
+    /* the beacons: two lamps flashing out of phase, bright enough to read through the fog */
+    const ph = (PUR.t * 5.5 + k * 0.5) % 1;
+    for (let s = 0; s < c.lamps.length; s++) {
+      const on = (s ? ph : 1 - ph) > 0.5;
+      c.lamps[s].material.opacity = on ? 1 : 0.12;
+      c.lamps[s].scale.setScalar(on ? 3.1 : 2.2);
+    }
+  }
+  if (PUR.cops.length) {
+    /* ---- pin and bust: close and slow is what a box turns into ---- */
+    if (dn < 8 && p.speed < 22) PUR.bust += dt * (0.30 + 0.10 * (near - 1));
+    else if (dn < 5.5) PUR.bust += dt * 0.13;
+    else PUR.bust -= dt * 0.32;
+    PUR.bust = clamp(PUR.bust, 0, 1);
+    /* ---- breaking away ---- */
+    if (dn > 26) PUR.breakaway += dt; else PUR.breakaway = Math.max(0, PUR.breakaway - dt * 2.2);
+    if (PUR.breakaway >= 6) purEscape(false);
+    /* a siren, only while they are actually near him, and only every other beat */
+    if (dn < 120) { PUR.siren -= dt; if (PUR.siren <= 0) { PUR.siren = 1.15; sfx('siren'); } }
+    if (dn < 8 && PUR.bust > 0.45 && PUR.flash <= 0) { PUR.flash = 2.2; flashMsg('اتقبض عليك لو فضلت قريب منهم'); }
+  }
+  if (PUR.flash > 0) PUR.flash -= dt;
+  if (PUR.bust >= 1) { purBust(); return; }
+  purHudPaint();
 }
 
 /* ---------- boot ---------- */
