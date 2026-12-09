@@ -172,7 +172,7 @@
     bootP = new Promise((resolve) => {
       let cached = null;
       try { cached = JSON.parse(localStorage.getItem(LSC) || 'null'); } catch (e) { }
-      const legacy = cached ? null : legacySave();     /* read before anything rewrites ar-coins */
+      const legacy = legacySave();     /* always offered: the server only migrates it into a brand-new account, so a repeat is a no-op and a device that lost its server id gets its coins back */
       if (cached) {
         apply({
           coins: cached.coins, gems: cached.gems, owned: cached.owned, items: cached.items,

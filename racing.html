@@ -145,7 +145,7 @@ html,body,button{font-family:Cairo,Tahoma,Arial,sans-serif}
 #dropCue{position:absolute;right:calc(12px + var(--sar));bottom:calc(150px + var(--sab));width:76px;height:76px;display:grid;place-items:center;pointer-events:none;opacity:0;z-index:5}
 #dropCue svg{width:86%;height:86%;filter:drop-shadow(0 0 12px rgba(255,176,48,.95))}
 #dropCue.on{animation:dropcue 1.15s ease-out forwards}
-@keyframes dropcue{0%{opacity:0;transform:translateY(-12px) scale(.7)}16%{opacity:1;transform:translateY(0) scale(1.14)}55%{opacity:1;transform:translateY(6px) scale(1)}100%{opacity:0;transform:translateY(28px) scale(.85)}
+@keyframes dropcue{0%{opacity:0;transform:translateY(-12px) scale(.7)}16%{opacity:1;transform:translateY(0) scale(1.14)}55%{opacity:1;transform:translateY(6px) scale(1)}100%{opacity:0;transform:translateY(28px) scale(.85)}}
 html.tui #dropCue{width:clamp(66px,15vmin,100px);height:clamp(66px,15vmin,100px)}#itemBtn small{font:900 11px/1 Cairo,sans-serif;color:#3a1c00;margin-top:1px;letter-spacing:0}
 html.tui #itemBtn{width:clamp(66px,15vmin,100px);height:clamp(66px,15vmin,100px);border-width:3px}
 /* phone landscape: the tool buttons move out of the way of the new thumb controls */
@@ -452,8 +452,17 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 #lvlSel{margin-top:6px}
 #lvlSel button{font-weight:800;white-space:nowrap;font-size:clamp(11px,1.9vmin,14px);padding:0 4px}
 </style>
-<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab89"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
+<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab90"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
+<meta name="ar-build" content="tab90">
+<script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and reloads itself once when it is behind */
+(function(){try{var B='tab90';window.AR_BUILD=B;
+fetch('racing/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
+if(!v||!v.build||v.build===B)return;
+if(sessionStorage.getItem('ar-reload')===v.build)return;
+sessionStorage.setItem('ar-reload',v.build);
+location.replace(location.pathname+'?b='+encodeURIComponent(v.build));}).catch(function(){});}catch(e){}})();
+</script>
 </head>
 <body class="skinned">
 <canvas id="gl"></canvas><canvas id="fx"></canvas><div id="vig"></div><div id="flash"></div><div id="nearTint"></div>
@@ -576,7 +585,7 @@ setTimeout(function(){if(rdy||!st)return;var step=(window.__boot&&window.__boot.
 tick();})();
 </script>
 <script src="./racing/earn.js?v=tab65"></script>
-<script type="module" src="./racing/game.js?v=tab89"></script>
+<script type="module" src="./racing/game.js?v=tab90"></script>
 <script>try{localStorage.setItem('aq-sw-off','1')}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.getRegistrations().then(function(rs){for(var i=0;i<rs.length;i++){try{rs[i].unregister()}catch(e){}}}).catch(function(){});if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<ks.length;i++){try{caches.delete(ks[i])}catch(e){}}}).catch(function(){});})</script>
 <style>
