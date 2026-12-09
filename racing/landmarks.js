@@ -21,7 +21,18 @@ const pyrMat = () => { // crisp block courses drawn in code over the photo crop 
   draw(null); const im = new Image(); im.onload = () => draw(im); im.src = './racing/lm/egypt-pyr.jpg';
   return new THREE.MeshLambertMaterial({ map: t, emissive: 0x4a3a22, emissiveMap: t, emissiveIntensity: 0.5 });
 };
-function egypt() { return null; } // the photo backdrop carries the pyramids, Sphinx and towers
+function egypt() { // Cairo Tower: granite lattice shaft, flared lotus crown, deck ring and spire
+  const g = new THREE.Group(); const granite = M(0xb9a888, 0.22), rib = M(0xd6c9ac, 0.3), crown = M(0xcdbfa2, 0.28), steel = M(0xeef2f8, 0.45);
+  add(g, cyl(10, 12.5, 7, 16), granite, 0, 0, 0);
+  add(g, cyl(6.4, 9.2, 66, 16), granite, 0, 7, 0);
+  for (let k = 0; k < 16; k++) { const a = k * Math.PI * 2 / 16; add(g, box(1.1, 66, 1.1), rib, Math.sin(a) * 7.7, 40, Math.cos(a) * 7.7, a); }
+  for (const [y, r] of [[18, 8.9], [36, 8.1], [54, 7.2], [70, 6.5]]) add(g, cyl(r + 0.5, r + 0.5, 1.6, 16), rib, 0, y, 0);
+  add(g, cyl(14.2, 7.4, 9, 16), crown, 0, 73, 0);
+  add(g, cyl(15.4, 15.4, 2.6, 16), steel, 0, 82, 0);
+  add(g, cyl(11.5, 13.6, 7, 16), crown, 0, 84.6, 0);
+  add(g, cyl(1.0, 3.2, 26, 8), steel, 0, 91.6, 0);
+  return g;
+}
 function uae() { // Burj Khalifa
   const g = new THREE.Group(); const glass = M(0xaec8e6, 0.35), glass2 = M(0x8fb0d6, 0.35), steel = M(0xe8eef6, 0.5);
   add(g, cyl(9, 11, 120, 12), glass, 0, 0, 0);
