@@ -227,7 +227,7 @@ const LEN_CAP = _cpCurve(CP_HARD).getLength() * 1.15;   // a longer road means m
 function mkLoop(R0, sx, sz, harm, hill, n) {
   const pts = [];
   for (let i = 0; i < n; i++) {
-    const f = i / n * Math.PI * 2; let k = 1; for (const [m, a] of harm) k += a * Math.cos(m * f);
+    const f = i / n * Math.PI * 2; let k = 1; for (const [m, a, ph] of harm) k += a * Math.cos(m * f + (ph || 0));
     const r = R0 * k;
     pts.push([Math.round(r * Math.sin(f) * sx), Math.round((r * Math.cos(f) - R0) * sz), +(hill * (0.5 - 0.5 * Math.cos(f))).toFixed(1)]);
   }
@@ -238,7 +238,7 @@ const ROADS = {
   egypt: [
     mkLoop(320, 1.7, 1.0, [[2, 0.10], [3, 0.05]], 4, 44),
     mkLoop(300, 1.9, 0.8, [[2, 0.10], [4, 0.04], [5, 0.025]], 14, 52),
-    mkLoop(300, 1.25, 1.0, [[3, 0.13], [5, 0.08], [7, 0.04]], 5, 60),
+    mkLoop(320, 1.15, 1.0, [[8, 0.0966, Math.PI], [6, 0.0516], [7, 0.0698]], 5, 140),
   ],
 };
 const MAXN = 1500;                                       // the cap's longest layout plus headroom, so the buffers never resize
