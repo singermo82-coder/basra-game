@@ -1812,7 +1812,7 @@ function showResults() {
   if (player.finished && !PUR.busted) bestSet(S.env, player.fin);   /* a busted race is not a lap record */
   if (player.finished && player.clean) statAdd('clean');
   $('#resList').innerHTML = rk.map((c, k) => `<li class="${c.human ? 'me' : ''}"><b>${k + 1}</b><span>${c.human ? 'أنت' : c.name}</span><em>${c.finished ? fmt(c.fin) : '—'}</em></li>`).join('');
-  if (player.finished && (!S.best || player.fin < S.best) && S.laps === 3) { S.best = player.fin; saveS(); $('#resNote').textContent = '⭐ رقم قياسي جديد لسباق ٣ لفّات'; } else $('#resNote').textContent = player.best ? `أسرع لفة: ${fmt(player.best)}` : '';
+  if (player.finished && !PUR.busted && (!S.best || player.fin < S.best) && S.laps === 3) { S.best = player.fin; saveS(); $('#resNote').textContent = '⭐ رقم قياسي جديد لسباق ٣ لفّات'; } else $('#resNote').textContent = player.best ? `أسرع لفة: ${fmt(player.best)}` : '';
   const newBest = !!(player.finished && (!S.best || player.fin < S.best) && S.laps === 3);
   const rows = []; let total = 0;
   const base = me === 1 ? 60 : me === 2 ? 36 : me === 3 ? 24 : 12;
@@ -2115,18 +2115,23 @@ function purCop(i) {
     const m = o.material.clone(); m.color = new THREE.Color(0xdde6f5);   /* white over the body colours: a patrol livery, not a racer */
     o.material = m;
   });
+  /* the bar is sized and placed off the car's own bounding box, not off a guessed height:
+     the nine bodies are different shapes and a fixed y put it inside the roof of the low ones */
+  const bb = new THREE.Box3().setFromObject(c.m);
+  const halfW = Math.min(0.85, Math.max(0.5, (bb.max.x - bb.min.x) * 0.36));
+  const top = bb.max.y - 0.10, zc = (bb.max.z + bb.min.z) * 0.5 + (bb.max.z - bb.min.z) * 0.12;   /* just on the roof line, not floating over the driver */
   const bar = new THREE.Group();
-  const shell = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.16, 0.34), new THREE.MeshStandardMaterial({ color: 0x1a1d26, roughness: 0.6, metalness: 0.2 }));
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 + 0.24, 0.20, 0.40), new THREE.MeshStandardMaterial({ color: 0x14161d, roughness: 0.55, metalness: 0.25 }));
   bar.add(shell);
   const lamps = [];
-  const cols = [0x2a6bff, 0xff2a2a];
+  const cols = [0x2a6bff, 0xff2a2a], glows = ['rgba(70,130,255,1)', 'rgba(255,70,50,1)'], halos = ['rgba(20,80,255,.6)', 'rgba(255,20,10,.6)'];
   for (let k = 0; k < 2; k++) {
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.13, 0.26), new THREE.MeshBasicMaterial({ color: cols[k] }));
-    lamp.position.set(k ? 0.42 : -0.42, 0.03, 0); bar.add(lamp);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(k ? 'rgba(255,60,50,1)' : 'rgba(60,120,255,1)', k ? 'rgba(255,20,10,.55)' : 'rgba(20,80,255,.55)', ), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
-    sp.position.set(k ? 0.42 : -0.42, 0.12, 0); sp.scale.set(2.6, 2.6, 1); bar.add(sp); lamps.push(sp);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(halfW * 0.95, 0.17, 0.34), new THREE.MeshBasicMaterial({ color: cols[k] }));
+    lamp.position.set(k ? halfW * 0.56 : -halfW * 0.56, 0.05, 0); bar.add(lamp);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(glows[k], halos[k]), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+    sp.position.set(k ? halfW * 0.56 : -halfW * 0.56, 0.10, 0); sp.scale.set(3.4, 3.4, 1); bar.add(sp); lamps.push(sp);
   }
-  bar.position.set(0, 1.5, -0.15); c.tilt.add(bar); c.bar = bar; c.lamps = lamps;
+  bar.position.set(0, top, zc); c.tilt.add(bar); c.bar = bar; c.lamps = lamps;
   addTag(c);   /* the plate above the roof: he can see what is chasing him */
   return c;
 }
