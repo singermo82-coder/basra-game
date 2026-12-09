@@ -2142,7 +2142,7 @@ function useItem(c, ev) {
   else if (it === 'oil' || it === 'caltrops') {
     const isOil = it === 'oil', rr = isOil ? 3.3 : 2.7;
     const x = ev ? ev.x : c.x - Math.sin(c.h) * 3.6, z = ev ? ev.z : c.z - Math.cos(c.h) * 3.6;
-    const grp = new THREE.Group();
+    const grp = new THREE.Group(); let shim = null;
     if (isOil) {
       // the slick is drawn a third wider than the patch it punishes: at the far camera the small one collapsed to a hairline
       const vr = rr * 1.33;
@@ -2165,6 +2165,9 @@ function useItem(c, ev) {
       // a bright halo just outside the rim: at the far camera the bands collapse, so the slick needs one shape that still reads at 50 m
       const halo = new THREE.Mesh(new THREE.RingGeometry(vr, vr * 1.14, 34), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false }));
       halo.rotation.x = -Math.PI / 2; halo.position.y = 0.010; grp.add(halo);
+      // a flat disc squashes to a ten-pixel sliver at race distance, so the slick also throws a low camera-facing shimmer
+      shim = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(196,128,255,1)', 'rgba(96,40,190,.6)'), blending: THREE.AdditiveBlending, transparent: true, opacity: 0.8, depthWrite: false, fog: false }));
+      shim.scale.set(vr * 1.9, vr * 1.3, 1); shim.position.y = 0.9; grp.add(shim);
     } else {
       // a dark contact shadow under the spikes so the caltrops sit on the road and read as a shape at distance
       const shade = new THREE.Mesh(new THREE.CircleGeometry(rr * 1.05, 26), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false }));
@@ -2178,7 +2181,7 @@ function useItem(c, ev) {
     }
     // the asphalt ribbon sits above the car's own y, so a slick placed on the car was drawn under the road
     grp.position.set(x, c.y + 0.40, z); scene.add(grp);
-    hazards.push({ type: it, m: grp, x, z, r: rr, owner: c, t: 0, life: isOil ? 16 : 22 });
+    hazards.push({ type: it, m: grp, x, z, r: rr, owner: c, t: 0, life: isOil ? 16 : 22, shim });
     if (c.human) { sfx(isOil ? 'pass' : 'pop'); }
   }
   else if (it === 'mine') {
@@ -2246,6 +2249,7 @@ function itemsUpdate(dt) {
   }
   for (let k = hazards.length - 1; k >= 0; k--) {
     const hz = hazards[k]; hz.t += dt;
+    if (hz.shim) { const rem = hz.life - hz.t; hz.shim.material.opacity = 0.8 * Math.min(1, Math.max(0, rem / 2.5)); }
     if (hz.t > hz.life) { scene.remove(hz.m); hazards.splice(k, 1); continue; }
     for (const c of cars) {
       if (c.finished || c.left || c.dnf) continue;
