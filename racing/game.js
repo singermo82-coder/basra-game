@@ -2496,7 +2496,7 @@ function bestSet(c, t) { const a = bestAll(); if (!a[c] || t < a[c]) a[c] = t; l
 function claimAll() { try { return JSON.parse(localStorage.getItem('ar-claim') || '[]') || []; } catch (e) { return []; } }
 function getChamp() { try { return Object.assign({ round: 0, paid: false }, JSON.parse(localStorage.getItem('ar-champ') || '{}')); } catch (e) { return { round: 0, paid: false }; } }
 function setChamp(c) { localStorage.setItem('ar-champ', JSON.stringify(c)); }
-let champRace = false, champRoundAt = 0; let CUPRUN = null, CUP_RB = null;   // Arab Cup state: the running cup, and its rubber-band override
+let champRace = false, champRoundAt = 0; let CUPRUN = null, CUP_RB = null; let cupBackTo = 'champ';   // where رجوع goes: back to البطولة, or back to the menu when the cup was opened from there   // Arab Cup state: the running cup, and its rubber-band override
 let scrEl = null;
 function bgFill(el, src) {
   const im = document.createElement('img'); im.src = src; im.alt = '';
@@ -2788,7 +2788,7 @@ function openChampPortrait(api) {
       co.innerHTML = '<b style="font:800 15px/1 Cairo,sans-serif">' + rw + '</b><span style="font:600 8px/1 Cairo,sans-serif;opacity:.8">عملة</span>'; }
     return api.mk('button', 'left:16px;top:' + (y + 18) + 'px;width:88px;height:50px;font:800 16px/1 Cairo,sans-serif;border-radius:14px;z-index:3');
   };
-  { const cb = api.mk('button', 'left:16px;top:' + (78 + 5 * 94) + 'px;width:' + (W - 32) + 'px;height:54px;z-index:3'); cb.className = 'bb gold'; cb.textContent = '🏆 بطولة كأس العرب'; cb.onclick = () => { sfx('click'); openCup(); }; }
+  { const cb = api.mk('button', 'left:16px;top:' + (78 + 5 * 94) + 'px;width:' + (W - 32) + 'px;height:54px;z-index:3'); cb.className = 'bb gold'; cb.textContent = '🏆 بطولة كأس العرب'; cb.onclick = () => { sfx('click'); cupBackTo = 'champ'; openCup(); }; }
   CHROUNDS.forEach((r, i) => {
     const state = i < c.round ? 'done' : i === c.round ? 'now' : 'locked';
     const stxt = state === 'done' ? 'مكتملة' : state === 'now' ? 'الجولة الحالية' : 'مقفولة';
@@ -2824,7 +2824,7 @@ function cupNew(strength, hardcore) {
 }
 /* a rival keeps one strength for the whole cup; the level of the round, the round number and the strength setting lift it */
 function cupSkill(o, id) {
-  const D = DIFF[CUP_LADDER[o.round][1]], off = o.strength === 'danger' ? 0.03 : o.strength === 'strong' ? 0.015 : 0;
+  const D = DIFF[CUP_LADDER[o.round][1]], off = (o.hardcore || o.strength === 'danger') ? 0.03 : o.strength === 'strong' ? 0.015 : 0;   /* hardcore pays x3, so it also fields danger-strength rivals */
   return D.skill[0] + (o.u[id] || 0) * (D.skill[1] - D.skill[0]) + o.round * 0.02 + off;
 }
 function cupRestore() {
@@ -2894,7 +2894,7 @@ function openCup() {
       + '<div class="main">' + cupLadderHtml(active ? o : null, m) + '<div class="note">المكافآت تُضاف لحسابك من السيرفر بعد كل جولة · النهائي: ' + arN(Math.round(CUP_CHAMP * m)) + ' للبطل و ' + arN(Math.round(CUP_CONS * m)) + ' للوصيف</div></div></div>');
     e.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { sfx('click'); strength = b.dataset.s; drawE(); }; });
     const hb = e.querySelector('[data-h]'); if (hb) hb.onclick = () => { sfx('click'); hard = !hard; drawE(); };
-    e.querySelector('#cupBack').onclick = () => { sfx('click'); cupClose(); openChamp(); };
+    e.querySelector('#cupBack').onclick = () => { sfx('click'); cupClose(); if (cupBackTo === 'menu') cupBackTo = 'champ'; else openChamp(); };
     const rs = e.querySelector('#cupReset'); if (rs) rs.onclick = () => { sfx('click'); cupRestore(); try { localStorage.removeItem('ar-cup'); } catch (x) { } o = null; openCup(); };
     e.querySelector('#cupGo').onclick = () => {
       if (!active) { o = cupNew(strength, hard); cupSave(o); cupEarn('cupStart', [cupLevel(o)]).then((r) => { const c = cupGet(); if (c && r && r.ok && r.run) { c.run = r.run; cupSave(c); if (CUPRUN) CUPRUN.run = r.run; } }); }
@@ -2927,7 +2927,7 @@ function openChamp() {
   scrOpenFn = openChamp;
   const s = scrStage('racing/screens/challenges.jpg', 1280, 720, 'البطولة', false, openChampPortrait);
   if (s.portrait) return;
-  { const cb = s.mk('button', 'left:112px;top:44px;width:250px;height:52px;z-index:3'); cb.className = 'bb gold'; cb.textContent = '🏆 بطولة كأس العرب'; cb.onclick = () => { sfx('click'); openCup(); }; }
+  { const cb = s.mk('button', 'left:112px;top:44px;width:250px;height:52px;z-index:3'); cb.className = 'bb gold'; cb.textContent = '🏆 بطولة كأس العرب'; cb.onclick = () => { sfx('click'); cupBackTo = 'champ'; openCup(); }; }
   const c = getChamp();
   const rowUi = (i, nm, rw, state) => {
     const y0 = 192 + 96 * i;
@@ -3298,6 +3298,7 @@ function closeSettings() { if (setEl) setEl.classList.remove('on'); }
   const SCREEN_ART = { 'الجراج': 'racing/ui/garage-art.jpg', 'السيارات': 'racing/ui/garage-art.jpg', 'التحديات': 'racing/screens/challenges.jpg', 'التحديات اليومية': 'racing/screens/challenges.jpg', 'الترتيب': 'racing/screens/leaderboard.jpg', 'المتجر': 'racing/screens/store.jpg', 'طور القصة': 'racing/screens/challenges.jpg', 'الإعدادات': 'racing/screens/settings.jpg' };
   const stubOpen = (t) => { const s = $('#scrT'); if (s) s.textContent = t; const el = $('#scr'); if (el) { const a = SCREEN_ART[t]; el.style.backgroundImage = a ? 'url(' + a + ')' : 'none'; el.classList.add('on'); } };
   document.querySelectorAll('#menu [data-st]').forEach((el) => { el.addEventListener('click', () => { const t = el.getAttribute('data-st'); if (!t) return; sfx('click'); audioInit(); if (t === 'المتجر') { openStore(); return; } if (t === 'التحديات' || t === 'التحديات اليومية') { openChallenges(); return; } if (t === 'الترتيب') { openBoard(true); return; } if (t === 'السيارات') { openCars(); return; } if (t === 'طور القصة') { openChamp(); return; } stubOpen(t); }); });
+  { const cb2 = $('#cupBtn'); if (cb2) cb2.addEventListener('click', () => { sfx('click'); audioInit(); cupBackTo = 'menu'; openCup(); }); }
   { const gb = $('#garageBtn'); if (gb) gb.addEventListener('click', () => { sfx('click'); audioInit(); openGarage(); });
     const gbk = $('#garBack'); if (gbk) gbk.onclick = () => { sfx('click'); $('#gar').classList.remove('on'); };
     const gbuy = $('#garBuy'); if (gbuy) gbuy.onclick = () => { const k = garSel; if (garBuy(k)) sfx('click'); };

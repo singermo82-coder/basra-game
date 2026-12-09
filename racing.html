@@ -471,17 +471,25 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 #loading.ready #spBtns{display:flex}
 #spBtns{background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.55));border-radius:18px}
 </style>
-<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab106"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
+<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab107"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
-<meta name="ar-build" content="tab106">
+<meta name="ar-build" content="tab107">
 <script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and reloads itself once when it is behind */
-(function(){try{var B='tab106';window.AR_BUILD=B;
+(function(){try{var B='tab107';window.AR_BUILD=B;
 fetch('racing/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
 if(!v||!v.build||v.build===B)return;
 if(sessionStorage.getItem('ar-reload')===v.build)return;
 sessionStorage.setItem('ar-reload',v.build);
 location.replace(location.pathname+'?b='+encodeURIComponent(v.build));}).catch(function(){});}catch(e){}})();
 </script>
+<style id="cupMenuCss">
+/* the cup gets its own presence in the left column: taller than a normal row, gold, with the trophy */
+#menu .lcol button#cupBtn{height:calc(var(--u)*6.6);min-width:0;max-width:100%;overflow:hidden;border-radius:calc(var(--u)*1.4);background:linear-gradient(180deg,#fff3c8 0,#f3c969 40%,#d09a22 78%,#a9751a 100%);border:1px solid #fff6d5;color:#3d1a02;font-weight:900;font-size:calc(var(--u)*1.55);box-shadow:0 0 calc(var(--u)*1.6) rgba(243,201,105,.6),inset 0 2px 0 rgba(255,255,255,.75),inset 0 -2px 0 rgba(110,64,0,.28);text-shadow:0 1px 0 rgba(255,255,255,.5);margin-top:calc(var(--u)*.5)}
+#menu .lcol button#cupBtn svg{width:calc(var(--u)*3);height:calc(var(--u)*3);color:#8a1410}
+#menu .lcol button#cupBtn span{line-height:1.1;letter-spacing:.2px;white-space:normal;overflow-wrap:anywhere}
+#menu .lcol button#cupBtn:active{filter:brightness(.92)}
+@media (orientation:portrait),(max-width:760px){#menu .lcol button#cupBtn{height:calc(var(--u)*7.4);font-size:calc(var(--u)*1.45)}#menu .lcol button#cupBtn svg{width:calc(var(--u)*2.7);height:calc(var(--u)*2.7)}}
+</style>
 </head>
 <body class="skinned">
 <canvas id="gl"></canvas><canvas id="fx"></canvas><div id="vig"></div><div id="flash"></div><div id="nearTint"></div>
@@ -525,6 +533,7 @@ location.replace(location.pathname+'?b='+encodeURIComponent(v.build));}).catch(f
       <button data-st="التحديات اليومية"><svg viewBox="0 0 24 24" ><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M12 12.5l1 2.2 2.4.3-1.8 1.6.5 2.4-2.1-1.2-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="currentColor" stroke="none"/></svg><span>التحديات اليومية</span></button>
       <button data-st="المتجر"><svg viewBox="0 0 24 24" ><path d="M3 4h3l2.5 11h9.5l2-8H7"/><circle cx="10" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg><span>المتجر</span></button>
       <button id="garageBtn" class="gar"><svg viewBox="0 0 24 24" ><path d="M3 20V9l9-5 9 5v11"/><rect x="7" y="12" width="10" height="8" rx="1"/><path d="M7 15h10M7 17.5h10"/></svg><span>الجراج</span></button>
+      <button id="cupBtn" class="cup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4.5v2A3.5 3.5 0 0 0 8 10.5M17 5h2.5v2A3.5 3.5 0 0 1 16 10.5"/><path d="M12 14v3M9 20h6"/></svg><span>بطولة كأس العرب</span></button>
     </div>
     <div class="cpan">
       <div class="ctit"><svg viewBox="0 0 24 24" ><path d="M16 3C9 5 6 11 8 21"/><path d="M12 6c-3 0-5 1-6 3 3 .3 5-.3 6-3zM10 11c-3 0-5 1-6 3 3 .3 5-.3 6-3zM9 16c-2.5 0-4 .8-5 2.5 2.5.2 4-.4 5-2.5z" fill="currentColor"/></svg><span>اختر دولتك</span><svg viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="M16 3C9 5 6 11 8 21"/><path d="M12 6c-3 0-5 1-6 3 3 .3 5-.3 6-3zM10 11c-3 0-5 1-6 3 3 .3 5-.3 6-3zM9 16c-2.5 0-4 .8-5 2.5 2.5.2 4-.4 5-2.5z" fill="currentColor"/></svg></div>
@@ -609,8 +618,8 @@ setTimeout(function(){if(rdy||!st)return;var step=(window.__boot&&window.__boot.
  else{stall('التحميل واقف عند: '+step+(window.__err?(' - '+String(window.__err).slice(0,90)):''))}},30000);
 tick();})();
 </script>
-<script src="./racing/earn.js?v=tab65"></script>
-<script type="module" src="./racing/game.js?v=tab106"></script>
+<script src="./racing/earn.js?v=tab107"></script>
+<script type="module" src="./racing/game.js?v=tab107"></script>
 <script>try{localStorage.setItem('aq-sw-off','1')}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.getRegistrations().then(function(rs){for(var i=0;i<rs.length;i++){try{rs[i].unregister()}catch(e){}}}).catch(function(){});if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<ks.length;i++){try{caches.delete(ks[i])}catch(e){}}}).catch(function(){});})</script>
 <style>
