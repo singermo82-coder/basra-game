@@ -459,12 +459,15 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 #splashSet{left:auto!important;top:calc(14px + var(--sat))!important;right:calc(14px + var(--sar))!important;width:46px!important;height:46px!important;border-radius:50%;background:rgba(10,10,14,.72);border:1px solid rgba(255,212,90,.55);display:none;align-items:center;justify-content:center;z-index:3}
 #loading.ready #splashSet{display:flex}
 #splashSet svg{width:24px;height:24px}
+/* the start controls were only ever revealed by a rule inside the portrait block, so landscape had no button at all - reveal them everywhere and keep them over the art with a scrim */
+#loading.ready #spBtns{display:flex}
+#spBtns{background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.55));border-radius:18px}
 </style>
-<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab93"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
+<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab94"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
-<meta name="ar-build" content="tab93">
+<meta name="ar-build" content="tab94">
 <script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and reloads itself once when it is behind */
-(function(){try{var B='tab93';window.AR_BUILD=B;
+(function(){try{var B='tab94';window.AR_BUILD=B;
 fetch('racing/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
 if(!v||!v.build||v.build===B)return;
 if(sessionStorage.getItem('ar-reload')===v.build)return;
@@ -598,7 +601,7 @@ setTimeout(function(){if(rdy||!st)return;var step=(window.__boot&&window.__boot.
 tick();})();
 </script>
 <script src="./racing/earn.js?v=tab65"></script>
-<script type="module" src="./racing/game.js?v=tab93"></script>
+<script type="module" src="./racing/game.js?v=tab94"></script>
 <script>try{localStorage.setItem('aq-sw-off','1')}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.getRegistrations().then(function(rs){for(var i=0;i<rs.length;i++){try{rs[i].unregister()}catch(e){}}}).catch(function(){});if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<ks.length;i++){try{caches.delete(ks[i])}catch(e){}}}).catch(function(){});})</script>
 <style>
