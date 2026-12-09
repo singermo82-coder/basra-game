@@ -451,6 +451,7 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 @media (min-width:1000px) and (min-height:600px){#hud .speed{top:calc(var(--sat) + 124px)!important}}
 #lvlSel{margin-top:6px}
 #lvlSel button{font-weight:800;white-space:nowrap;font-size:clamp(11px,1.9vmin,14px);padding:0 4px}
+#lvlDesc{margin-top:7px;font-weight:800;font-size:clamp(10px,1.6vmin,12px);line-height:1.7;color:#ffd45a;opacity:.92;text-align:center;padding:0 2px}
 /* splash: his own art - full bleed in landscape, cropped from the bottom so the wordmark near the top edge is never cut, whole picture over a blurred fill in portrait */
 #splashArt{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0%;clip-path:none;z-index:0}
 #splashBg{background:url('racing/ui/splash-v2.webp') center center/cover no-repeat}
@@ -470,11 +471,11 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 #loading.ready #spBtns{display:flex}
 #spBtns{background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.55));border-radius:18px}
 </style>
-<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab96"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
+<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab97"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
-<meta name="ar-build" content="tab96">
+<meta name="ar-build" content="tab97">
 <script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and reloads itself once when it is behind */
-(function(){try{var B='tab96';window.AR_BUILD=B;
+(function(){try{var B='tab97';window.AR_BUILD=B;
 fetch('racing/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
 if(!v||!v.build||v.build===B)return;
 if(sessionStorage.getItem('ar-reload')===v.build)return;
@@ -529,6 +530,7 @@ location.replace(location.pathname+'?b='+encodeURIComponent(v.build));}).catch(f
       <div class="ctit"><svg viewBox="0 0 24 24" ><path d="M16 3C9 5 6 11 8 21"/><path d="M12 6c-3 0-5 1-6 3 3 .3 5-.3 6-3zM10 11c-3 0-5 1-6 3 3 .3 5-.3 6-3zM9 16c-2.5 0-4 .8-5 2.5 2.5.2 4-.4 5-2.5z" fill="currentColor"/></svg><span>اختر دولتك</span><svg viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="M16 3C9 5 6 11 8 21"/><path d="M12 6c-3 0-5 1-6 3 3 .3 5-.3 6-3zM10 11c-3 0-5 1-6 3 3 .3 5-.3 6-3zM9 16c-2.5 0-4 .8-5 2.5 2.5.2 4-.4 5-2.5z" fill="currentColor"/></svg></div>
       <div class="seg" id="eSel"></div>
       <div class="seg lvseg" id="lvlSel"></div>
+      <div class="lvlDesc" id="lvlDesc"></div>
       <div class="dots"><i></i><i></i><i></i><i></i></div>
     </div>
   </div>
@@ -608,7 +610,7 @@ setTimeout(function(){if(rdy||!st)return;var step=(window.__boot&&window.__boot.
 tick();})();
 </script>
 <script src="./racing/earn.js?v=tab65"></script>
-<script type="module" src="./racing/game.js?v=tab96"></script>
+<script type="module" src="./racing/game.js?v=tab97"></script>
 <script>try{localStorage.setItem('aq-sw-off','1')}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.getRegistrations().then(function(rs){for(var i=0;i<rs.length;i++){try{rs[i].unregister()}catch(e){}}}).catch(function(){});if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<ks.length;i++){try{caches.delete(ks[i])}catch(e){}}}).catch(function(){});})</script>
 <style>

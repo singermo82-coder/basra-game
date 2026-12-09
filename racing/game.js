@@ -212,7 +212,7 @@ sunSprite.scale.setScalar(520); sunSprite.renderOrder = -9; scene.add(sunSprite)
 }
 
 /* ---------- track ---------- */
-const ROAD = 8, CURB = 9.3, GRAV = 12.4, BARR = 12.8, WALL = 11.6;
+let ROAD = 8, CURB = 9.3, GRAV = 12.4, BARR = 12.8, WALL = 11.6; // the level's width scales these before the road is built
 // three layouts: the level picks the curvature profile, the country picks the mirror, so every
 // country has three roads that differ in shape and not only in how fast the AI drives
 const CP_HARD = [[0, 0, 0], [260, 0, 2], [430, -70, 7], [520, -210, 12], [470, -370, 14], [330, -430, 10], [190, -350, 5], [70, -430, 2], [-90, -500, 6], [-260, -430, 10], [-320, -270, 8], [-210, -150, 3], [-270, -40, 0], [-150, 50, 0]];
@@ -221,10 +221,26 @@ const CP_VHARD = [[0, 0, 0], [200, 0, 1], [300, -70, 3], [240, -160, 5], [110, -
 const _cpCurve = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[2], p[1])), true, 'centripetal');
 const LEN_CAP = _cpCurve(CP_HARD).getLength() * 1.15;   // a longer road means more crowd instances, so cap it
 const MAXN = 1500;                                       // the cap's longest layout plus headroom, so the buffers never resize
+/* One table owns every level, so a level is a set of numbers and not a mood.
+   skill  = the share of the corner limit the rivals actually use. It multiplies the same corner ceiling the player is
+            held to, so below 1 the field is slower than him in the corners and above 1 it is faster; on a straight every
+            car is capped at MAXV either way, which is why skill alone used to change nothing.
+   rubber = [how much faster a rival behind the player may get, how much slower one ahead may get]. The old band went to
+            1.15 on every level, which quietly erased the skill gap and made easy feel like hard.
+   defend = how hard a rival moves onto the player's line when he is close behind.
+   slip   = chance per second that a rival lifts off and makes a mistake.
+   width  = road width multiplier (ROAD and the shoulder scale with it). */
+const DIFF = [
+  { skill: [0.82, 0.88], rubber: [1.00, 0.90], defend: 0.0,  slip: 0.09,  width: 1.12, laps: 2, rivals: 4, desc: 'منافسون أبطأ منك · طريق أوسع · لفّتان' },
+  { skill: [0.99, 1.04], rubber: [1.15, 0.95], defend: 0.55, slip: 0.025, width: 1.00, laps: 3, rivals: 5, desc: 'منافسون بسرعتك · يدافعون عن مكانهم · ٣ لفّات' },
+  { skill: [1.05, 1.09], rubber: [1.18, 0.98], defend: 1.0,  slip: 0.0,   width: 0.94, laps: 4, rivals: 5, desc: 'أسرع منك في المنعطفات · طريق أضيق · ٤ لفّات' },
+];
+const DIF = () => DIFF[S.diff | 0] || DIFF[1];
 let CP = [], curve = null, LEN = 0, NN = 0, SP = 0;
 const px = new Float32Array(MAXN), pz = new Float32Array(MAXN), py = new Float32Array(MAXN), tx = new Float32Array(MAXN), tz = new Float32Array(MAXN), cv = new Float32Array(MAXN);
 // the whole road is a function of the layout descriptor, so a level switch rebuilds it in place
 function makeTrackData() {
+  { const w = DIF().width; ROAD = 8 * w; CURB = 9.3 * w; GRAV = 12.4 * w; BARR = 12.8 * w; WALL = 11.6 * w; }
   CP = (S.diff === 0 ? CP_EASY : S.diff === 2 ? CP_VHARD : CP_HARD).map((p) => p.slice());
   if (((S.env || '').length + (S.diff || 0)) % 2) CP = CP.map((p) => [-p[0], p[1], p[2]]);
   curve = _cpCurve(CP); LEN = curve.getLength();
@@ -1375,6 +1391,11 @@ function carCollide(a, b) {
 function aiInput(c, dt, base) {
   const i = c.idx; const la = clamp(Math.round((c.speed * 0.55 + 8) / SP), 4, 60); const j = (i + la) % NN;
   c.laneT += (c.laneGoal - c.laneT) * Math.min(1, dt * 0.5); if (Math.random() < dt * 0.15) c.laneGoal = (Math.random() - 0.5) * 9;
+  // defend: with the player close behind, the rival steers for the line he is taking instead of its own wandering one
+  if (c.defend > 0 && player && player !== c && !player.finishedAuto) {
+    const back = (c.prog - player.prog) * SP;
+    if (back > 0.5 && back < 16) { const plat = (player.x - px[i]) * tz[i] + (player.z - pz[i]) * (-tx[i]); const w = Math.min(1, c.defend * (1 - back / 16) * 3); c.laneGoal += (clamp(plat, -5.5, 5.5) - c.laneGoal) * w; }
+  }
   const tx_ = px[j] + tz[j] * c.laneT, tz_ = pz[j] - tx[j] * c.laneT; const want = Math.atan2(tx_ - c.x, tz_ - c.z);
   let d = want - c.h; d = Math.atan2(Math.sin(d), Math.cos(d)); const steer = -clamp(d * 2.4, -1, 1);
   let kmax = 0; for (let k = 0; k <= 22; k += 2) kmax = Math.max(kmax, cv[(i + k) % NN]); const vmax = Math.sqrt(36 / Math.max(kmax, 1e-4)); // same corner ceiling the player is held to (cornerMul)
@@ -1385,6 +1406,7 @@ function aiInput(c, dt, base) {
   c.rubber += ((c.rubberWant || 1) - c.rubber) * Math.min(1, dt * 0.8);
   // base is deliberately not in here: it put every car 9-12% down before the rubber did anything, so the field could never hold station; skill carries the difficulty spread and the rubber covers the rest inside the 1.0 cap
   c.speedMul = Math.min(1, ceiling * base * (c.skill || 1) * c.rubber);
+  if (c.liftT > 0) { c.liftT -= dt; return { steer, throttle: false, brake: false, nitro: false }; }
   return { steer, throttle: true, brake: false, nitro: false };
 }
 
@@ -1453,10 +1475,11 @@ function setupRace() {
   const others = [0, 1, 2, 3, 4, 5].filter((k) => k !== S.car); const grid = [[-3.5, -8], [3.5, -8], [-3.5, -17], [3.5, -17], [-3.5, -26], [3.5, -26]];
   const startIdx = (k) => (NN + Math.round(k / SP)) % NN;
   const slots = grid.slice(); const ps = slots.splice(4, 1)[0]; player.reset(startIdx(ps[1]), ps[0]);
-  // difficulty is an explicit ceiling term again: easy 0.90, normal and hard 1.0, so the default keeps the ceiling it has today and easy is the one that changes
-  const diffBase = [0.90, 1.0, 1.0][S.diff];
+  // the level owns the field: skill carries the whole spread now, so base stays at 1 and the numbers in DIFF are the only thing that changes between levels
+  const D = DIF();
+  const diffBase = 1.0;
   const RIVAL_CARS = ['egypt', 'uae', 'qatar', 'kuwait', 'morocco', 'jordan', 'lebanon', 'palestine'];
-  for (let k = 0; k < 5; k++) { const c = new Car(models[others[k % 5]], false, AINAMES[k]); const s = slots[k]; c.reset(startIdx(s[1]), s[0]); c.laneGoal = s[0]; c.laneT = s[0]; c.skill = (S.diff === 2 ? 0.99 + rnd() * 0.01 : 0.93 + rnd() * 0.09) - k * 0.006; const rid = RIVAL_CARS[(k + RIVAL_CARS.indexOf(S.env) + 1) % RIVAL_CARS.length]; if (rid !== S.env) photoRival(c, rid); cars.push(c); }
+  for (let k = 0; k < D.rivals; k++) { const c = new Car(models[others[k % 5]], false, AINAMES[k]); const s = slots[k]; c.reset(startIdx(s[1]), s[0]); c.laneGoal = s[0]; c.laneT = s[0]; c.skill = (D.skill[0] + rnd() * (D.skill[1] - D.skill[0])) - k * 0.006; c.defend = D.defend; const rid = RIVAL_CARS[(k + RIVAL_CARS.indexOf(S.env) + 1) % RIVAL_CARS.length]; if (rid !== S.env) photoRival(c, rid); cars.push(c); }
   { const rest = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'palestine', 'morocco', 'jordan', 'lebanon'].filter((k) => k !== S.env); photoCar(player, S.env); cars.slice(1).forEach((c, k) => photoCar(c, rest[k % rest.length])); }
   cars.forEach((c) => { c.vx = c.vz = 0; });
   laps = S.laps; finishOrder = []; raceT = 0; fx.shake = 0; camInit = false; player.diffBase = diffBase;
@@ -1582,7 +1605,7 @@ function playerInput() {
 // a level switch swaps the layout descriptor and rebuilds the road in the same document
 function setLevel(v) {
   if (v === S.diff) return;
-  S.diff = v; saveS();
+  S.diff = v; if (!S.lapsUser) S.laps = DIF().laps; saveS();
   if (state !== 'menu' && typeof toMenu === 'function') toMenu();
   makeTrackData(); buildTrack();
   if (typeof showMenuCar === 'function' && models.length) showMenuCar();
@@ -1598,6 +1621,7 @@ function buildMenu() {
   const CK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
   { const es = $('#eSel'); es.innerHTML = '';
     // the level sits under the country grid: the player picks the road here and the race starts from it
+    const ld = $('#lvlDesc'); if (ld) ld.textContent = DIF().desc;
     const ls = $('#lvlSel'); if (ls) { ls.innerHTML = ''; [[0, 'سهل'], [1, 'صعب'], [2, 'صعب جدا']].forEach(([v, tt]) => { const b = document.createElement('button'); b.className = v === S.diff ? 'on' : ''; b.textContent = tt; b.onclick = () => { sfx('click'); audioInit(); if (v === S.diff) return; setLevel(v); buildMenu(); }; ls.appendChild(b); }); }
     MENU_CTRY.forEach((k) => {
       const b = document.createElement('button'); b.className = 'fc' + (k === S.env ? ' on' : '');
@@ -1626,7 +1650,7 @@ function buildMenu() {
   const cs = $('#carSel'); cs.innerHTML = ''; CAR_FILES.forEach((f, k) => { const b = document.createElement('button'); b.className = 'sw' + (S.car === k ? ' on' : ''); b.style.setProperty('--c', CAR_HEX[k]); b.setAttribute('aria-label', CAR_NAMES[k]); b.onclick = () => { S.car = k; saveS(); buildMenu(); sfx('click'); audioInit(); showMenuCar(); }; cs.appendChild(b); });
   const seg = (id, items, cur, cb) => { const el = $(id); el.innerHTML = ''; items.forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; if (v === cur) b.className = 'on'; b.onclick = () => { cb(v); saveS(); buildMenu(); sfx('click'); audioInit(); }; el.appendChild(b); }); };
   seg('#diffSel', [[0, 'سهل'], [1, 'صعب'], [2, 'صعب جدا']], S.diff, (v) => { if (v === S.diff) return; setLevel(v); buildMenu(); });   // the level owns the road, and switching it rebuilds the road in place
-  seg('#lapSel', [[2, '٢'], [3, '٣'], [5, '٥']], S.laps, (v) => { S.laps = v; });
+  seg('#lapSel', [[2, '٢'], [3, '٣'], [4, '٤'], [5, '٥']], S.laps, (v) => { S.laps = v; S.lapsUser = 1; });
   seg('#fSel', [['auto', 'تلقائي'], ['30', '30 (أبرد)'], ['45', '45'], ['60', '60']], S.fpscap, (v) => { S.fpscap = v; saveS(); });
   seg('#qSel', [['auto', 'تلقائي'], ['low', 'منخفضة'], ['med', 'متوسطة'], ['high', 'عالية']], S.quality, (v) => { S.quality = v; if (v !== 'auto') qLevel = QLEVELS.indexOf(v); else qLevel = matchMedia('(pointer:coarse)').matches ? 1 : 2; applyQuality(); buildTrack(); });
   $('#best').textContent = S.best ? `أفضل زمن سباق: ${fmt(S.best)}` : '';
@@ -1821,9 +1845,9 @@ function simulate(dt) {
       if (state === 'cd') inp = { steer: 0, throttle: false, brake: true, nitro: false };
       else if (c.human && !c.finishedAuto && !Q.get('autopilot')) inp = playerInput();
       else if (c.human) { const a = aiInput(c, h, 1); inp = a; if (Q.get('autopilot')) { inp.nitro = c.nitro > 60; } c.speedMul = Math.min(1.1, c.speedMul * 1.0); if (c.finishedAuto) c.speedMul = 0.5; }
-      else { inp = aiInput(c, h, player ? player.diffBase : 0.92); if (state !== 'cd' && player) { const gap = (c.prog - player.prog) * SP; // the rubber band works off the gap in seconds, not track units: about 0.97 when the car is ahead of the player and up to 1.15 when it is behind, and the product is still capped at 1.0 so the field can hold station but never pass on a straight
+      else { const sl = DIF().slip; if (sl > 0 && !c.finished && Math.random() < sl * h) c.liftT = 0.45 + Math.random() * 0.5; inp = aiInput(c, h, player ? player.diffBase : 0.92); if (state !== 'cd' && player) { const gap = (c.prog - player.prog) * SP; // the rubber band works off the gap in seconds, not track units: about 0.97 when the car is ahead of the player and up to 1.15 when it is behind, and the product is still capped at 1.0 so the field can hold station but never pass on a straight
         const gapSec = (c.prog - player.prog) * SP / Math.max(player.speed, 10);
-        c.rubberWant = clamp(1 - gapSec * 0.08, 0.95, 1.15); if (c.nitro > 70 && Math.random() < 0.01) inp.nitro = true; } if (c.finished) c.speedMul = 0.5; }
+        const rb = DIF().rubber; c.rubberWant = clamp(1 - gapSec * 0.08, rb[1], rb[0]); if (c.nitro > 70 && Math.random() < 0.01) inp.nitro = true; } if (c.finished) c.speedMul = 0.5; }
       if (state === 'cd') { c.vx *= 0.9; c.vz *= 0.9; }
       if (c.stun > 0) { c.stun -= h; c.vx *= 1 - 3.5 * h; c.vz *= 1 - 3.5 * h; inp.throttle = false; inp.nitro = false; }
       stepCar(c, h, inp, state === 'race' || state === 'finished');
@@ -3254,7 +3278,7 @@ function ctryBoardLoad() {
     }, 350);
   });
 
-  window.__diag = () => ({ state, cars: cars.length, net: window.__net || null, q: qLevel, pr: renderer.getPixelRatio(), prog: player ? +player.prog.toFixed(1) : 0, fin: !!(player && player.finished), rank: player ? rankOf(player) : 0 });
+  window.__diag = () => ({ state, cars: cars.length, net: window.__net || null, q: qLevel, pr: renderer.getPixelRatio(), prog: player ? +player.prog.toFixed(1) : 0, fin: !!(player && player.finished), rank: player ? rankOf(player) : 0, diff: S.diff | 0, road: +ROAD.toFixed(2), lapsN: laps, rivals: Math.max(0, cars.length - 1), skills: cars.filter((c) => !c.human).map((c) => +((c.skill || 0)).toFixed(3)), defend: cars[1] ? (cars[1].defend || 0) : 0 });
   window.__endOnline = () => { cleanup(); };
   window.__online = () => O;
 }
