@@ -1102,8 +1102,11 @@ function placeLandmark() { // lazy: fetched after the track is up, never blocks 
   const name = ENV.landmark; const seq = ++LMSEQ; if (!name || (ENV.bgPhoto && name !== 'egypt')) return; // Egypt's painted tower is not the real one, so the real one stands over it   // his plate already carries the landmark; the block model only hurt
   (LMP ||= import('./landmarks.js?v=tab20')).then((L) => {
     if (seq !== LMSEQ || ENV.landmark !== name) return; const g = L.build(name); if (!g) return;
-    const i = (NN + 30) % NN, lat = 175; const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat; const [j, d] = nearest(x, z, -1);
-    g.position.set(x, groundH(x, z, j, d) - 1.5, z); g.rotation.y = Math.atan2(-tz[i], tx[i]); trackGroup.add(g); window.__lm = g;
+    // sized and placed from the start line so it covers the plate's mosque-topped tower in the skyline: 500 m out, 107 m off the road, scale 1.58
+    const fx = px[3] - px[0], fz = pz[3] - pz[0], fl = Math.hypot(fx, fz) || 1, ux = fx / fl, uz = fz / fl;
+    const x = px[0] + ux * 500 + uz * -107, z = pz[0] + uz * 500 - ux * -107; const [j, d] = nearest(x, z, -1);
+    g.scale.setScalar(name === 'egypt' ? 1.58 : 1);
+    g.position.set(x, groundH(x, z, j, d) - 1.5, z); g.rotation.y = Math.atan2(ux, uz); trackGroup.add(g); window.__lm = g;
   }).catch((e) => console.warn('landmark', e));
 }
 let PANO = null, PANOSEQ = 0, SKY = null;
