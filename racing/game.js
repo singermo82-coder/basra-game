@@ -3287,7 +3287,8 @@ function openSettings() {
           paintMenuName(); idPaint();
           try { if (window.__setNamePaint) window.__setNamePaint(); } catch (e) { }
           try { const cd = document.querySelector('#setCtry'); if (cd && cd.__redraw) cd.__redraw(); } catch (e) { }
-        } else if (r && r.err === 'short') rSay('الكود ناقص', false);
+        } else if (r && r.err === 'busy-other') rSay('الجهاز ده عليه حساب تاني فيه رصيد (' + (r.mine || '—') + ')، والكود اللي كتبته لحساب مختلف (' + (r.theirs || '—') + '). مش هسيب الحساب اللي عليه من غير ما تقوللي.', false);
+        else if (r && r.err === 'short') rSay('الكود ناقص', false);
         else if (r && r.err === 'bad-code') rSay('الكود مش صح', false);
         else if (r && r.err === 'offline') rSay('مفيش نت، جرب تاني', false);
         else rSay('معرفتش أرجّع الحساب', false);
@@ -3640,7 +3641,14 @@ setTimeout(warnBoot, 1600);
   const run = () => {
     try {
       if (!(window.EARN && EARN.restore)) { setTimeout(run, 400); return; }
-      EARN.restore(pc).then(() => { paintMenuName(); if (window.__idPaint) window.__idPaint(); if (window.__setNamePaint) window.__setNamePaint(); });
+      EARN.restore(pc).then((r) => {
+        paintMenuName(); if (window.__idPaint) window.__idPaint(); if (window.__setNamePaint) window.__setNamePaint();
+        if (r && r.ok) return;
+        /* a link that cannot be applied says why, in the same place the storage warning lives */
+        if (r && r.err === 'busy-other') warnShow('الكود اللي في اللينك لحساب تاني، والجهاز ده عليه حساب فيه رصيد (كود ' + (r.mine || '—') + '). حسابك القديم زي ما هو، قوللي تحب تكمّل بأنهي واحد.');
+        else if (r && r.err === 'bad-code') warnShow('الكود اللي في اللينك مش صح.');
+        else if (r && r.err === 'short') warnShow('الكود اللي في اللينك ناقص.');
+      });
     } catch (e) { }
   };
   try { (window.EARN && EARN.ready ? EARN.ready : Promise.resolve()).then(() => setTimeout(run, 60)); } catch (e) { setTimeout(run, 1200); }

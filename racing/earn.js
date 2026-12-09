@@ -349,10 +349,15 @@
     return rpc('earn_restore', { p_secret: secret(), p_code: c }).then((st) => {
       if (st && st.ok) { S.online = true; S.booted = true; apply(st); paint(); return { ok: true, state: S }; }
       if (st && st.err === 'device-busy') {
+        /* the server refuses to throw away an account that holds a balance. That is only
+           "you are already here" when this device really is on that account; otherwise it is
+           a different account, and saying nothing would leave the player thinking it worked. */
         return rpc('earn_state', { p_secret: secret() }).then((s2) => {
           if (s2 && s2.ok) { S.online = true; S.booted = true; apply(s2); paint(); }
-          return { ok: true, busy: true, state: S };
-        }).catch(() => ({ ok: true, busy: true, state: S }));
+          const mine = String(S.code || '').toUpperCase();
+          if (mine && mine === c) return { ok: true, busy: true, state: S };
+          return { ok: false, err: 'busy-other', mine: S.code || null, theirs: c, state: S };
+        }).catch(() => ({ ok: false, err: 'busy-other', mine: S.code || null, theirs: c, state: S }));
       }
       return { ok: false, err: (st && st.err) || 'refused' };
     }).catch(() => ({ ok: false, err: 'offline' }));
