@@ -294,7 +294,7 @@ const MAXN = 1500;                                       // the cap's longest la
 const DIFF = [
   { skill: [0.82, 0.88], rubber: [1.00, 0.90], defend: 0.0,  slip: 0.09,  width: 1.12, laps: 2, rivals: 4, desc: 'منافسون أبطأ منك · طريق أوسع · لفّتان' },
   { skill: [1.03, 1.07], rubber: [1.15, 0.95], defend: 0.75, slip: 0.012, width: 1.00, laps: 3, rivals: 5, desc: 'منافسون بسرعتك · يدافعون عن مكانهم · ٣ لفّات' },
-  { skill: [1.05, 1.09], rubber: [1.18, 0.98], defend: 1.0,  slip: 0.0,   width: 0.94, laps: 4, rivals: 5, desc: 'أسرع منك في المنعطفات · طريق أضيق · ٤ لفّات' },
+  { skill: [1.05, 1.09], cap: 1.06, rubber: [1.18, 0.98], defend: 1.0,  slip: 0.0,   width: 0.94, laps: 4, rivals: 5, desc: 'أسرع منك في المنعطفات · طريق أضيق · ٤ لفّات' },
 ];
 const DIF = () => DIFF[S.diff | 0] || DIFF[1];
 let CP = [], curve = null, LEN = 0, NN = 0, SP = 0;
@@ -1467,7 +1467,12 @@ function aiInput(c, dt, base) {
   c.rubber = c.rubber === undefined ? 1 : c.rubber;
   c.rubber += ((c.rubberWant || 1) - c.rubber) * Math.min(1, dt * 0.8);
   // base is deliberately not in here: it put every car 9-12% down before the rubber did anything, so the field could never hold station; skill carries the difficulty spread and the rubber covers the rest inside the 1.0 cap
-  c.speedMul = Math.min(1, ceiling * base * (c.skill || 1) * c.rubber);
+  // a level can give the rivals their own corner cap above the player's own geometric ceiling, so very hard means rivals
+  // carry more speed into a corner instead of the player being made slower; the total is still clamped to 1.0, so nobody
+  // outruns the player's top speed on a straight and the player's own ceiling is untouched
+  const rivalCap = c.human || CUPRUN ? 1 : (DIF().cap || 1);
+  const ceil = Math.min(1, ceiling * rivalCap);
+  c.speedMul = Math.min(1, ceil * base * (c.skill || 1) * c.rubber);
   if (c.liftT > 0) { c.liftT -= dt; return { steer, throttle: false, brake: false, nitro: false }; }
   return { steer, throttle: true, brake: false, nitro: false };
 }
