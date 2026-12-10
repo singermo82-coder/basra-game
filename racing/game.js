@@ -7,7 +7,7 @@ import { createOnline } from './online.js?v=tab102';
 
 /* Standalone kart racer (name in racing/brand.json). Assets: Kenney engine sounds (CC0), Ferrari 458 model (CC-BY 4.0), karts generated in code. */
 try{if(window.__bootMark)window.__bootMark('module')}catch(e){}
-const BRAND = await Promise.race([fetch('./racing/brand.json').then((r) => r.json()), new Promise((r) => setTimeout(() => r(null), 3000))]).then((b) => b || { name: 'Racing' }).catch(() => ({ name: 'Racing' }));
+const BRAND = await Promise.race([fetch('racing/brand.json').then((r) => r.json()), new Promise((r) => setTimeout(() => r(null), 3000))]).then((b) => b || { name: 'Racing' }).catch(() => ({ name: 'Racing' }));
 const $ = (s) => document.querySelector(s);
 const Q = new URLSearchParams(location.search);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -76,7 +76,7 @@ function placeBackdrop() { // lazy: photo becomes the whole background, never bl
     if (bgTex) bgTex.dispose();
     bgTex = ft; bgMat.map = ft; bgMat.needsUpdate = true; bgMat.visible = true; bgState.ready = true;
   }
-  new THREE.TextureLoader().load('./racing/env/' + file, (tex) => {
+  new THREE.TextureLoader().load('racing/env/' + file, (tex) => {
     if (seq !== BGSEQ || ENV.bgPhoto !== file) { tex.dispose(); return; }
     tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.anisotropy = MAXANI;
@@ -403,7 +403,7 @@ function asphFor(id) {
 }
 const FLAG_TEX = {};
 const flagClock = { value: 0 };
-function flagTex(cc) { if (FLAG_TEX[cc]) return FLAG_TEX[cc]; const t = new THREE.TextureLoader().load('./racing/flags/' + cc + '.png'); t.colorSpace = THREE.SRGBColorSpace; return (FLAG_TEX[cc] = t); }
+function flagTex(cc) { if (FLAG_TEX[cc]) return FLAG_TEX[cc]; const t = new THREE.TextureLoader().load('racing/flags/' + cc + '.png'); t.colorSpace = THREE.SRGBColorSpace; return (FLAG_TEX[cc] = t); }
 const tx_of = (f) => f.tx, tz_of = (f) => f.tz;
 const crowd = [];
 function buildTrack() {
@@ -495,7 +495,7 @@ function buildTrack() {
      good if it never does, so the gate is never blank. */
   const bannerTex = canvasTex(512, 96, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#6a1511'); gr.addColorStop(0.5, '#c8281f'); gr.addColorStop(1, '#6a1511'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4c56f'; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#ffe9b0'; g.font = '900 54px Rajdhani,Tajawal,Cairo,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr'; g.fillText('★ ' + BRAND.name + ' ★', w / 2, h / 2 + 4); });
   const bannerMat = new THREE.MeshBasicMaterial({ map: bannerTex });
-  new THREE.TextureLoader().load('./racing/fx/arab-rush-lockup.png', (t) => {
+  new THREE.TextureLoader().load('racing/fx/arab-rush-lockup.png', (t) => {
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI; t.generateMipmaps = true;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     bannerMat.map = t; bannerMat.toneMapped = false; bannerMat.needsUpdate = true; // unlit and untone-mapped: the lockup keeps the colours it was drawn with
@@ -505,7 +505,7 @@ function buildTrack() {
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.2, 0.9), gm); p.position.set(sx * (WALL - 0.8), 3.1, 0); p.castShadow = true; gant.add(p); }
   const bn = new THREE.Mesh(new THREE.BoxGeometry(WALL * 2, 3, 0.7), [gm, gm, gm, gm, bannerMat, bannerMat]); bn.name = 'startBanner'; bn.position.set(0, 6.4, 0); bn.castShadow = true; gant.add(bn); trackGroup.add(gant);
   /* his race official with the chequered flag, standing on the gravel at the finish line */
-  { const ot = new THREE.TextureLoader().load('./racing/fx/race-official.png?v=tab42'); ot.colorSpace = THREE.SRGBColorSpace;
+  { const ot = new THREE.TextureLoader().load('racing/fx/race-official.png?v=tab42'); ot.colorSpace = THREE.SRGBColorSpace;
     const om = new THREE.SpriteMaterial({ map: ot, transparent: true, depthWrite: false });
     const off = new THREE.Sprite(om); off.scale.set(1.37, 2.05, 1);
     const lat = 10.8, ahead = 3.0; off.position.set(fg.x + tx_of(fg) * ahead + tz_of(fg) * lat, fg.y + 1.02, fg.z + tz_of(fg) * ahead - tx_of(fg) * lat);
@@ -781,7 +781,7 @@ function crowdApply() {
 function crowdFetch(key) {
   if (crowdLoad[key] || crowdTex[key]) return;
   crowdLoad[key] = true;
-  const url = key === 'front' ? './racing/fx/fans/frontrow.png' : './racing/fx/fans/crowd-' + key + '.jpg';
+  const url = key === 'front' ? 'racing/fx/fans/frontrow.png' : 'racing/fx/fans/crowd-' + key + '.jpg';
   new THREE.TextureLoader().load(url, (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = THREE.MirroredRepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;   // mirrored: the loop never shows a seam
@@ -1032,19 +1032,19 @@ class Particles {
     this.geo.attributes.position.needsUpdate = this.geo.attributes.aCol.needsUpdate = this.geo.attributes.aSize.needsUpdate = this.geo.attributes.aAlpha.needsUpdate = true; this.geo.setDrawRange(0, Math.max(n, 1));
   }
 }
-const smokeTex = new THREE.TextureLoader().load('./racing/fx/tyre-smoke.png'); smokeTex.colorSpace = THREE.SRGBColorSpace;
+const smokeTex = new THREE.TextureLoader().load('racing/fx/tyre-smoke.png'); smokeTex.colorSpace = THREE.SRGBColorSpace;
 const smoke = new Particles(360, smokeTex, true); /* his tyre smoke, additive: its black background drops out */
 const puffs = () => (/sand/.test((ENV && ENV.ground) || '') ? dustFx : smoke); /* sand tracks throw his dust, tarmac throws his tyre smoke */
 /* his effect art: each sprite is painted on black, so it runs additively and the black drops out */
 const fxTex = (u) => { const t = new THREE.TextureLoader().load(u); t.colorSpace = THREE.SRGBColorSpace; return t; };
-const nitroFx = new Particles(700, fxTex('./racing/fx/nitro-blob.png'), true);
-const sparkFx = new Particles(160, fxTex('./racing/fx/collision-sparks.png'), true);
-const dustFx = new Particles(220, fxTex('./racing/fx/desert-dust.png'), true);
+const nitroFx = new Particles(700, fxTex('racing/fx/nitro-blob.png'), true);
+const sparkFx = new Particles(160, fxTex('racing/fx/collision-sparks.png'), true);
+const dustFx = new Particles(220, fxTex('racing/fx/desert-dust.png'), true);
 const glow = new Particles(420, glowTex('rgba(255,255,255,1)', 'rgba(255,255,255,.5)'), true);
 
 /* ---------- cars ---------- */
 const CAR_FILES = ['red', 'yellow', 'green', 'purple', 'blue', 'white']; const CAR_NAMES = ['الأحمر', 'الأصفر', 'الأخضر', 'البنفسجي', 'الأزرق', 'الأبيض']; const CAR_HEX = ['#c8101a', '#f2b705', '#1f8f4a', '#6a2fb0', '#1565d8', '#eceff3'];
-const CARSCALE = 0.86; const gltfLoader = new GLTFLoader(); { const dl = new DRACOLoader(); dl.setDecoderPath('./racing/draco/'); gltfLoader.setDRACOLoader(dl); } const models = []; const vmodels = { kart: [], ferrari: [], concept: [] }; let tentsModel = null;
+const CARSCALE = 0.86; const gltfLoader = new GLTFLoader(); { const dl = new DRACOLoader(); dl.setDecoderPath('racing/draco/'); gltfLoader.setDRACOLoader(dl); } const models = []; const vmodels = { kart: [], ferrari: [], concept: [] }; let tentsModel = null;
 const loadGLB = (u, raw) => (raw ? Promise.resolve(u) : cu(u)).then((b) => new Promise((res, rej) => { gltfLoader.load(b, (g) => res(g.scene), undefined, rej); setTimeout(() => rej(new Error('timeout ' + u)), 60000); }));
 
 /* Ferrari 458 (CC-BY 4.0, vicent091036 via three.js examples): baked + merged per material so each car is ~25 draw calls, wheels are separate pivots */
@@ -1252,7 +1252,7 @@ function placePano() { // photo arc (one copy) + procedural sky: lazy, never blo
   let cx = 0, cz = 0, n = 0; for (let i = 0; i < NN; i += 7) { cx += px[i]; cz += pz[i]; n++; }
   cx /= n; cz /= n;
   const a0 = Math.atan2(tx[0], tz[0]); // centred on the start straight, the direction he drives
-  new THREE.TextureLoader().load('./racing/env/' + band, (tex) => {
+  new THREE.TextureLoader().load('racing/env/' + band, (tex) => {
     if (seq !== PANOSEQ) { tex.dispose(); return; }
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(8, MAXANI);
     const geo = new THREE.CylinderGeometry(R, R, HH, 96, 1, true, a0 - ARC / 2, ARC); geo.translate(0, HH / 2, 0);
@@ -1260,7 +1260,7 @@ function placePano() { // photo arc (one copy) + procedural sky: lazy, never blo
     PANO = new THREE.Mesh(geo, mat); const [ni, nd] = nearest(cx, cz, -1);
     PANO.position.set(cx, groundH(cx, cz, ni, nd) - 2, cz); PANO.frustumCulled = false; PANO.renderOrder = -30; scene.add(PANO);
   }, undefined, (e) => console.warn('pano', e));
-  if (ENV.panoSkyTex) new THREE.TextureLoader().load('./racing/env/' + ENV.panoSkyTex, (tex) => {
+  if (ENV.panoSkyTex) new THREE.TextureLoader().load('racing/env/' + ENV.panoSkyTex, (tex) => {
     if (seq !== PANOSEQ) { tex.dispose(); return; }
     tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping;
     const geo = new THREE.CylinderGeometry(2000, 2000, 2400, 72, 1, true); geo.translate(0, 1150, 0);
@@ -1286,7 +1286,7 @@ const loadImg = (u, fb) => loadImgRaw(u).catch((e) => { console.warn(e); return 
 const rgbe = new RGBELoader().setDataType(THREE.FloatType);
 const loadHDR = (u) => cu(u).then((b) => new Promise((res, rej) => { rgbe.load(b, res, undefined, rej); setTimeout(() => rej(new Error('timeout ' + u)), 15000); })).catch((e) => { console.warn(e); return fallbackHDR(); });
 function fallbackHDR() { const w = 64, h = 32, d = new Float32Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4, t = y / h; const hz = Math.exp(-Math.pow((t - 0.5) * 6, 2)); d[k] = 0.35 + 0.9 * hz; d[k + 1] = 0.5 + 0.7 * hz; d[k + 2] = 0.9 + 0.2 * hz - 0.4 * (t > 0.5 ? 1 : 0); d[k + 3] = 1; } const sk = ((0.3 * h) | 0) * w + ((0.25 * w) | 0); d[sk * 4] = d[sk * 4 + 1] = d[sk * 4 + 2] = 12; const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }
-const natCache = {}; const loadNat = async (n) => (natCache[n] ||= await new Promise(async (res, rej) => gltfLoader.load(`./racing/nature/${n}.glb`, (g) => { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene); g.scene.userData.h = Math.max(0.01, b.max.y - b.min.y); g.scene.userData.minY = b.min.y; res(g.scene); }, undefined, rej)));
+const natCache = {}; const loadNat = async (n) => (natCache[n] ||= await new Promise(async (res, rej) => gltfLoader.load(`racing/nature/${n}.glb`, (g) => { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene); g.scene.userData.h = Math.max(0.01, b.max.y - b.min.y); g.scene.userData.minY = b.min.y; res(g.scene); }, undefined, rej)));
 function analyzeHDR(tex) { // sun direction + horizon colour from the HDRI itself
   const { data, width: w, height: h } = tex.image; let best = 0, bx = 0, by = 0; const stride = data.length / (w * h);
   for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const k = (y * w + x) * stride; const l = data[k] + data[k + 1] + data[k + 2]; if (l > best) { best = l; bx = x; by = y; } }
@@ -1313,7 +1313,7 @@ function makeRoadDecal() { // alpha overlay on the photo asphalt: lane paint, ty
 }
 async function prepEnv(name) {
   if (ENVCACHE[name]) return ENVCACHE[name]; const E0 = ENVS[name]; const R = { name };
-  const [ground, shoulder, asph, hdr, aN, aR] = await Promise.all([loadImg(`./racing/env/${E0.ground}`), loadImg(`./racing/env/${E0.shoulder}`), loadImg('./racing/env/a-diff.jpg'), loadHDR(`./racing/env/${E0.sky}`), loadImg('./racing/env/a-nor.jpg'), loadImg('./racing/env/a-rough.jpg')]);
+  const [ground, shoulder, asph, hdr, aN, aR] = await Promise.all([loadImg(`racing/env/${E0.ground}`), loadImg(`racing/env/${E0.shoulder}`), loadImg('racing/env/a-diff.jpg'), loadHDR(`racing/env/${E0.sky}`), loadImg('racing/env/a-nor.jpg'), loadImg('racing/env/a-rough.jpg')]);
   const mk = (img, rep, aniso) => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso || MAXANI; if (rep) t.repeat.set(rep[0], rep[1]); t.needsUpdate = true; return t; };
   R.groundTex = mk(ground); R.gravTex = mk(shoulder);
   const c = document.createElement('canvas'); c.width = 256; c.height = 1024; const g = c.getContext('2d');
@@ -1325,10 +1325,10 @@ async function prepEnv(name) {
   g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.35})`; g.fillRect(Math.random() * 256, Math.random() * 1024, Math.random() * 3, Math.random() * 14); }
   R.roadTex = mk(c); R.roadTex.anisotropy = MAXANI;
   R.asph = mk(asph); R.asphN = mk(aN); R.asphR = mk(aR); for (const t of [R.asph, R.asphN, R.asphR]) t.repeat.set(8, 1); R.asphN.colorSpace = THREE.NoColorSpace; R.asphR.colorSpace = THREE.NoColorSpace; R.decal = makeRoadDecal();
-  { const coreN = ['crown1', 'crown2'], lateN = ['bark', 'brick', 'plaster', 'concrete', 'wood', 'metal', 'roof']; const imgs = await Promise.all([...coreN.map((n) => loadImg(`./racing/rs/${n}.png`)), loadImg('./racing/rs/leaf.png')]); R.rs = {}; coreN.forEach((n, k) => { R.rs[n] = mk(imgs[k]); }); lateN.forEach((n) => { R.rs[n] = mk(blankImg('#8a7d6c')); }); R.rs.canopy = makeCanopyTex(imgs[coreN.length]); R.rs.signs = [0, 1, 2].map(makeSignTex);
+  { const coreN = ['crown1', 'crown2'], lateN = ['bark', 'brick', 'plaster', 'concrete', 'wood', 'metal', 'roof']; const imgs = await Promise.all([...coreN.map((n) => loadImg(`racing/rs/${n}.png`)), loadImg('racing/rs/leaf.png')]); R.rs = {}; coreN.forEach((n, k) => { R.rs[n] = mk(imgs[k]); }); lateN.forEach((n) => { R.rs[n] = mk(blankImg('#8a7d6c')); }); R.rs.canopy = makeCanopyTex(imgs[coreN.length]); R.rs.signs = [0, 1, 2].map(makeSignTex);
     /* heavy detail textures stream in after the race can already start; swapped into the same texture objects */
-    R.late = lateN.map((n) => loadImg(`./racing/rs/${n}.jpg`).then((im) => { const t = R.rs[n]; t.dispose(); t.image = im; t.needsUpdate = true; })); }
-  hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.colorSpace = THREE.LinearSRGBColorSpace; const an = analyzeHDR(hdr); R.sunDir = an.dir; R.fog = an.fog; R.sky = hdr; if (E0.bg) { loadImgRaw(`./racing/env/${E0.bg}`).then((bi) => { const bt = new THREE.Texture(bi); bt.mapping = THREE.EquirectangularReflectionMapping; bt.colorSpace = THREE.SRGBColorSpace; bt.needsUpdate = true; R.sky = bt; if (ENVR === R) scene.background = bt; }).catch(() => { }); }
+    R.late = lateN.map((n) => loadImg(`racing/rs/${n}.jpg`).then((im) => { const t = R.rs[n]; t.dispose(); t.image = im; t.needsUpdate = true; })); }
+  hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.colorSpace = THREE.LinearSRGBColorSpace; const an = analyzeHDR(hdr); R.sunDir = an.dir; R.fog = an.fog; R.sky = hdr; if (E0.bg) { loadImgRaw(`racing/env/${E0.bg}`).then((bi) => { const bt = new THREE.Texture(bi); bt.mapping = THREE.EquirectangularReflectionMapping; bt.colorSpace = THREE.SRGBColorSpace; bt.needsUpdate = true; R.sky = bt; if (ENVR === R) scene.background = bt; }).catch(() => { }); }
   const pm = new THREE.PMREMGenerator(renderer); R.envTex = pm.fromEquirectangular(hdr).texture; pm.dispose();
   const ms = [...E0.trees.map((t) => t[0]), ...E0.rocks.map((t) => t[0])]; R.models = {}; await Promise.all(ms.map(async (m) => { try { R.models[m] = await loadNat(m); } catch (e) { console.warn('model', m, e); } }));
   return (ENVCACHE[name] = R);
@@ -1635,8 +1635,12 @@ function lapDone(c) {
   if (c.human && c.clean) c.cleanLaps = (c.cleanLaps || 0) + 1;
   c.clean = true;
   if (c.lap >= laps + 0) { /* lap counter counts completed laps; */ }
-  if (c.lap >= laps && !c.finished) { c.finished = true; c.fin = raceT; finishOrder.push(c); if (c.human) { if (PUR.on && PUR.lvl > 0 && !PUR.busted) purEscape(true); c.finishedAuto = true; setTimeout(showResults, 1400); sfx('fin'); setTimeout(() => sfx('cheer'), 300); const fr = rankOf(c); cm(fr === 1 ? 'win' : fr <= 3 ? 'podium' : 'lose', 1); } }
-  else if (c.human) { const lt = raceT - lapStart; lapStart = raceT; sfx('lap'); flashMsg(`اللفة ${c.lap}/${laps} · ${fmt(lt)}`); if (!c.best || lt < c.best) c.best = lt; }
+  if (c.lap >= laps && !c.finished) { c.finished = true; c.fin = raceT; finishOrder.push(c); if (c.human) { if (PUR.on && PUR.lvl > 0 && !PUR.busted) purEscape(true); c.finishedAuto = true; setTimeout(showResults, 1400); sfx('fin'); setTimeout(() => sfx('cheer'), 300); const fr = rankOf(c);
+        /* 2nd and 3rd speak the place, unless it is his best finish so far: then the pleased line. No stored best, no guessing. */
+        const pb = statGet('bp');
+        cm(fr === 1 ? 'win' : (fr === 2 || fr === 3) ? ((pb && fr < pb) ? 'podium-good' : (fr === 2 ? 'podium-2' : 'podium-3')) : fr === 4 ? 'podium-close' : 'lose', 1);
+        try { const a = statAll(); if (!a.bp || fr < a.bp) { a.bp = fr; localStorage.setItem('ar-stat', JSON.stringify(a)); } } catch (e) { } } }
+  else if (c.human) { const lt = raceT - lapStart; lapStart = raceT; sfx('lap'); if (c.lap === laps - 1 && window.COMMENT) COMMENT.fire('last'); flashMsg(`اللفة ${c.lap}/${laps} · ${fmt(lt)}`); if (!c.best || lt < c.best) c.best = lt; }
 }
 const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`; };
 function rankOf(c) { let r = 1; for (const o of cars) { if (o === c) continue; const a = o.finished ? 1e9 - o.fin : o.prog, b = c.finished ? 1e9 - c.fin : c.prog; if (a > b) r++; } return r; }
@@ -1646,7 +1650,7 @@ let AC = null, engineSrc = null, engineGain, skidSrc, skidGain, master, bufs = {
 function audioInit() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return; AC = new C(); master = AC.createGain(); master.gain.value = soundOn ? 0.8 : 0; master.connect(AC.destination);
-  const load = async (n) => { try { const r = await fetch(`./racing/audio/${n}.ogg`); const b = await AC.decodeAudioData(await r.arrayBuffer()); bufs[n] = b; return true; } catch (e) { return false; } };
+  const load = async (n) => { try { const r = await fetch(`racing/audio/${n}.ogg`); const b = await AC.decodeAudioData(await r.arrayBuffer()); bufs[n] = b; return true; } catch (e) { return false; } };
   load('engine').then((ok) => {
     if (ok && AC) { engineSrc = AC.createBufferSource(); engineSrc.buffer = bufs.engine; engineSrc.loop = true; engineGain = AC.createGain(); engineGain.gain.value = 0; engineSrc.connect(engineGain); engineGain.connect(master); engineSrc.start(); }
     else synthEngine();
@@ -1859,6 +1863,7 @@ function startGame() {
   }
   try { ensurePolice(); } catch (e) { } if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.add('off');
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
+  cmLoad();
   if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); stuntReset(); purClear(); PUR.on = !ONLINE && !CUPRUN; if (window.DAILY) DAILY.raceStart(PUR);   /* a cup round is an elimination and an online race cannot sync a car that only exists on one screen */ $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
   // far camera is the default at the start of every race; a mid-race choice is not carried over
   camMode = 1; camInit = false; _camSnap = true;
@@ -2044,7 +2049,7 @@ function frame(ts) {
 }
 function advance(dt) {
   if (state === 'cd') {
-    cdT -= dt; const n = Math.ceil(cdT); if (n !== lastCd) { lastCd = n; if (n > 0) { hud.cd.textContent = ['', '١', '٢', '٣'][n]; hud.cd.classList.remove('pop'); void hud.cd.offsetWidth; hud.cd.classList.add('pop'); sfx('cd'); } else { hud.cd.textContent = 'انطلق!'; hud.cd.classList.remove('pop'); void hud.cd.offsetWidth; hud.cd.classList.add('pop'); sfx('go'); state = 'race'; setTimeout(() => { if (state === 'race') hud.cd.textContent = ''; }, 900); } }
+    cdT -= dt; const n = Math.ceil(cdT); if (n !== lastCd) { lastCd = n; if (n > 0) { hud.cd.textContent = ['', '١', '٢', '٣'][n]; hud.cd.classList.remove('pop'); void hud.cd.offsetWidth; hud.cd.classList.add('pop'); sfx('cd'); } else { hud.cd.textContent = 'انطلق!'; hud.cd.classList.remove('pop'); void hud.cd.offsetWidth; hud.cd.classList.add('pop'); sfx('go'); if (window.COMMENT) COMMENT.fire('go'); state = 'race'; setTimeout(() => { if (state === 'race') hud.cd.textContent = ''; }, 900); } }
   }
   if (state === 'race' || state === 'finished' || state === 'cd') simulate(dt);
 }
@@ -2133,7 +2138,14 @@ function simulate(dt) {
   }
   if (player && state !== 'menu') {
     const sp = player.speed; { const v = Math.round(sp * (SET.units ? 2.42 : 3.9)); if (v !== _hv.s) { _hv.s = v; hud.spd.textContent = v; } const w = Math.round(player.nitro) + '%'; if (w !== _hv.n) { _hv.n = w; hud.nit.style.width = w; } } hud.nit.classList.toggle('hot', player.boost);
-    { const rk = rankOf(player); cmRank(rk, cars.length); } { const a = `${rankOf(player)}/${cars.length}`, b = `${clamp(player.lap + 1, 1, laps)}/${laps}`, t = fmt(raceT); if (a !== _hv.p) { _hv.p = a; hud.pos.textContent = '\u2066' + a + '\u2069'; } if (b !== _hv.l) { _hv.l = b; hud.lap.textContent = '\u2066' + b + '\u2069'; } if (t !== _hv.t) { _hv.t = t; hud.tm.textContent = t; } } mmDraw();
+    { const rk = rankOf(player); cmRank(rk, cars.length); }
+    if (window.COMMENT) {   /* a near miss and the last stretch are geometry, not events the race already reports */
+      let dmin = 1e9; for (let q = 0; q < cars.length; q++) { const o = cars[q]; if (o === player) continue; const dd = Math.hypot(o.x - player.x, o.z - player.z); if (dd < dmin) dmin = dd; }
+      if (dmin < 2.4 && player.speed > 22) COMMENT.fire('near');
+      if (player.lap >= laps - 1 && player.idx > NN * 0.82) COMMENT.fire('final');
+      for (let q = 0; q < projectiles.length; q++) { const pr = projectiles[q]; if (pr.tg === player && Math.hypot(pr.m.position.x - player.x, pr.m.position.z - player.z) < 30) { COMMENT.fire('warn-rocket'); break; } }
+      for (let q = 0; q < hazards.length; q++) { const hz = hazards[q]; if (hz.owner === player) continue; const dh = Math.hypot(hz.x - player.x, hz.z - player.z); if (dh < 14) COMMENT.fire(hz.type === 'oil' ? 'warn-oil' : 'warn-spikes'); }
+    } { const a = `${rankOf(player)}/${cars.length}`, b = `${clamp(player.lap + 1, 1, laps)}/${laps}`, t = fmt(raceT); if (a !== _hv.p) { _hv.p = a; hud.pos.textContent = '\u2066' + a + '\u2069'; } if (b !== _hv.l) { _hv.l = b; hud.lap.textContent = '\u2066' + b + '\u2069'; } if (t !== _hv.t) { _hv.t = t; hud.tm.textContent = t; } } mmDraw();
   }
 }
 const _flashEl = $('#flash'); let _fo = ''; let _farMode = false, _cdt = 1 / 60, _camY = null;
@@ -2297,13 +2309,13 @@ let POLICE_SRC = null;
    is this table plus its entries in PUR_PAINT, nothing else. It stays out until his export carries
    normals and finer arches, because as delivered it reads as a boxy toy beside the photo cars. */
 const POLICE_BODIES = {
-  legacy: { src: './racing/models/police.glb', len: 5.088, zUp: true, smooth: false, wheels: { wheel_front_left: 'wheel_front_left', wheel_front_right: 'wheel_front_right', wheel_rear_left: 'wheel_rear_left', wheel_rear_right: 'wheel_rear_right' } },
-  interceptor: { src: './racing/models/police-interceptor.glb', len: 5.104, zUp: false, smooth: true, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
-  next: { src: './racing/models/arab_rush_police.glb', len: 5.167, zUp: false, smooth: false, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
+  legacy: { src: 'racing/models/police.glb', len: 5.088, zUp: true, smooth: false, wheels: { wheel_front_left: 'wheel_front_left', wheel_front_right: 'wheel_front_right', wheel_rear_left: 'wheel_rear_left', wheel_rear_right: 'wheel_rear_right' } },
+  interceptor: { src: 'racing/models/police-interceptor.glb', len: 5.104, zUp: false, smooth: true, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
+  next: { src: 'racing/models/arab_rush_police.glb', len: 5.167, zUp: false, smooth: false, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
   /* the CC0 Crown Vic from mint.gg: one mesh as downloaded, cut into body, four spinning wheels and a
      red/blue lens pair, and scaled to a real 5 m car. Its light bar is painted, so the two lens halves
      carry emissive materials named the way the beacon code looks for them. */
-  mint: { src: './racing/models/mint-bw.glb', len: 5.088, zUp: false, smooth: false, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
+  mint: { src: 'racing/models/mint-bw.glb', len: 5.088, zUp: false, smooth: false, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
 };
 const POLICE_BODY = (Q.get('policebody') && POLICE_BODIES[Q.get('policebody')]) || POLICE_BODIES.legacy;   /* legacy stays the live default; ?policebody=mint shows another entry for a capture */
 const POLICE_LEN = POLICE_BODY.len;
@@ -2516,7 +2528,7 @@ function purBust() {
   const p = player; if (!p) return;
   p.busted = true; p.finished = true; p.fin = 1e6; p.finishedAuto = true;
   purHudPaint();
-  hitBanner('اتقبض عليك', 'bad'); cm('lose', 1); sfx('boom'); fx.flash = Math.max(fx.flash, 0.9);
+  hitBanner('اتقبض عليك', 'bad'); cm('lose', 1); if (window.COMMENT) COMMENT.fire('crashout'); sfx('boom'); fx.flash = Math.max(fx.flash, 0.9);
   flashMsg('الشرطة قبضت عليك');
   setTimeout(() => { if (state === 'race') showResults(); }, 1700);
 }
@@ -2785,8 +2797,8 @@ addEventListener('unhandledrejection', (e) => { window.__err = window.__err || S
 async function ensureVeh(v) {
   if (v === 'kart' || vmodels[v].length) return; busy(1, 'جاري تحميل السيارة…');
   try {
-    if (v === 'ferrari') { const fer = await loadGLB('./racing/models/ferrari.glb'); vmodels.ferrari = prepareCars(fer, CAR_HEX); vmodels.ferrari.forEach((x) => { x.userData = { sc: CARSCALE, tail: [0, 0.78, -2.1], tailX: 0.7, flame: 2.1 }; }); }
-    else { const c = await loadGLB('./racing/models/concept.glb'); vmodels.concept = prepareConcept(c, CAR_HEX); vmodels.concept.forEach((x) => { x.userData = { sc: CARSCALE, tail: [0, 0.7, -2.0], tailX: 0.65, flame: 2.1 }; }); }
+    if (v === 'ferrari') { const fer = await loadGLB('racing/models/ferrari.glb'); vmodels.ferrari = prepareCars(fer, CAR_HEX); vmodels.ferrari.forEach((x) => { x.userData = { sc: CARSCALE, tail: [0, 0.78, -2.1], tailX: 0.7, flame: 2.1 }; }); }
+    else { const c = await loadGLB('racing/models/concept.glb'); vmodels.concept = prepareConcept(c, CAR_HEX); vmodels.concept.forEach((x) => { x.userData = { sc: CARSCALE, tail: [0, 0.7, -2.0], tailX: 0.65, flame: 2.1 }; }); }
     if (S.veh === v) { useVeh(); if (window.__race && window.__race.ready) showMenuCar(); }
   } catch (e) { console.warn(v, e); busyErr('تعذّر تحميل السيارة، هنستخدم الكارت'); S.veh = 'kart'; useVeh(); showMenuCar(); buildMenu(); }
   busy(-1);
@@ -2840,7 +2852,7 @@ async function boot() {
   busy(-1); frame();
   /* the race's art is warmed once the menu is up, so pressing start almost never waits: it is never part of the opening path */
   { const warm = () => { try { raceArt(); } catch (e) { } }; if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 4000 }); else setTimeout(warm, 2500); }
-  loadGLB('./racing/models/decoration-tents.glb', 1).then((t) => { tentsModel = t; }).catch(() => { });
+  loadGLB('racing/models/decoration-tents.glb', 1).then((t) => { tentsModel = t; }).catch(() => { });
   if (Q.get('demo')) { startGame(); }
 }
 boot().catch((e) => { console.error(e); window.__err = String(e); });
@@ -2884,6 +2896,7 @@ function speak(t) {
   try { const ss = window.speechSynthesis; if (!ss) return; ss.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\uFE0F]/gu, '')); const vs = ss.getVoices(); const v = vs.find((x) => /ar[-_]EG/i.test(x.lang)) || vs.find((x) => /^ar/i.test(x.lang)); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'ar-EG'; u.rate = 1.05; ss.speak(u); } catch (e) { }
 }
 function cm(kind, force) {
+  if (window.COMMENT && !(kind === 'lose' && PUR.busted)) COMMENT.fire(kind);   /* the spoken line is its own layer with its own mute; a busted race is spoken once, as the bust line */
   if (!cmOn) return;
   if (state === 'race') return; /* his call: no tips or banners over the track while he is driving */ const t = nowS(); if (!force && (t - cmLast < 4 || t - (cmKind[kind] || -99) < 9)) return;
   const pool = CM[kind]; if (!pool) return; const [txt, em] = pool[Math.floor(Math.random() * pool.length)]; cmLast = t; cmKind[kind] = t;
@@ -2892,6 +2905,17 @@ function cm(kind, force) {
   clearTimeout(cm._t); cm._t = setTimeout(() => cmEl.classList.remove("on"), window.__cmHold || 3200);
   for (let i = 0; i < 4; i++) { const e = document.createElement('i'); e.className = 'emo'; e.textContent = em; e.style.left = (30 + Math.random() * 40) + '%'; e.style.animationDelay = (i * 0.12) + 's'; document.body.appendChild(e); setTimeout(() => e.remove(), 2200 + i * 120); }
   sfx(kind === 'pass' ? 'pass' : kind === 'crash' ? 'horn' : 'pop'); if (cmVoice) speak(txt);
+}
+function cmLoad() {   /* fetched in idle time after the first frame, so the open path is untouched */
+  if (window.COMMENT) { COMMENT.init(S.env); return; }
+  if (cmLoad._s) return;
+  var b = (window.AR_BUILD || 'x');
+  var sc = document.createElement('script');
+  sc.src = 'racing/commentary.js?v=' + b;
+  sc.async = true;
+  sc.onload = function () { if (window.COMMENT) COMMENT.init(S.env); };
+  document.head.appendChild(sc);
+  cmLoad._s = 1;
 }
 function cmRank(rk, n) {
   if (state !== 'race') { cmPrevRank = rk; cmLastTimer = 0; return; }
@@ -2907,6 +2931,13 @@ function cmRank(rk, n) {
     const paint = () => { b.style.opacity = get() ? '1' : '.5'; b.setAttribute('aria-pressed', get() ? 'true' : 'false'); };
     b.onclick = () => { set(!get()); paint(); }; paint(); ic.appendChild(b); };
   mk('bCm', 'تغيير الكاميرا', () => cmOn, (v) => { cmOn = v; localStorage.setItem('aq-cm', v ? 'on' : 'off'); if (v) cm('go', 1); });
+  const cmMuted = () => { try { return localStorage.getItem('ar-cmt') === 'off'; } catch (e) { return false; } };
+  const cmBtn = document.createElement('button');
+  cmBtn.id = 'bCmt'; cmBtn.setAttribute('aria-label', 'صوت المعلّق');
+  cmBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9z"/><path d="M16.5 8.5a5 5 0 010 7"/><path d="M19 6a8.5 8.5 0 010 12"/></svg>';
+  const cmPaint = () => { const on = !cmMuted(); cmBtn.style.opacity = on ? '1' : '.45'; cmBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); cmBtn.innerHTML = on ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9z"/><path d="M16.5 8.5a5 5 0 010 7"/><path d="M19 6a8.5 8.5 0 010 12"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9z"/><path d="M16 10l5 5"/><path d="M21 10l-5 5"/></svg>'; };
+  cmBtn.onclick = () => { const v = !cmMuted(); try { localStorage.setItem('ar-cmt', v ? 'off' : 'on'); } catch (e) { } if (window.COMMENT) COMMENT.setMuted(v); cmPaint(); };
+  cmPaint(); ic.appendChild(cmBtn);
   mk('bVc', 'المدرّب الصوتي', () => cmVoice, (v) => { cmVoice = v; localStorage.setItem('aq-voice', v ? 'on' : 'off'); if (v) speak('يلا بينا يا بطل'); });
 })();
 window.__cm = cm;
@@ -2921,7 +2952,7 @@ function musicInit() {
   setInterval(() => {
     const race = state === 'race' || state === 'cd' || state === 'finished'; const mode = race ? 'race' : 'menu';
     if (mode !== MU.mode) { MU.mode = mode; if (race) MU.ri = (MU.ri + 1) % RACE.length; a.src = race ? RACE[MU.ri] : 'racing/music/menu.mp3'; if (soundOn) a.play().catch(() => { }); }
-    a.volume = race ? 0.5 : 0.6;
+    const cmDuck = window.COMMENT ? COMMENT.duck() : 1; const cmTgt = (race ? 0.5 : 0.6) * cmDuck; a.volume += (cmTgt - a.volume) * 0.5;   /* the commentator ducks the music under a line, then it fades back */
     if (soundOn && a.paused) a.play().catch(() => { }); else if (!soundOn && !a.paused) a.pause();
   }, 250);
 }
@@ -2981,6 +3012,7 @@ const HIT_FX_CSS = '#hitTint{position:absolute;inset:0;pointer-events:none;z-ind
   + '@keyframes hitTxtGo{0%{opacity:0;transform:translateY(-9px)}8%{opacity:1;transform:none}78%{opacity:1;transform:none}100%{opacity:0;transform:none}}';
 let hitTintEl = null, hitTxtEl = null, hitTxtB = null;
 function hitFx(kind) {
+  if (window.COMMENT) COMMENT.fire('hit-' + kind);   /* spoken reaction to what just landed */
   const d = HIT_FX[kind]; if (!d || !player) return;
   const hud = document.getElementById('hud'); if (!hud) return;
   if (!hitTintEl) {
@@ -3015,14 +3047,14 @@ function copWreck(c, power) {
 }
 function stunCar(c, by, src) {
   if (by && (by.human || c.human)) { if (c.shield > 0) hitBanner(c.human ? `🛡️ درعك صدّ ضربة ${nm(by)}` : `🛡️ ${nm(c)} صدّ ضربتك`, 'sh'); else if (by.human) hitBanner(`🎯 أصبت ${nm(c)}`, 'ok'); else hitBanner(`${nm(by)} ضربك`, 'bad'); }
-  if (c.shield > 0) { c.shield = 0; if (c.human) cm('shield'); return; }
+  if (c.shield > 0) { c.shield = 0; if (c.human) { cm('shield'); if (window.COMMENT) COMMENT.fire('hit-shield'); } return; }
   c.stun = 1.6; c.spin = 1.3; c.fly = { y: 0, vy: 17, t: 0 }; for (let j = 0; j < 70; j++) glow.emit(c.x, c.y + 0.8, c.z, (Math.random() - 0.5) * 26, Math.random() * 16, (Math.random() - 0.5) * 26, 0.7 + Math.random() * 0.7, 2.4, 0.3, 1, 0.5 + Math.random() * 0.3, 0.1, 1, 0.94); for (let j = 0; j < 30; j++) glow.emit(c.x, c.y + 1, c.z, (Math.random() - 0.5) * 10, 3 + Math.random() * 8, (Math.random() - 0.5) * 10, 1.2, 3, 5, 0.35, 0.33, 0.3, 0.7, 0.97); if (by && by.human || c.human) fx.flash = Math.max(fx.flash, 0.7);
   if (Math.hypot(c.x - player.x, c.z - player.z) < 60) sfx('boom'); if (c.human) { c.clean = false; fx.shake = Math.max(fx.shake, 1); cm('hurt', 1); } else if (by && by.human) cm('hit', 1);
 }
 let _mid = 0; const netEv = (m) => { const o = window.__online && window.__online(); if (ONLINE && o) o.sendEvent(m); };
 function useItem(c, ev) {
   if (!ev && (!c.item || state !== 'race')) return; const it = ev ? ev.it : c.item; if (!ev) { c.item = null; if (c.human) updItemBtn(); }
-  if (it === 'shield') { c.shield = 7; }
+  if (it === 'shield') { c.shield = 7; if (c.human && window.COMMENT) COMMENT.fire('warn-shield'); }
   else if (it === 'turbo') { c.padBoost = 2.2; if (c.human) { fx.flash = 0.5; sfx('nitro'); } }
   else if (it === 'oil' || it === 'caltrops') {
     const isOil = it === 'oil', rr = isOil ? 3.3 : 2.7;
@@ -4221,7 +4253,7 @@ const CTRY_LIST = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'jordan', 'morocc
 const CTRY_LABEL = { egypt: 'مصر', saudi: 'السعودية', uae: 'الإمارات', qatar: 'قطر', kuwait: 'الكويت', jordan: 'الأردن', morocco: 'المغرب', palestine: 'فلسطين', lebanon: 'لبنان' };
 const CTRY_FLAG = { egypt: 'eg', saudi: 'sa', uae: 'ae', qatar: 'qa', kuwait: 'kw', jordan: 'jo', morocco: 'ma', palestine: 'ps', lebanon: 'lb' };
 const CTRY_ID = { EG: 'egypt', SA: 'saudi', AE: 'uae', QA: 'qatar', KW: 'kuwait', JO: 'jordan', MA: 'morocco', PS: 'palestine', LB: 'lebanon' };
-const flagSrc = (cc) => './racing/flags/' + (CTRY_FLAG[cc] || 'eg') + '.png';
+const flagSrc = (cc) => 'racing/flags/' + (CTRY_FLAG[cc] || 'eg') + '.png';
 function ctryGuess() {   /* what the network suggests, nothing more: the plate is never verified */
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { }
   const TZ = { 'Africa/Cairo': 'egypt', 'Asia/Riyadh': 'saudi', 'Asia/Dubai': 'uae', 'Asia/Qatar': 'qatar', 'Asia/Kuwait': 'kuwait', 'Asia/Amman': 'jordan', 'Africa/Casablanca': 'morocco', 'Asia/Gaza': 'palestine', 'Asia/Hebron': 'palestine', 'Asia/Beirut': 'lebanon' };
@@ -4368,7 +4400,10 @@ function ctryBoardLoad() {
     }, 350);
   });
 
-  window.__diag = () => ({ state, cars: cars.length, net: window.__net || null, q: qLevel, pr: renderer.getPixelRatio(), prog: player ? +player.prog.toFixed(1) : 0, fin: !!(player && player.finished), rank: player ? rankOf(player) : 0, diff: S.diff | 0, road: +ROAD.toFixed(2), lapsN: laps, rivals: Math.max(0, cars.length - 1), skills: cars.filter((c) => !c.human).map((c) => +((c.skill || 0)).toFixed(3)), defend: cars[1] ? (cars[1].defend || 0) : 0 });
+  /* the commentator script and its manifest are fetched in idle time after the first frame,
+   never on the open path, and nothing plays until a race actually starts */
+(function () { const kick = () => { try { cmLoad(); } catch (e) { } }; if (window.requestIdleCallback) requestIdleCallback(kick, { timeout: 2000 }); setTimeout(kick, 2200); })();
+window.__diag = () => ({ state, cars: cars.length, net: window.__net || null, q: qLevel, pr: renderer.getPixelRatio(), prog: player ? +player.prog.toFixed(1) : 0, fin: !!(player && player.finished), rank: player ? rankOf(player) : 0, diff: S.diff | 0, road: +ROAD.toFixed(2), lapsN: laps, rivals: Math.max(0, cars.length - 1), skills: cars.filter((c) => !c.human).map((c) => +((c.skill || 0)).toFixed(3)), defend: cars[1] ? (cars[1].defend || 0) : 0 });
   window.__endOnline = () => { cleanup(); };
   window.__online = () => O;
 }
