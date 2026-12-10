@@ -605,11 +605,11 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 #loading.ready #spBtns{display:flex}
 #spBtns{background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.55));border-radius:18px}
 </style>
-<link rel="modulepreload" href="./racing/three.module.min.js?v=tab151"><link rel="modulepreload" href="./racing/game.js?v=tab151"><link rel="modulepreload" href="./racing/GLTFLoader.js?v=tab151"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js?v=tab151"><link rel="modulepreload" href="./racing/RGBELoader.js?v=tab151"><link rel="modulepreload" href="./racing/DRACOLoader.js?v=tab151">
-<script type="importmap">{"imports":{"three":"./racing/three.module.min.js?v=tab151"}}</script>
-<meta name="ar-build" content="tab151">
+<link rel="modulepreload" href="./racing/three.module.min.js?v=tab152"><link rel="modulepreload" href="./racing/game.js?v=tab152"><link rel="modulepreload" href="./racing/GLTFLoader.js?v=tab152"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js?v=tab152"><link rel="modulepreload" href="./racing/RGBELoader.js?v=tab152"><link rel="modulepreload" href="./racing/DRACOLoader.js?v=tab152">
+<script type="importmap">{"imports":{"three":"./racing/three.module.min.js?v=tab152"}}</script>
+<meta name="ar-build" content="tab152">
 <script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and, when it is behind, reloads itself on a url the cache cannot answer - twice at most, then it stays */
-(function(){try{var B='tab151';window.AR_BUILD=B;
+(function(){try{var B='tab152';window.AR_BUILD=B;
 fetch('racing/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
 if(!v||!v.build||v.build===B)return;
 /* two tries at most, each on a url the cache cannot answer, then settle on the page we already have */
@@ -775,7 +775,10 @@ window.__bootFail=function(m){var _bs=(window.__boot&&window.__boot.step)||'?';i
  if(!window.__glFail&&!window.__race&&(bs==='html'||bs==='module')){m='الصفحة دي مش بتفتح في المتصفح اللي انت فيه. افتح اللعبة في سفاري أو كروم من اللينك: '+'<bdi dir="ltr">'+location.origin+'/basra-game/racing.html</bdi>'}
  stall(m||'حصلت مشكلة في التحميل')};
 /* an in-app browser that never runs the module gets the actionable line in 6s, not 30s of stall-then-retry */
-try{if(/FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger/i.test(navigator.userAgent||'')||!('serviceWorker' in navigator)){setTimeout(function(){if(!window.__race&&window.__boot&&(window.__boot.step==='html'||window.__boot.step==='module')){window.__inAppStall=1;window.__bootFail('')}},6000)}}catch(e){}
+/* an in-app browser is the one case where waiting is pointless: several of them refuse a 3D context
+   or never run a module at all, so the actionable line ("open it in Safari or Chrome") has to arrive
+   in seconds, not after a 30 s stall. Telegram is how he opens the link, so it is first in the list. */
+try{if(/TelegramAndroid|TelegramBot|Telegram|FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Twitter|Snapchat|musical_ly|TikTok|GSA\//i.test(navigator.userAgent||'')||!('serviceWorker' in navigator)){setTimeout(function(){if(!window.__race&&window.__boot&&(window.__boot.step==='html'||window.__boot.step==='module')){window.__inAppStall=1;window.__bootFail('')}},4000)}}catch(e){}
 if(rt)rt.addEventListener('click',function(e){e.stopPropagation();try{sessionStorage.removeItem('aq-boot-retry')}catch(x){}location.reload()});
 setTimeout(function(){if(window.__inAppStall)return;if(rdy||!st)return;if(window.__boot&&window.__boot.failed)return;var step=(window.__boot&&(window.__boot.failStep||window.__boot.step))||'?';
  if(!window.__race&&step==='html'){
@@ -889,9 +892,9 @@ tick();})();
   tick();
 })();
 </script>
-<script src="./racing/earn.js?v=tab151"></script>
-<script src="./racing/daily.js?v=tab151"></script>
-<script type="module" src="./racing/game.js?v=tab151"></script>
+<script src="./racing/earn.js?v=tab152"></script>
+<script src="./racing/daily.js?v=tab152"></script>
+<script type="module" src="./racing/game.js?v=tab152"></script>
 <script>try{localStorage.setItem('aq-sw-off','1')}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.getRegistrations().then(function(rs){for(var i=0;i<rs.length;i++){try{rs[i].unregister()}catch(e){}}}).catch(function(){});if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<ks.length;i++){try{caches.delete(ks[i])}catch(e){}}}).catch(function(){});})</script>
 <style>

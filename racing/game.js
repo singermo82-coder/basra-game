@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './GLTFLoader.js?v=tab151';
-import { DRACOLoader } from './DRACOLoader.js?v=tab151';
-import { RGBELoader } from './RGBELoader.js?v=tab151';
-import { mergeGeometries, toCreasedNormals } from './BufferGeometryUtils.js?v=tab151';
+import { GLTFLoader } from './GLTFLoader.js?v=tab152';
+import { DRACOLoader } from './DRACOLoader.js?v=tab152';
+import { RGBELoader } from './RGBELoader.js?v=tab152';
+import { mergeGeometries, toCreasedNormals } from './BufferGeometryUtils.js?v=tab152';
 import { createOnline } from './online.js?v=tab102';
 
 /* Standalone kart racer (name in racing/brand.json). Assets: Kenney engine sounds (CC0), Ferrari 458 model (CC-BY 4.0), karts generated in code. */
@@ -545,7 +545,7 @@ function buildTrack() {
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.2, 0.9), gm); p.position.set(sx * (WALL - 0.8), 3.1, 0); p.castShadow = true; gant.add(p); }
   const bn = new THREE.Mesh(new THREE.BoxGeometry(WALL * 2, 3, 0.7), [gm, gm, gm, gm, bannerMat, bannerMat]); bn.name = 'startBanner'; bn.position.set(0, 6.4, 0); bn.castShadow = true; gant.add(bn); trackGroup.add(gant);
   /* his race official with the chequered flag, standing on the gravel at the finish line */
-  { const ot = new THREE.TextureLoader().load('racing/fx/race-official.webp?v=tab151'); ot.colorSpace = THREE.SRGBColorSpace;
+  { const ot = new THREE.TextureLoader().load('racing/fx/race-official.webp?v=tab152'); ot.colorSpace = THREE.SRGBColorSpace;
     const om = new THREE.SpriteMaterial({ map: ot, transparent: true, depthWrite: false });
     const off = new THREE.Sprite(om); off.scale.set(1.37, 2.05, 1);
     const lat = 10.8, ahead = 3.0; off.position.set(fg.x + tx_of(fg) * ahead + tz_of(fg) * lat, fg.y + 1.02, fg.z + tz_of(fg) * ahead - tx_of(fg) * lat);
