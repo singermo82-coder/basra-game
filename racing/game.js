@@ -748,6 +748,13 @@ function crowdStandInTex() { // four cells of simple fans, the same 2x2 layout a
 /* ---------- the crowd photographs: fetched only once the player is racing, never at start-up ---------- */
 const crowdTex = { day: null, night: null, front: null };
 const crowdLoad = {};
+const crowdWait = {};      /* key -> [resolve] for whoever is waiting on that plate */
+const crowdFail = {};      /* key -> true once the request came back empty: a failed plate must never hold the race */
+function crowdSettle(key) { const w = crowdWait[key]; if (!w) return; delete crowdWait[key]; w.forEach((f) => { try { f(); } catch (e) { } }); }
+function crowdReady(key) {   /* resolves when the plate is really here, or when its request failed */
+  if (crowdTex[key] || crowdFail[key]) return Promise.resolve();
+  return new Promise((res) => { (crowdWait[key] = crowdWait[key] || []).push(res); crowdFetch(key); });
+}
 const crowdLive = { wall: null, front: null };
 let crowdWantKey = 'day', crowdFetched = false;
 function crowdWallStandIn() { // the stand wears this until the photograph lands: rows of simple fans, no request
@@ -781,7 +788,8 @@ function crowdFetch(key) {
     t.anisotropy = MAXANI;
     crowdTex[key] = t;
     crowdApply();
-  }, undefined, () => { });
+    crowdSettle(key);
+  }, undefined, () => { crowdFail[key] = true; crowdSettle(key); });
 }
 function crowdPhotos() { crowdFetch(crowdWantKey); crowdFetch('front'); }
 function buildCrowd() { // stepped stand behind each barrier, crowd instanced on the tiers
@@ -1365,6 +1373,9 @@ function photoTex(url, cb) {
   if (!e) { e = PHOTO_TEX[url] = { wait: [cb] }; new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, MAXANI); e.tex = t; e.wait.forEach((f) => f(t)); e.wait = []; }, undefined, (err) => { console.warn('car photo', url, err); const w = e.wait; delete PHOTO_TEX[url]; e.wait = []; w.forEach((f) => { try { f(null); } catch (x) {} }); }); }
   else if (e.tex) cb(e.tex); else e.wait.push(cb);
 }
+function photoReady(id) {   /* resolves when that country's car photograph is here, or when its request failed */
+  return new Promise((res) => { try { photoTex('racing/env/cars/' + id + '.webp', () => res()); } catch (e) { res(); } });
+}
 function photoCar(c, id) {
   if (!c || !id) return;
   if (c.blob) c.blob.scale.set(1.5, 0.95, 1);
@@ -1818,9 +1829,35 @@ function dailyRestorePrefs() {
   if (APPLIED !== s.env) setEnv(s.env).then(function () { makeTrackData(); buildTrack(); showMenuCar(); buildMenu(); });
   else { makeTrackData(); buildTrack(); showMenuCar(); buildMenu(); }
 }
+/* ---------- the race's own art, held before anything is shown ----------
+   The countdown used to run while the rivals' photographs and the crowd plate were still coming in, so
+   the first seconds of every race showed the fallbacks: the 3D karts instead of the car photographs, and
+   the blocky stand-in crowd instead of the real plate. The race is not shown now until the art is here. */
+const CAR_IDS = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'palestine', 'morocco', 'jordan', 'lebanon'];
+const ART = { p: null, done: false };
+function raceArt() {
+  if (ART.p) return ART.p;
+  const jobs = CAR_IDS.map(photoReady);
+  jobs.push(crowdReady(crowdWantKey), crowdReady('front'));
+  try { jobs.push(ensurePolice()); } catch (e) { }                                   /* the cruisers' body: without it the first cop is a kart */
+  try { if (S.veh !== 'kart' && !vmodels[S.veh].length) jobs.push(ensureVeh(S.veh)); } catch (e) { }   /* his car set, if it is still on the wire */
+  const all = Promise.all(jobs.map((p) => Promise.resolve(p).catch(() => { })));
+  let capT = 0;
+  const cap = new Promise((res) => { capT = setTimeout(() => { console.warn('art gate: timed out, starting anyway'); res(); }, 20000); });
+  ART.p = Promise.race([all, cap]).then(() => { clearTimeout(capT); ART.done = true; });
+  return ART.p;
+}
+function gateOn(msg) { const g = $('#gate'); if (!g) return; const m = $('#gateMsg'); if (m && msg) m.textContent = msg; g.classList.add('on'); }
+function gateOff() { const g = $('#gate'); if (g) g.classList.remove('on'); }
 let policeAsk = null;
 function ensurePolice() { if (POLICE_SRC || policeAsk) return policeAsk; policeAsk = loadGLB(POLICE_BODY.src).then(prepPolice).catch((e) => { console.warn('police', e); POLICE_SRC = null; }); return policeAsk; }   /* one fetch, shared by every race in the session */
-function startGame() { try { ensurePolice(); } catch (e) { } if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.add('off');
+function startGame() {
+  if (!ART.done) {   /* nothing is shown until the photographs and the crowd are really here: no karts, no box crowd */
+    pendingStart = true; busy(1, 'بنجهّز السباق…'); gateOn('بنجهّز السباق…');
+    raceArt().then(() => { gateOff(); busy(-1); });
+    return;
+  }
+  try { ensurePolice(); } catch (e) { } if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.add('off');
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
   if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); stuntReset(); purClear(); PUR.on = !ONLINE && !CUPRUN; if (window.DAILY) DAILY.raceStart(PUR);   /* a cup round is an elimination and an online race cannot sync a car that only exists on one screen */ $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
   // far camera is the default at the start of every race; a mid-race choice is not carried over
@@ -2451,14 +2488,16 @@ function purCopInput(c, dt) {
   const lane = clamp(p.lat + (aheadM < 0 ? c.side * 3.4 : c.side * 1.2), -(ROAD - 1.6), ROAD - 1.6);
   const want = Math.atan2(px[j] + tz[j] * lane - c.x, pz[j] - tx[j] * lane - c.z);
   let d = want - c.h; d = Math.atan2(Math.sin(d), Math.cos(d));
-  const steer = -clamp(d * 2.6, -1, 1);
+  const steer = -clamp(d * (c.oil > 0 ? 1.15 : 2.6), -1, 1);
   let kmax = 0; for (let k = 0; k <= 22; k += 2) kmax = Math.max(kmax, cv[(i + k) % NN]);
   const ceil = clamp(Math.sqrt(36 / Math.max(kmax, 1e-4)) / MAXV, 0.5, 1);
   const far = Math.hypot(p.x - c.x, p.z - c.z);
   /* behind and far: a little faster than him, so a chase cannot be walked away from.
      alongside or ahead: a little slower, so breaking away is always possible. */
   const chase = aheadM < 0 ? clamp(0.99 + Math.max(0, far - 12) * 0.006, 0.99, 1.30) : 0.93;
-  c.speedMul = Math.min(1.32, Math.max(ceil, 0.80) * chase);   /* they corner a little better than a racer, or they fall out of the mirror and the chase stops being one */
+  c.speedMul = Math.min(1.32, Math.max(ceil, 0.80) * chase);
+  if (c.recoverT > 0) c.speedMul = Math.min(c.speedMul, 0.86);   /* just picked itself up: it has to build back up */
+  if (c.oil > 0) c.speedMul = Math.min(c.speedMul, 0.92);        /* on the slick: slower and sliding */   /* they corner a little better than a racer, or they fall out of the mirror and the chase stops being one */
   const nitro = aheadM < -18 && c.nitro > 45 && ceil > 0.9;
   if (c.liftT > 0) { c.liftT -= dt; return { steer, throttle: false, brake: false, nitro: false }; }
   if (aheadM > 15) return { steer, throttle: false, brake: false, nitro: false };   /* ahead of him: lift off and let him come back to the bumper */
@@ -2505,6 +2544,7 @@ function purUpdate(dt) {
   let dn = 1e9, near = 0, nearLat = 0;
   for (let k = 0; k < PUR.cops.length; k++) {
     const c = PUR.cops[k];
+    if (c.recoverT > 0) c.recoverT -= dt;
     const inp = purCopInput(c, dt);
     if (c.stun > 0) { c.stun -= dt; inp.throttle = false; }
     stepCar(c, dt, inp, false);
@@ -2516,9 +2556,11 @@ function purUpdate(dt) {
     if (c.wreckT > 0) {
       c.wreckT -= dt;
       if (c.wreckT <= 0) {
-        const idx = (NN + p.idx - Math.round(26 / SP)) % NN;
-        purPlace(c, idx, clamp(p.lat + (c.side || 1) * 3.4, -(ROAD - 2), ROAD - 2));
+        /* it picks itself up where it actually is, not back on his bumper: the hit has to cost it
+           the ground he made, and it has to drive back up to him to get back in the chase */
         c.stun = 0; c.spin = 0; c.fly = null; c.flip = null;
+        c.lat = clamp(c.lat || 0, -(ROAD - 2), ROAD - 2);
+        c.recoverT = 2.8;
       }
     }
     c.root.position.set(c.x, c.y + (c.fly ? c.fly.y : 0), c.z); c.root.rotation.y = c.h;
@@ -2528,10 +2570,12 @@ function purUpdate(dt) {
     c.tilt.rotation.z = c.roll + (c.flip ? c.flip.roll * Math.sin(fl * Math.PI) : 0) + c.steer * c.speed * 0.0006;
     for (const o of cars) carCollide(c, o);
     for (let m = k + 1; m < PUR.cops.length; m++) carCollide(c, PUR.cops[m]);
-    /* a cruiser that has dropped more than 130 m comes back onto his tail: at 60 m/s that is
-       under two seconds of clean road, so it reads as traffic catching up, not a teleport */
-    if (!c.leaving && (c.prog - p.prog) * SP < -130) {
-      const idx = (NN + p.idx - Math.round(36 / SP)) % NN;
+    /* the rescue is only for a cruiser that is genuinely lost, not for one he has just hit: it has to
+       be more than 280 m back for five seconds, and it comes back 150 m behind, not on his bumper */
+    if (!c.leaving && (c.prog - p.prog) * SP < -280) { c.farT = (c.farT || 0) + dt; } else c.farT = 0;
+    if (c.farT > 5) {
+      c.farT = 0;
+      const idx = (NN + p.idx - Math.round(150 / SP)) % NN;
       purPlace(c, idx, clamp(p.lat + (k % 2 ? 3.6 : -3.6), -(ROAD - 2), ROAD - 2));
     }
     const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < dn) { dn = d; nearLat = ((c.x - p.x) * Math.cos(p.h) - (c.z - p.z) * Math.sin(p.h)) / Math.max(d, 1); } if (d < 10) near++;
@@ -2788,6 +2832,8 @@ async function boot() {
   try { if (window.__bootMark) window.__bootMark(ok ? 'env' : 'env-failed'); } catch (e) {}
   if (ok) { try { buildTrack(); useVeh(); showMenuCar(); } catch (e) { console.error('build', e); window.__err = String(e); } window.__race.ready = true; try { if (window.__bootMark) window.__bootMark('ready'); } catch (e) {} } // a throw while building the world must not leave the loading screen spinning
   busy(-1); frame();
+  /* the race's art is warmed once the menu is up, so pressing start almost never waits: it is never part of the opening path */
+  { const warm = () => { try { raceArt(); } catch (e) { } }; if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 4000 }); else setTimeout(warm, 2500); }
   loadGLB('./racing/models/decoration-tents.glb', 1).then((t) => { tentsModel = t; }).catch(() => { });
   if (Q.get('demo')) { startGame(); }
 }
@@ -3034,8 +3080,8 @@ function useItem(c, ev) {
       if (ahead < 0.25) continue;
       if (d < bd) { bd = d; tg = o; }
     }
-    if (!tg) for (const o of cars) {
-      // nothing ahead: the leader's rocket turns round and takes the nearest car behind
+    if (!tg) for (const o of weaponCars()) {
+      // nothing ahead: the rocket turns round and takes the nearest car behind - the cruisers included, which is the case he fires in
       if (o === c || o.finished || o.left) continue;
       const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz);
       if (d < 1 || d > 900) continue;
@@ -3078,7 +3124,7 @@ function itemsUpdate(dt) {
       const dx = p.tg.x - g.position.x, dz = p.tg.z - g.position.z, d = Math.hypot(dx, dz) || 1;
       const th = Math.atan2(dx, dz);
       p.h += clamp(((th - p.h + Math.PI * 3) % (Math.PI * 2)) - Math.PI, -9 * dt, 9 * dt);
-      if (d < 3) { if (!ONLINE || p.owner.human) { const sh = p.tg.shield > 0; stunCar(p.tg, p.owner); if (p.tg.human && !sh) hitFx('rocket'); if (ONLINE && p.tg.pid) netEv({ e: 'hit', to: p.tg.pid }); } done = true; }
+      if (d < 3) { if (!ONLINE || p.owner.human) { const sh = p.tg.shield > 0; if (p.tg.copId !== undefined && !sh) copWreck(p.tg, 40); else stunCar(p.tg, p.owner); if (p.tg.human && !sh) hitFx('rocket'); if (ONLINE && p.tg.pid) netEv({ e: 'hit', to: p.tg.pid }); } done = true; }
     }
     g.position.x += Math.sin(p.h) * p.sp * dt; g.position.z += Math.cos(p.h) * p.sp * dt; g.rotation.y = p.h; glow.emit(g.position.x, g.position.y, g.position.z, 0, 0.5, 0, 0.35, 1.8, 0.4, 1, 0.7, 0.2, 1, 0.94); glow.emit(g.position.x, g.position.y, g.position.z, 0, 0.8, 0, 1.1, 1.2, 3.2, 0.75, 0.75, 0.72, 0.75, 0.97);
     if (done) { scene.remove(g); projectiles.splice(k, 1); }
@@ -3091,8 +3137,8 @@ function itemsUpdate(dt) {
       if (c.finished || c.left || c.dnf) continue;
       if (ONLINE && !c.human) continue;
       if (Math.hypot(c.x - hz.x, c.z - hz.z) > hz.r) continue;
-      if (hz.type === 'oil') { if (!(c.oil > 0)) { c.oil = 1.7; if (c.human) { fx.shake = Math.max(fx.shake, 0.35); sfx('pass'); hitFx('oil'); } } }
-      else if (!(c.punct > 0)) { c.punct = 2.6; for (let j = 0; j < 12; j++) sparkFx.emit(c.x, c.y + 0.35, c.z, (Math.random() - 0.5) * 11, 2 + Math.random() * 6, (Math.random() - 0.5) * 11, 0.45, 1.5, 0.35, 1, 0.86, 0.3, 1, 0.95); if (c.human) { fx.shake = Math.max(fx.shake, 0.7); sfx('boom'); hitFx('caltrops'); } }
+      if (hz.type === 'oil') { if (!(c.oil > 0)) { c.oil = c.copId !== undefined ? 2.6 : 1.7; if (c.human) { fx.shake = Math.max(fx.shake, 0.35); sfx('pass'); hitFx('oil'); } } }
+      else if (!(c.punct > 0)) { c.punct = c.copId !== undefined ? 4.5 : 2.6; for (let j = 0; j < 12; j++) sparkFx.emit(c.x, c.y + 0.35, c.z, (Math.random() - 0.5) * 11, 2 + Math.random() * 6, (Math.random() - 0.5) * 11, 0.45, 1.5, 0.35, 1, 0.86, 0.3, 1, 0.95); if (c.human) { fx.shake = Math.max(fx.shake, 0.7); sfx('boom'); hitFx('caltrops'); } }
     }
   }
   for (let k = mines.length - 1; k >= 0; k--) {
@@ -4127,7 +4173,21 @@ function closeSettings() { if (setEl) setEl.classList.remove('on'); }
 
 /* ---------- rocket lock marker on the car ahead ---------- */
 let lockEl = null; const _lv = new THREE.Vector3();
-function lockTarget() { if (!player || !player.item || player.item !== 'rocket') return null; let tg = null, bd = 1e9; for (const o of weaponCars()) {   /* a cruiser in the cone shows the lock marker like any rival */ if (o === player || o.finished || o.left) continue; const dx = o.x - player.x, dz = o.z - player.z, d = Math.hypot(dx, dz); if (d < 1 || d > 900) continue; const ahead = (Math.sin(player.h) * dx + Math.cos(player.h) * dz) / d; if (ahead < 0.25) continue; if (d < bd) { bd = d; tg = o; } } return bd < 900 ? tg : null; }
+function lockTarget() { if (!player || !player.item || player.item !== 'rocket') return null;
+  /* a cruiser in the cone shows the lock marker like any rival; with nothing ahead the marker shows
+     what the rocket will turn round and take, so the rear shot is aimed at something he can see */
+  for (const side of [1, -1]) {
+    let tg = null, bd = 1e9;
+    for (const o of weaponCars()) {
+      if (o === player || o.finished || o.left) continue;
+      const dx = o.x - player.x, dz = o.z - player.z, d = Math.hypot(dx, dz); if (d < 1 || d > 900) continue;
+      const along = (Math.sin(player.h) * dx + Math.cos(player.h) * dz) / d;
+      if (side > 0 ? along < 0.25 : along > -0.25) continue;
+      if (d < bd) { bd = d; tg = o; }
+    }
+    if (bd < 900) return tg;
+  }
+  return null; }
 function lockUpdate() {
   if (!lockEl) { lockEl = document.createElement('div'); lockEl.id = 'lock'; lockEl.innerHTML = '<b></b><i></i>'; document.body.appendChild(lockEl); }
   const tg = state === 'race' ? lockTarget() : null; if (!tg) { lockEl.style.display = 'none'; return; }

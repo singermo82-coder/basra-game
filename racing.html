@@ -153,6 +153,8 @@ html.tui #itemBtn{width:clamp(66px,15vmin,100px);height:clamp(66px,15vmin,100px)
 html.tui #itemBtn small{font-size:clamp(10px,2.4vmin,14px)}
 @keyframes ipulse{to{transform:scale(1.08)}}
 #busy{position:fixed;left:50%;top:calc(var(--sat) + 92px);transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:7px 14px;border-radius:20px;background:rgba(20,10,40,.85);border:1px solid var(--line);font-size:13px;font-weight:900;z-index:8;white-space:nowrap}#busy.on{display:flex}#busy.err{background:rgba(120,20,20,.9)}
+#gate{position:fixed;inset:0;background:#08060c;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:9;color:#fff;font-weight:900;font-size:15px;text-align:center;padding:24px}#gate.on{display:flex}
+#gate i{width:34px;height:34px;border-radius:50%;border:4px solid #ffd45a;border-top-color:transparent;animation:spin .8s linear infinite}
 #busy i{width:14px;height:14px;border-radius:50%;border:3px solid #ffd45a;border-top-color:transparent;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .go:disabled{opacity:.6;animation:none;filter:grayscale(.3)}
 /* simple menu + 3 layouts */
@@ -471,11 +473,11 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 #loading.ready #spBtns{display:flex}
 #spBtns{background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.55));border-radius:18px}
 </style>
-<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab141"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
+<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab142"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
-<meta name="ar-build" content="tab141">
+<meta name="ar-build" content="tab142">
 <script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and, when it is behind, reloads itself on a url the cache cannot answer - twice at most, then it stays */
-(function(){try{var B='tab141';window.AR_BUILD=B;
+(function(){try{var B='tab142';window.AR_BUILD=B;
 fetch('racing/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
 if(!v||!v.build||v.build===B)return;
 /* two tries at most, each on a url the cache cannot answer, then settle on the page we already have */
@@ -601,6 +603,7 @@ location.replace(location.pathname+'?b='+encodeURIComponent(v.build)+'&r='+(n+1)
 </div></div>
 <div id="results" class="ov"><div class="box"><h2 id="resTitle"></h2><ul id="resList"></ul><div id="resNote"></div><button class="go" id="again" style="min-height:50px;font-size:18px">سباق جديد</button><button id="toMenu">القائمة</button></div></div>
 <div id="busy"><i></i><span id="busyMsg"></span></div>
+<div id="gate"><i></i><span id="gateMsg">بنجهّز السباق…</span></div>
 <div id="loading"><img id="splashArt" alt="Arab Rush" onerror="this.style.display='none'" src="racing/ui/splash-v2.webp"><button id="splashSet" class="splashHs" aria-label="الإعدادات"></button><div id="spBtns"><button id="spPlay" type="button">ابدأ اللعب <span aria-hidden="true">▶</span></button><div id="spRow"><button class="spSec" type="button">الإنجازات</button><button class="spSec" type="button">المزيد من الألعاب</button></div></div><div id="splashBar"><i id="splashFill"></i></div><div id="loadStall"><div id="loadStallMsg"></div><button id="loadRetry" type="button">إعادة المحاولة</button></div></div>
 <script>
 (function(){var L=document.getElementById('loading'),F=document.getElementById('splashFill'),p=0.06,rdy=false,t0=performance.now();
@@ -641,9 +644,9 @@ setTimeout(function(){if(rdy||!st)return;var step=(window.__boot&&window.__boot.
  else{stall('التحميل واقف عند: '+step+(window.__err?(' - '+String(window.__err).slice(0,90)):''))}},30000);
 tick();})();
 </script>
-<script src="./racing/earn.js?v=tab141"></script>
-<script src="./racing/daily.js?v=tab141"></script>
-<script type="module" src="./racing/game.js?v=tab141"></script>
+<script src="./racing/earn.js?v=tab142"></script>
+<script src="./racing/daily.js?v=tab142"></script>
+<script type="module" src="./racing/game.js?v=tab142"></script>
 <script>try{localStorage.setItem('aq-sw-off','1')}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.getRegistrations().then(function(rs){for(var i=0;i<rs.length;i++){try{rs[i].unregister()}catch(e){}}}).catch(function(){});if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<ks.length;i++){try{caches.delete(ks[i])}catch(e){}}}).catch(function(){});})</script>
 <style>
