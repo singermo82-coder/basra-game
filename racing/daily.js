@@ -191,7 +191,7 @@
     + '#dly button{width:100%;min-height:48px;border-radius:14px;font:900 17px/1 Cairo,sans-serif;cursor:pointer;border:0}'
     + '#dly .go2{background:linear-gradient(180deg,#ffd45a,#ff8a1a);color:#3a1200;box-shadow:0 8px 22px rgba(255,140,30,.45)}'
     + '#dly .go2[disabled]{filter:grayscale(.7) brightness(.7);box-shadow:none}'
-    + '#dly .back{margin-top:8px;min-height:42px;background:rgba(255,255,255,.09);color:#f0e6d4;font-size:15px;border:1px solid rgba(255,255,255,.16)}'
+    + '#dly .back{margin-top:6px;min-height:42px;background:rgba(255,255,255,.09);color:#f0e6d4;font-size:15px;border:1px solid rgba(255,255,255,.16)}'
     + '#dly .note{margin-top:10px;text-align:center;font-size:11px;color:#a99a82}'
     + '#dly .x{position:absolute;left:10px;top:10px;width:38px;height:38px;min-height:38px;border-radius:50%;background:rgba(0,0,0,.5);color:#ffd27a;font:900 18px/1 Cairo,sans-serif;border:1px solid rgba(255,210,130,.3);cursor:pointer}'
     + '#dlyChip{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 8px);z-index:6;display:none;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;'
@@ -250,11 +250,13 @@
       + '<div class="lad">' + lad + '</div>'
       + '<div class="st">🔥 سلسلتك: ' + arNum(n) + ' يوم · النهاردة يوم ' + arNum(idx + 1) + ' من ٧</div>'
       + '<button class="go2" id="dlyGo"' + (done ? ' disabled' : '') + '>' + (done ? 'خلصت تحدي النهاردة ✓' : 'ابدأ التحدي') + '</button>'
+      + '<button class="back" id="dlyCh">التحديات العادية</button>'
       + '<button class="back" id="dlyB">رجوع</button>'
       + '<div class="note">المكافأة بتتّدفع مرة واحدة في اليوم · أول فوز هو اللي بيدفع</div></div>';
     el.classList.add('on');
     document.getElementById('dlyX').onclick = close;
     document.getElementById('dlyB').onclick = close;
+    var chb = document.getElementById('dlyCh'); if (chb) chb.onclick = function () { close(); try { if (window.__race && window.__race.openChallenges) window.__race.openChallenges(); } catch (e) { } };
     document.getElementById('dlyGo').onclick = function () { if (done) return; close(); start(); };
   }
   function close() { var el = document.getElementById('dly'); if (el) el.classList.remove('on'); }
