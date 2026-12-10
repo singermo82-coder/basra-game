@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from './GLTFLoader.js';
 import { DRACOLoader } from './DRACOLoader.js';
 import { RGBELoader } from './RGBELoader.js';
-import { mergeGeometries } from './BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from './BufferGeometryUtils.js';
 import { createOnline } from './online.js?v=tab102';
 
 /* Standalone kart racer (name in racing/brand.json). Assets: Kenney engine sounds (CC0), Ferrari 458 model (CC-BY 4.0), karts generated in code. */
@@ -2310,7 +2310,7 @@ function purPaint(root) {
         emissiveIntensity: src.emissiveIntensity === undefined ? 1 : src.emissiveIntensity,
         transparent: src.transparent, opacity: src.opacity === undefined ? 1 : src.opacity,
         side: src.side, depthWrite: src.depthWrite,
-        flatShading: !!src.flatShading,   /* his interceptor ships positions only, no normals: the loader renders it flat-shaded and a replacement material has to keep that or every face goes black */
+        flatShading: false,   /* creased normals are built in prepPolice, so the rig must shade smoothly even though the loader marked the source flat */
       });
       byName.set(nm, m);
     }
@@ -2335,6 +2335,15 @@ function prepPolice(scene0) {
       body.add(g); g.position.copy(body.worldToLocal(ctr.clone()));
       for (const m of parts) { g.attach(m); m.name = 'p_' + m.name; }   /* parts must not be named wheel_*: the game would spin each of them round its own origin */
     }
+    /* his export carries positions only: no normals at all, which is why the loader renders it
+       flat-shaded and every panel shows its facets. Build creased normals instead: smooth across a
+       curved panel, hard along a real edge, at a 35 degree threshold. Done once on the shared
+       source, before the merge, so every cruiser clone inherits it. */
+    body.traverse((o) => {
+      if (!o.isMesh || !o.geometry || o.geometry.attributes.normal) return;
+      try { o.geometry = toCreasedNormals(o.geometry, 0.61); }
+      catch (e) { o.geometry.computeVertexNormals(); }
+    });
     mergeByMaterial(body);
     if (!Q.get('nopaint')) purPaint(body);   /* flat PBR -> clear-coated car paint; runs once on the shared source, every cruiser clone inherits it. ?nopaint=1 renders the model exactly as exported, which is what the before frame is */
     const box = new THREE.Box3().setFromObject(body); const ctr = box.getCenter(new THREE.Vector3());
