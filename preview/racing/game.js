@@ -2892,7 +2892,7 @@ function speak(t) {
   try { const ss = window.speechSynthesis; if (!ss) return; ss.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\uFE0F]/gu, '')); const vs = ss.getVoices(); const v = vs.find((x) => /ar[-_]EG/i.test(x.lang)) || vs.find((x) => /^ar/i.test(x.lang)); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'ar-EG'; u.rate = 1.05; ss.speak(u); } catch (e) { }
 }
 function cm(kind, force) {
-  if (window.COMMENT) COMMENT.fire(kind);          /* the spoken line is its own layer with its own mute */
+  if (window.COMMENT && !(kind === 'lose' && PUR.busted)) COMMENT.fire(kind);   /* the spoken line is its own layer with its own mute; a busted race is spoken once, as the bust line */
   if (!cmOn) return;
   if (state === 'race') return; /* his call: no tips or banners over the track while he is driving */ const t = nowS(); if (!force && (t - cmLast < 4 || t - (cmKind[kind] || -99) < 9)) return;
   const pool = CM[kind]; if (!pool) return; const [txt, em] = pool[Math.floor(Math.random() * pool.length)]; cmLast = t; cmKind[kind] = t;

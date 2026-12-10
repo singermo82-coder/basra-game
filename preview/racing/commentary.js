@@ -82,12 +82,14 @@
     if (!n) { var fb = S.man[FALLBACK] || {}; if (fb[ev]) { n = fb[ev]; useDir = FALLBACK; } }   /* a country that has not recorded this event yet borrows the Egyptian line */
     if (!n) { S.why = 'no-clips:' + S.dir + '/' + ev; return; }
     var t = now();
-    if (t - S.last < GAP) { S.why = 'gap'; return; }
+    var hitLine = kind.indexOf('hit-') === 0;   /* a hit lands well under a second after its own warning: the reaction cuts in instead of losing the gap */
+    if (!hitLine && t - S.last < GAP) { S.why = 'gap'; return; }
     if (t - (S.lastEv[ev] || -99) < EVGAP) { S.why = 'event-gap'; return; }
     var idx = pick(Array.from({ length: n }, function (_, i) { return i + 1; }), ev);
     if (idx < 1) { S.why = 'pick'; return; }
     S.why = 'ok';
     var a = el();
+    if (hitLine) for (var q = 0; q < S.els.length; q++) { var o = S.els[q]; if (o && o !== a && !o.paused) { try { o.pause(); o.currentTime = 0; } catch (e) { } } }   /* one voice: the reaction replaces the line it interrupts */
     try {
       a.src = url(useDir, ev, idx); a.volume = 1.0;
       S.duckUntil = t + 2.6;                       /* the music drops under the line and comes back after it */
@@ -106,6 +108,6 @@
     muted: function () { return muted(); },
     duck: function () { return now() < S.duckUntil ? 0.3 : 1; },   /* 1 = music at its normal level */
     setMuted: function (v) { try { localStorage.setItem('ar-cmt', v ? 'off' : 'on'); } catch (e) { } S.muted = !!v; },
-    stats: function () { return { ok: S.ok, country: S.dir, requested: S.cc, played: S.played, failed: S.failed, clips: S.man ? Object.keys(S.man).length : 0, log: S.log.slice(-6), ducking: now() < S.duckUntil, why: S.why || null, playing: S.els.filter(function (a) { return a && !a.paused && a.currentTime > 0; }).map(function (a) { return { src: (a.src || '').split('/').slice(-2).join('/'), t: +a.currentTime.toFixed(2), dur: +(a.duration || 0).toFixed(2) }; }) }; }
+    stats: function () { return { ok: S.ok, country: S.dir, requested: S.cc, played: S.played, failed: S.failed, clips: S.man ? Object.keys(S.man).length : 0, log: S.log.slice(-20), ducking: now() < S.duckUntil, why: S.why || null, playing: S.els.filter(function (a) { return a && !a.paused && a.currentTime > 0; }).map(function (a) { return { src: (a.src || '').split('/').slice(-2).join('/'), t: +a.currentTime.toFixed(2), dur: +(a.duration || 0).toFixed(2) }; }) }; }
   };
 })();
