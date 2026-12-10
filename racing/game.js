@@ -859,31 +859,48 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
      seam, and the whole stand is eight meshes and a few thousand triangles. */
   // the photograph holds three rows of fans with a railing between them (measured: rows at v 0.02-0.30,
   // 0.35-0.63 and 0.70-0.99), so each band takes one whole row and none of the railings
-  const BANDS = [ // [lateral from the barrier, base rise, height, v0, v1, brightness, repeat metres, phase]
-    [0.30, 0.00, 1.30, 0.02, 0.30, 1.00, 21.0, 0.00],
-    [1.25, 0.55, 1.20, 0.35, 0.63, 0.90, 23.7, 0.41],
-    [2.15, 1.10, 1.12, 0.70, 0.99, 0.82, 26.3, 0.17],
-    [2.95, 1.65, 1.05, 0.35, 0.63, 0.75, 28.9, 0.63],
-    [3.65, 2.20, 1.00, 0.70, 0.99, 0.68, 31.7, 0.29]
-  ];
+  // the photograph holds three rows of fans with a railing between them (measured: rows at v 0.02-0.30,
+  // 0.35-0.63 and 0.70-0.99), so every band takes one whole row and none of the railings
+  const ROW = [[0.02, 0.30], [0.35, 0.63], [0.70, 0.99]];
+  const BANDS = []; // [lateral, rise, height, v0, v1, brightness, repeat metres, phase, segment step]
+  for (let k = 0; k < 9; k++) {
+    const r = ROW[k % 3];
+    BANDS.push([
+      0.30 + k * 0.95,                 // stepping back from the barrier
+      k * 0.66,                        // and up, a third of a person per row
+      1.34 - k * 0.05,                 // each row a little shorter, so the stack reads as receding
+      r[0], r[1],
+      Math.max(0.5, 1.00 - k * 0.062), // dimmer with distance
+      21.0 + k * 2.9,                  // every band its own repeat length,
+      (k * 0.37) % 1,                  // and its own phase, so no two rows line up
+      [1, 1, 2, 2, 3, 3, 4, 4, 5][k]   // coarser geometry the further back it sits, to hold the triangle count
+    ]);
+  }
   const jitter = (i) => { const x = Math.sin(i * 12.9898) * 43758.5453; return 0.93 + (x - Math.floor(x)) * 0.14; };
-  const wallMats = [];
-  const wallGeo = (sd, bd) => {
-    const [lat0, rise, H, v0, v1, br, period, phase] = bd;
+  const wallMat = new THREE.MeshBasicMaterial({ map: crowdWallStandIn(), side: THREE.DoubleSide, fog: true, vertexColors: true });
+  /* all nine rows are merged into one geometry per side, so a stadium bowl of nine tiers still costs two
+     draw calls in total, and the far rows are built at a coarser step because the curve does not need it */
+  const wallGeo = (sd) => {
     const pos = [], uv = [], col = [], idx = [];
-    let d = 0;
-    const lat = (BASE + lat0) * sd;
-    for (let i = 0; i <= NN; i++) {
-      const a2 = i % NN;
-      const x = px[a2] + tz[a2] * lat, z = pz[a2] - tx[a2] * lat, y = py[a2] + rise;
-      pos.push(x, y, z, x, y + H, z);
-      const u = (d / period) + phase;
-      uv.push(u, v0, u, v1);
-      const j = jitter(i) * br;                 // per segment, so the repeat never reads as a repeat
-      col.push(j, j, j, j * 0.86, j * 0.86, j * 0.86);
-      if (i < NN) { const b2 = (i + 1) % NN; d += Math.hypot(px[b2] - px[a2], pz[b2] - pz[a2]); }
+    let vn = 0;
+    for (const [lat0, rise, H, v0, v1, br, period, phase, step] of BANDS) {
+      const lat = (BASE + lat0) * sd;
+      const rows = [];
+      let d = 0;
+      for (let i = 0; i < NN; i++) {
+        d += SP;
+        if (i % step) continue;
+        const a2 = i % NN;
+        const x = px[a2] + tz[a2] * lat, z = pz[a2] - tx[a2] * lat, y = py[a2] + rise;
+        pos.push(x, y, z, x, y + H, z);
+        const u = (d / period) + phase;
+        uv.push(u, v0, u, v1);
+        const j = jitter(i) * br;              // per segment, so the repeat never reads as a repeat
+        col.push(j, j, j, j * 0.86, j * 0.86, j * 0.86);
+        rows.push(vn); vn += 2;
+      }
+      for (let n = 0; n + 1 < rows.length; n++) { const o = rows[n]; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
     }
-    for (let i = 0; i < NN; i++) { const o = i * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -891,13 +908,10 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
     g.setIndex(idx);
     return g;
   };
-  for (let bd = 0; bd < BANDS.length; bd++) {
-    const mat = new THREE.MeshBasicMaterial({ map: crowdWallStandIn(), side: THREE.DoubleSide, fog: true, vertexColors: true });
-    wallMats.push(mat);
-    for (const sd of [-1, 1]) {
-      const wall = new THREE.Mesh(wallGeo(sd, BANDS[bd]), mat);
-      wall.frustumCulled = false; wall.renderOrder = 2; trackGroup.add(wall);
-    }
+  const wallMats = [wallMat];
+  for (const sd of [-1, 1]) {
+    const wall = new THREE.Mesh(wallGeo(sd), wallMat);
+    wall.frustumCulled = false; wall.renderOrder = 2; trackGroup.add(wall);
   }
   // the front row: the player's cut-out knots, one every thirty-odd metres at the barrier, alternating the
   // two groups in the image, only where they can be read
