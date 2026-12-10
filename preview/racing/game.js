@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { GLTFLoader } from '/racing/GLTFLoader.js';
-import { DRACOLoader } from '/racing/DRACOLoader.js';
-import { RGBELoader } from '/racing/RGBELoader.js';
-import { mergeGeometries, toCreasedNormals } from '/racing/BufferGeometryUtils.js';
-import { createOnline } from '/racing/online.js?v=tab102';
+import { GLTFLoader } from '/basra-game/racing/GLTFLoader.js';
+import { DRACOLoader } from '/basra-game/racing/DRACOLoader.js';
+import { RGBELoader } from '/basra-game/racing/RGBELoader.js';
+import { mergeGeometries, toCreasedNormals } from '/basra-game/racing/BufferGeometryUtils.js';
+import { createOnline } from '/basra-game/racing/online.js?v=tab102';
 
 /* Standalone kart racer (name in racing/brand.json). Assets: Kenney engine sounds (CC0), Ferrari 458 model (CC-BY 4.0), karts generated in code. */
 try{if(window.__bootMark)window.__bootMark('module')}catch(e){}
-const BRAND = await Promise.race([fetch('./racing/brand.json').then((r) => r.json()), new Promise((r) => setTimeout(() => r(null), 3000))]).then((b) => b || { name: 'Racing' }).catch(() => ({ name: 'Racing' }));
+const BRAND = await Promise.race([fetch('/basra-game/racing/brand.json').then((r) => r.json()), new Promise((r) => setTimeout(() => r(null), 3000))]).then((b) => b || { name: 'Racing' }).catch(() => ({ name: 'Racing' }));
 const $ = (s) => document.querySelector(s);
 const Q = new URLSearchParams(location.search);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -76,7 +76,7 @@ function placeBackdrop() { // lazy: photo becomes the whole background, never bl
     if (bgTex) bgTex.dispose();
     bgTex = ft; bgMat.map = ft; bgMat.needsUpdate = true; bgMat.visible = true; bgState.ready = true;
   }
-  new THREE.TextureLoader().load('./racing/env/' + file, (tex) => {
+  new THREE.TextureLoader().load('/basra-game/racing/env/' + file, (tex) => {
     if (seq !== BGSEQ || ENV.bgPhoto !== file) { tex.dispose(); return; }
     tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.anisotropy = MAXANI;
@@ -403,7 +403,7 @@ function asphFor(id) {
 }
 const FLAG_TEX = {};
 const flagClock = { value: 0 };
-function flagTex(cc) { if (FLAG_TEX[cc]) return FLAG_TEX[cc]; const t = new THREE.TextureLoader().load('./racing/flags/' + cc + '.png'); t.colorSpace = THREE.SRGBColorSpace; return (FLAG_TEX[cc] = t); }
+function flagTex(cc) { if (FLAG_TEX[cc]) return FLAG_TEX[cc]; const t = new THREE.TextureLoader().load('/basra-game/racing/flags/' + cc + '.png'); t.colorSpace = THREE.SRGBColorSpace; return (FLAG_TEX[cc] = t); }
 const tx_of = (f) => f.tx, tz_of = (f) => f.tz;
 const crowd = [];
 function buildTrack() {
@@ -495,7 +495,7 @@ function buildTrack() {
      good if it never does, so the gate is never blank. */
   const bannerTex = canvasTex(512, 96, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#6a1511'); gr.addColorStop(0.5, '#c8281f'); gr.addColorStop(1, '#6a1511'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4c56f'; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#ffe9b0'; g.font = '900 54px Rajdhani,Tajawal,Cairo,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr'; g.fillText('★ ' + BRAND.name + ' ★', w / 2, h / 2 + 4); });
   const bannerMat = new THREE.MeshBasicMaterial({ map: bannerTex });
-  new THREE.TextureLoader().load('./racing/fx/arab-rush-lockup.png', (t) => {
+  new THREE.TextureLoader().load('/basra-game/racing/fx/arab-rush-lockup.png', (t) => {
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI; t.generateMipmaps = true;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     bannerMat.map = t; bannerMat.toneMapped = false; bannerMat.needsUpdate = true; // unlit and untone-mapped: the lockup keeps the colours it was drawn with
@@ -505,7 +505,7 @@ function buildTrack() {
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.2, 0.9), gm); p.position.set(sx * (WALL - 0.8), 3.1, 0); p.castShadow = true; gant.add(p); }
   const bn = new THREE.Mesh(new THREE.BoxGeometry(WALL * 2, 3, 0.7), [gm, gm, gm, gm, bannerMat, bannerMat]); bn.name = 'startBanner'; bn.position.set(0, 6.4, 0); bn.castShadow = true; gant.add(bn); trackGroup.add(gant);
   /* his race official with the chequered flag, standing on the gravel at the finish line */
-  { const ot = new THREE.TextureLoader().load('./racing/fx/race-official.png?v=tab42'); ot.colorSpace = THREE.SRGBColorSpace;
+  { const ot = new THREE.TextureLoader().load('/basra-game/racing/fx/race-official.png?v=tab42'); ot.colorSpace = THREE.SRGBColorSpace;
     const om = new THREE.SpriteMaterial({ map: ot, transparent: true, depthWrite: false });
     const off = new THREE.Sprite(om); off.scale.set(1.37, 2.05, 1);
     const lat = 10.8, ahead = 3.0; off.position.set(fg.x + tx_of(fg) * ahead + tz_of(fg) * lat, fg.y + 1.02, fg.z + tz_of(fg) * ahead - tx_of(fg) * lat);
@@ -781,7 +781,7 @@ function crowdApply() {
 function crowdFetch(key) {
   if (crowdLoad[key] || crowdTex[key]) return;
   crowdLoad[key] = true;
-  const url = key === 'front' ? './racing/fx/fans/frontrow.png' : './racing/fx/fans/crowd-' + key + '.jpg';
+  const url = key === 'front' ? '/basra-game/racing/fx/fans/frontrow.png' : '/basra-game/racing/fx/fans/crowd-' + key + '.jpg';
   new THREE.TextureLoader().load(url, (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = THREE.MirroredRepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;   // mirrored: the loop never shows a seam
@@ -1032,19 +1032,19 @@ class Particles {
     this.geo.attributes.position.needsUpdate = this.geo.attributes.aCol.needsUpdate = this.geo.attributes.aSize.needsUpdate = this.geo.attributes.aAlpha.needsUpdate = true; this.geo.setDrawRange(0, Math.max(n, 1));
   }
 }
-const smokeTex = new THREE.TextureLoader().load('./racing/fx/tyre-smoke.png'); smokeTex.colorSpace = THREE.SRGBColorSpace;
+const smokeTex = new THREE.TextureLoader().load('/basra-game/racing/fx/tyre-smoke.png'); smokeTex.colorSpace = THREE.SRGBColorSpace;
 const smoke = new Particles(360, smokeTex, true); /* his tyre smoke, additive: its black background drops out */
 const puffs = () => (/sand/.test((ENV && ENV.ground) || '') ? dustFx : smoke); /* sand tracks throw his dust, tarmac throws his tyre smoke */
 /* his effect art: each sprite is painted on black, so it runs additively and the black drops out */
 const fxTex = (u) => { const t = new THREE.TextureLoader().load(u); t.colorSpace = THREE.SRGBColorSpace; return t; };
-const nitroFx = new Particles(700, fxTex('./racing/fx/nitro-blob.png'), true);
-const sparkFx = new Particles(160, fxTex('./racing/fx/collision-sparks.png'), true);
-const dustFx = new Particles(220, fxTex('./racing/fx/desert-dust.png'), true);
+const nitroFx = new Particles(700, fxTex('/basra-game/racing/fx/nitro-blob.png'), true);
+const sparkFx = new Particles(160, fxTex('/basra-game/racing/fx/collision-sparks.png'), true);
+const dustFx = new Particles(220, fxTex('/basra-game/racing/fx/desert-dust.png'), true);
 const glow = new Particles(420, glowTex('rgba(255,255,255,1)', 'rgba(255,255,255,.5)'), true);
 
 /* ---------- cars ---------- */
 const CAR_FILES = ['red', 'yellow', 'green', 'purple', 'blue', 'white']; const CAR_NAMES = ['الأحمر', 'الأصفر', 'الأخضر', 'البنفسجي', 'الأزرق', 'الأبيض']; const CAR_HEX = ['#c8101a', '#f2b705', '#1f8f4a', '#6a2fb0', '#1565d8', '#eceff3'];
-const CARSCALE = 0.86; const gltfLoader = new GLTFLoader(); { const dl = new DRACOLoader(); dl.setDecoderPath('./racing/draco/'); gltfLoader.setDRACOLoader(dl); } const models = []; const vmodels = { kart: [], ferrari: [], concept: [] }; let tentsModel = null;
+const CARSCALE = 0.86; const gltfLoader = new GLTFLoader(); { const dl = new DRACOLoader(); dl.setDecoderPath('/basra-game/racing/draco/'); gltfLoader.setDRACOLoader(dl); } const models = []; const vmodels = { kart: [], ferrari: [], concept: [] }; let tentsModel = null;
 const loadGLB = (u, raw) => (raw ? Promise.resolve(u) : cu(u)).then((b) => new Promise((res, rej) => { gltfLoader.load(b, (g) => res(g.scene), undefined, rej); setTimeout(() => rej(new Error('timeout ' + u)), 60000); }));
 
 /* Ferrari 458 (CC-BY 4.0, vicent091036 via three.js examples): baked + merged per material so each car is ~25 draw calls, wheels are separate pivots */
@@ -1232,7 +1232,7 @@ ENVS.saudi = { ...ENVS.saudi, bg: null, pano: null, panoRep: 2.0, panoH: 942.5, 
 let LMP = null, LMSEQ = 0;
 function placeLandmark() { // lazy: fetched after the track is up, never blocks Start
   const name = ENV.landmark; const seq = ++LMSEQ; if (!name || (ENV.bgPhoto && name !== 'egypt')) return; // Egypt's painted tower is not the real one, so the real one stands over it   // his plate already carries the landmark; the block model only hurt
-  (LMP ||= import('/racing/landmarks.js?v=tab20')).then((L) => {
+  (LMP ||= import('/basra-game/racing/landmarks.js?v=tab20')).then((L) => {
     if (seq !== LMSEQ || ENV.landmark !== name) return; const g = L.build(name); if (!g) return;
     // placed in the car's own start frame so it covers the plate's mosque-topped tower in the skyline: 485 m out, 128 m to the right, scale 1.51
     const sx = player ? player.x : px[0], sz = player ? player.z : pz[0], sh = player ? player.h : Math.atan2(px[3] - px[0], pz[3] - pz[0]);
@@ -1252,7 +1252,7 @@ function placePano() { // photo arc (one copy) + procedural sky: lazy, never blo
   let cx = 0, cz = 0, n = 0; for (let i = 0; i < NN; i += 7) { cx += px[i]; cz += pz[i]; n++; }
   cx /= n; cz /= n;
   const a0 = Math.atan2(tx[0], tz[0]); // centred on the start straight, the direction he drives
-  new THREE.TextureLoader().load('./racing/env/' + band, (tex) => {
+  new THREE.TextureLoader().load('/basra-game/racing/env/' + band, (tex) => {
     if (seq !== PANOSEQ) { tex.dispose(); return; }
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(8, MAXANI);
     const geo = new THREE.CylinderGeometry(R, R, HH, 96, 1, true, a0 - ARC / 2, ARC); geo.translate(0, HH / 2, 0);
@@ -1260,7 +1260,7 @@ function placePano() { // photo arc (one copy) + procedural sky: lazy, never blo
     PANO = new THREE.Mesh(geo, mat); const [ni, nd] = nearest(cx, cz, -1);
     PANO.position.set(cx, groundH(cx, cz, ni, nd) - 2, cz); PANO.frustumCulled = false; PANO.renderOrder = -30; scene.add(PANO);
   }, undefined, (e) => console.warn('pano', e));
-  if (ENV.panoSkyTex) new THREE.TextureLoader().load('./racing/env/' + ENV.panoSkyTex, (tex) => {
+  if (ENV.panoSkyTex) new THREE.TextureLoader().load('/basra-game/racing/env/' + ENV.panoSkyTex, (tex) => {
     if (seq !== PANOSEQ) { tex.dispose(); return; }
     tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping;
     const geo = new THREE.CylinderGeometry(2000, 2000, 2400, 72, 1, true); geo.translate(0, 1150, 0);
@@ -1286,7 +1286,7 @@ const loadImg = (u, fb) => loadImgRaw(u).catch((e) => { console.warn(e); return 
 const rgbe = new RGBELoader().setDataType(THREE.FloatType);
 const loadHDR = (u) => cu(u).then((b) => new Promise((res, rej) => { rgbe.load(b, res, undefined, rej); setTimeout(() => rej(new Error('timeout ' + u)), 15000); })).catch((e) => { console.warn(e); return fallbackHDR(); });
 function fallbackHDR() { const w = 64, h = 32, d = new Float32Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4, t = y / h; const hz = Math.exp(-Math.pow((t - 0.5) * 6, 2)); d[k] = 0.35 + 0.9 * hz; d[k + 1] = 0.5 + 0.7 * hz; d[k + 2] = 0.9 + 0.2 * hz - 0.4 * (t > 0.5 ? 1 : 0); d[k + 3] = 1; } const sk = ((0.3 * h) | 0) * w + ((0.25 * w) | 0); d[sk * 4] = d[sk * 4 + 1] = d[sk * 4 + 2] = 12; const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }
-const natCache = {}; const loadNat = async (n) => (natCache[n] ||= await new Promise(async (res, rej) => gltfLoader.load(`./racing/nature/${n}.glb`, (g) => { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene); g.scene.userData.h = Math.max(0.01, b.max.y - b.min.y); g.scene.userData.minY = b.min.y; res(g.scene); }, undefined, rej)));
+const natCache = {}; const loadNat = async (n) => (natCache[n] ||= await new Promise(async (res, rej) => gltfLoader.load(`/basra-game/racing/nature/${n}.glb`, (g) => { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene); g.scene.userData.h = Math.max(0.01, b.max.y - b.min.y); g.scene.userData.minY = b.min.y; res(g.scene); }, undefined, rej)));
 function analyzeHDR(tex) { // sun direction + horizon colour from the HDRI itself
   const { data, width: w, height: h } = tex.image; let best = 0, bx = 0, by = 0; const stride = data.length / (w * h);
   for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const k = (y * w + x) * stride; const l = data[k] + data[k + 1] + data[k + 2]; if (l > best) { best = l; bx = x; by = y; } }
@@ -1313,7 +1313,7 @@ function makeRoadDecal() { // alpha overlay on the photo asphalt: lane paint, ty
 }
 async function prepEnv(name) {
   if (ENVCACHE[name]) return ENVCACHE[name]; const E0 = ENVS[name]; const R = { name };
-  const [ground, shoulder, asph, hdr, aN, aR] = await Promise.all([loadImg(`./racing/env/${E0.ground}`), loadImg(`./racing/env/${E0.shoulder}`), loadImg('./racing/env/a-diff.jpg'), loadHDR(`./racing/env/${E0.sky}`), loadImg('./racing/env/a-nor.jpg'), loadImg('./racing/env/a-rough.jpg')]);
+  const [ground, shoulder, asph, hdr, aN, aR] = await Promise.all([loadImg(`/basra-game/racing/env/${E0.ground}`), loadImg(`/basra-game/racing/env/${E0.shoulder}`), loadImg('/basra-game/racing/env/a-diff.jpg'), loadHDR(`/basra-game/racing/env/${E0.sky}`), loadImg('/basra-game/racing/env/a-nor.jpg'), loadImg('/basra-game/racing/env/a-rough.jpg')]);
   const mk = (img, rep, aniso) => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso || MAXANI; if (rep) t.repeat.set(rep[0], rep[1]); t.needsUpdate = true; return t; };
   R.groundTex = mk(ground); R.gravTex = mk(shoulder);
   const c = document.createElement('canvas'); c.width = 256; c.height = 1024; const g = c.getContext('2d');
@@ -1325,10 +1325,10 @@ async function prepEnv(name) {
   g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.35})`; g.fillRect(Math.random() * 256, Math.random() * 1024, Math.random() * 3, Math.random() * 14); }
   R.roadTex = mk(c); R.roadTex.anisotropy = MAXANI;
   R.asph = mk(asph); R.asphN = mk(aN); R.asphR = mk(aR); for (const t of [R.asph, R.asphN, R.asphR]) t.repeat.set(8, 1); R.asphN.colorSpace = THREE.NoColorSpace; R.asphR.colorSpace = THREE.NoColorSpace; R.decal = makeRoadDecal();
-  { const coreN = ['crown1', 'crown2'], lateN = ['bark', 'brick', 'plaster', 'concrete', 'wood', 'metal', 'roof']; const imgs = await Promise.all([...coreN.map((n) => loadImg(`./racing/rs/${n}.png`)), loadImg('./racing/rs/leaf.png')]); R.rs = {}; coreN.forEach((n, k) => { R.rs[n] = mk(imgs[k]); }); lateN.forEach((n) => { R.rs[n] = mk(blankImg('#8a7d6c')); }); R.rs.canopy = makeCanopyTex(imgs[coreN.length]); R.rs.signs = [0, 1, 2].map(makeSignTex);
+  { const coreN = ['crown1', 'crown2'], lateN = ['bark', 'brick', 'plaster', 'concrete', 'wood', 'metal', 'roof']; const imgs = await Promise.all([...coreN.map((n) => loadImg(`/basra-game/racing/rs/${n}.png`)), loadImg('/basra-game/racing/rs/leaf.png')]); R.rs = {}; coreN.forEach((n, k) => { R.rs[n] = mk(imgs[k]); }); lateN.forEach((n) => { R.rs[n] = mk(blankImg('#8a7d6c')); }); R.rs.canopy = makeCanopyTex(imgs[coreN.length]); R.rs.signs = [0, 1, 2].map(makeSignTex);
     /* heavy detail textures stream in after the race can already start; swapped into the same texture objects */
-    R.late = lateN.map((n) => loadImg(`./racing/rs/${n}.jpg`).then((im) => { const t = R.rs[n]; t.dispose(); t.image = im; t.needsUpdate = true; })); }
-  hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.colorSpace = THREE.LinearSRGBColorSpace; const an = analyzeHDR(hdr); R.sunDir = an.dir; R.fog = an.fog; R.sky = hdr; if (E0.bg) { loadImgRaw(`./racing/env/${E0.bg}`).then((bi) => { const bt = new THREE.Texture(bi); bt.mapping = THREE.EquirectangularReflectionMapping; bt.colorSpace = THREE.SRGBColorSpace; bt.needsUpdate = true; R.sky = bt; if (ENVR === R) scene.background = bt; }).catch(() => { }); }
+    R.late = lateN.map((n) => loadImg(`/basra-game/racing/rs/${n}.jpg`).then((im) => { const t = R.rs[n]; t.dispose(); t.image = im; t.needsUpdate = true; })); }
+  hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.colorSpace = THREE.LinearSRGBColorSpace; const an = analyzeHDR(hdr); R.sunDir = an.dir; R.fog = an.fog; R.sky = hdr; if (E0.bg) { loadImgRaw(`/basra-game/racing/env/${E0.bg}`).then((bi) => { const bt = new THREE.Texture(bi); bt.mapping = THREE.EquirectangularReflectionMapping; bt.colorSpace = THREE.SRGBColorSpace; bt.needsUpdate = true; R.sky = bt; if (ENVR === R) scene.background = bt; }).catch(() => { }); }
   const pm = new THREE.PMREMGenerator(renderer); R.envTex = pm.fromEquirectangular(hdr).texture; pm.dispose();
   const ms = [...E0.trees.map((t) => t[0]), ...E0.rocks.map((t) => t[0])]; R.models = {}; await Promise.all(ms.map(async (m) => { try { R.models[m] = await loadNat(m); } catch (e) { console.warn('model', m, e); } }));
   return (ENVCACHE[name] = R);
@@ -1374,7 +1374,7 @@ function photoTex(url, cb) {
   else if (e.tex) cb(e.tex); else e.wait.push(cb);
 }
 function photoReady(id) {   /* resolves when that country's car photograph is here, or when its request failed */
-  return new Promise((res) => { try { photoTex('racing/env/cars/' + id + '.webp', () => res()); } catch (e) { res(); } });
+  return new Promise((res) => { try { photoTex('/basra-game/racing/env/cars/' + id + '.webp', () => res()); } catch (e) { res(); } });
 }
 function photoCar(c, id) {
   if (!c || !id) return;
@@ -1383,7 +1383,7 @@ function photoCar(c, id) {
   const sp = new THREE.Sprite(mat); sp.renderOrder = 4; sp.visible = false; c.tilt.add(sp); c.photo = sp;
   const fit = (img) => { const ar = (img && img.width) ? img.height / img.width : 0.58; const H = 1.875, W = Math.max(2.4, Math.min(3.6, H / ar)); sp.scale.set(W, H, 1); sp.position.set(0, H * 0.5 - 0.12, 0); };
   fit(null);
-  photoTex('racing/env/cars/' + id + '.webp', (t) => {
+  photoTex('/basra-game/racing/env/cars/' + id + '.webp', (t) => {
     if (!t) return;                                        // photo failed to load: the 3D model stays, never a white quad
     mat.map = t; mat.needsUpdate = true; fit(t.image);
     sp.visible = true; c.m.visible = false;                 // hide the model only once the photo is really there
@@ -1395,7 +1395,7 @@ function photoRival(c, id) {
   const sp = new THREE.Sprite(mat); sp.renderOrder = 4; sp.visible = false; c.tilt.add(sp); c.photo = sp;
   const fit = (img) => { const ar = (img && img.width) ? img.height / img.width : 0.58; const H = 1.875, W = Math.max(2.4, Math.min(3.6, H / ar)); sp.scale.set(W, H, 1); sp.position.set(0, H * 0.5 - 0.12, 0); };
   fit(null);
-  photoTex('racing/env/cars/' + id + '.webp', (t) => { if (!t) return; mat.map = t; mat.needsUpdate = true; fit(t.image); });
+  photoTex('/basra-game/racing/env/cars/' + id + '.webp', (t) => { if (!t) return; mat.map = t; mat.needsUpdate = true; fit(t.image); });
 }
 class Car {
   constructor(model, human, name) {
@@ -1646,7 +1646,7 @@ let AC = null, engineSrc = null, engineGain, skidSrc, skidGain, master, bufs = {
 function audioInit() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return; AC = new C(); master = AC.createGain(); master.gain.value = soundOn ? 0.8 : 0; master.connect(AC.destination);
-  const load = async (n) => { try { const r = await fetch(`./racing/audio/${n}.ogg`); const b = await AC.decodeAudioData(await r.arrayBuffer()); bufs[n] = b; return true; } catch (e) { return false; } };
+  const load = async (n) => { try { const r = await fetch(`/basra-game/racing/audio/${n}.ogg`); const b = await AC.decodeAudioData(await r.arrayBuffer()); bufs[n] = b; return true; } catch (e) { return false; } };
   load('engine').then((ok) => {
     if (ok && AC) { engineSrc = AC.createBufferSource(); engineSrc.buffer = bufs.engine; engineSrc.loop = true; engineGain = AC.createGain(); engineGain.gain.value = 0; engineSrc.connect(engineGain); engineGain.connect(master); engineSrc.start(); }
     else synthEngine();
@@ -1762,7 +1762,7 @@ function buildMenu() {
   const MENU_CTRY = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'palestine', 'morocco', 'jordan', 'lebanon'];
   const FLAG = { egypt: 'eg', saudi: 'sa', uae: 'ae', qatar: 'qa', kuwait: 'kw', palestine: 'ps', morocco: 'ma', jordan: 'jo', lebanon: 'lb' };
   const LBL = { egypt: 'مصر', saudi: 'السعودية', uae: 'الإمارات', qatar: 'قطر', kuwait: 'الكويت', palestine: 'فلسطين', morocco: 'المغرب', jordan: 'الأردن', lebanon: 'لبنان' };
-  const PLATE = { egypt: 'racing/env/src/eg-track.jpg', saudi: 'racing/env/src/sa-track.jpg', uae: 'racing/env/src/ae-src.jpg', qatar: 'racing/env/src/qa-src.jpg', kuwait: 'racing/env/src/kw-src.jpg', palestine: 'racing/env/src/ps-src.jpg', morocco: 'racing/env/src/ma-src.jpg', jordan: 'racing/env/src/jo-src.jpg', lebanon: 'racing/env/src/lb-src.jpg' };
+  const PLATE = { egypt: '/basra-game/racing/env/src/eg-track.jpg', saudi: '/basra-game/racing/env/src/sa-track.jpg', uae: '/basra-game/racing/env/src/ae-src.jpg', qatar: '/basra-game/racing/env/src/qa-src.jpg', kuwait: '/basra-game/racing/env/src/kw-src.jpg', palestine: '/basra-game/racing/env/src/ps-src.jpg', morocco: '/basra-game/racing/env/src/ma-src.jpg', jordan: '/basra-game/racing/env/src/jo-src.jpg', lebanon: '/basra-game/racing/env/src/lb-src.jpg' };
   if (MENU_CTRY.indexOf(S.env) < 0) S.env = 'egypt';
   const CK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
   { const es = $('#eSel'); es.innerHTML = '';
@@ -1772,14 +1772,14 @@ function buildMenu() {
     MENU_CTRY.forEach((k) => {
       const b = document.createElement('button'); b.className = 'fc' + (k === S.env ? ' on' : '');
       b.setAttribute('aria-label', LBL[k]); b.dataset.k = k;
-      const fi = document.createElement('img'); fi.className = 'fi'; fi.src = 'racing/flags/' + FLAG[k] + '.png'; fi.alt = ''; b.appendChild(fi);
+      const fi = document.createElement('img'); fi.className = 'fi'; fi.src = '/basra-game/racing/flags/' + FLAG[k] + '.png'; fi.alt = ''; b.appendChild(fi);
       const nm = document.createElement('span'); nm.className = 'fn'; nm.textContent = LBL[k]; b.appendChild(nm);
       const ck = document.createElement('span'); ck.className = 'ck'; ck.innerHTML = CK; b.appendChild(ck);
       b.onclick = () => { sfx('click'); audioInit(); S.env = k; saveS(); buildMenu(); if (APPLIED !== k) setEnv(k); };
       es.appendChild(b);
     });
     const hero = $('#heroCar');
-    if (hero) { const url = 'racing/env/cars/' + S.env + '.webp'; const refl = $('#heroRefl'); const wrap = $('#heroWrap');
+    if (hero) { const url = '/basra-game/racing/env/cars/' + S.env + '.webp'; const refl = $('#heroRefl'); const wrap = $('#heroWrap');
       hero.onerror = () => { hero.style.visibility = 'hidden'; if (refl) refl.style.visibility = 'hidden'; };
       hero.onload = () => { hero.style.visibility = ''; if (refl) { refl.style.visibility = ''; refl.src = url; } };
       hero.src = url;
@@ -1889,8 +1889,8 @@ function buildResultsStage() {
     + '#resStage .rbtn.dark{background:linear-gradient(180deg,#2a2b30,#141518);box-shadow:inset 0 0 0 2px rgba(255,70,70,.45)}';
   document.head.appendChild(css);
   resEl = document.createElement('div'); resEl.id = 'resStage';
-  const art = document.createElement('img'); art.src = 'racing/screens/results.jpg'; art.alt = ''; resEl.appendChild(art);
-  { const tr = document.createElement('img'); tr.id = 'rTrophy'; tr.src = 'racing/ui/trophy-gold.png'; tr.alt = '';
+  const art = document.createElement('img'); art.src = '/basra-game/racing/screens/results.jpg'; art.alt = ''; resEl.appendChild(art);
+  { const tr = document.createElement('img'); tr.id = 'rTrophy'; tr.src = '/basra-game/racing/ui/trophy-gold.png'; tr.alt = '';
     tr.style.pointerEvents = 'none';
     resEl.appendChild(tr); }
   const mk = (tag, c, txt) => { const e = document.createElement(tag); e.style.cssText = 'position:absolute;' + c; if (txt) e.textContent = txt; resEl.appendChild(e); return e; };
@@ -1902,7 +1902,7 @@ function buildResultsStage() {
   const bMenu = mk('button', 'left:255px;top:660px;width:150px;height:75px', 'القائمة'); bMenu.className = 'rbtn dark'; bMenu.onclick = () => { sfx('click'); toMenu(); };
   const bAgain = mk('button', 'left:465px;top:660px;width:355px;height:75px', 'سباق جديد'); bAgain.className = 'rbtn red'; bAgain.onclick = () => { sfx('click'); startGame(); };
   const bStore = mk('button', 'left:850px;top:660px;width:150px;height:75px', 'المتجر'); bStore.className = 'rbtn dark'; bStore.onclick = () => { sfx('click'); openStore(); };
-  const resWrap = document.getElementById('results'); resWrap.appendChild(resEl); bgFill(resWrap, 'racing/screens/results.jpg');
+  const resWrap = document.getElementById('results'); resWrap.appendChild(resEl); bgFill(resWrap, '/basra-game/racing/screens/results.jpg');
   const old = document.getElementById('resTitle'); const card = old && old.parentNode; if (card && card.id !== 'results') card.style.display = 'none';
   addEventListener('resize', resFit);
   return resEl;
@@ -2305,13 +2305,13 @@ let POLICE_SRC = null;
    is this table plus its entries in PUR_PAINT, nothing else. It stays out until his export carries
    normals and finer arches, because as delivered it reads as a boxy toy beside the photo cars. */
 const POLICE_BODIES = {
-  legacy: { src: './racing/models/police.glb', len: 5.088, zUp: true, smooth: false, wheels: { wheel_front_left: 'wheel_front_left', wheel_front_right: 'wheel_front_right', wheel_rear_left: 'wheel_rear_left', wheel_rear_right: 'wheel_rear_right' } },
-  interceptor: { src: './racing/models/police-interceptor.glb', len: 5.104, zUp: false, smooth: true, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
-  next: { src: './racing/models/arab_rush_police.glb', len: 5.167, zUp: false, smooth: false, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
+  legacy: { src: '/basra-game/racing/models/police.glb', len: 5.088, zUp: true, smooth: false, wheels: { wheel_front_left: 'wheel_front_left', wheel_front_right: 'wheel_front_right', wheel_rear_left: 'wheel_rear_left', wheel_rear_right: 'wheel_rear_right' } },
+  interceptor: { src: '/basra-game/racing/models/police-interceptor.glb', len: 5.104, zUp: false, smooth: true, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
+  next: { src: '/basra-game/racing/models/arab_rush_police.glb', len: 5.167, zUp: false, smooth: false, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
   /* the CC0 Crown Vic from mint.gg: one mesh as downloaded, cut into body, four spinning wheels and a
      red/blue lens pair, and scaled to a real 5 m car. Its light bar is painted, so the two lens halves
      carry emissive materials named the way the beacon code looks for them. */
-  mint: { src: './racing/models/mint-bw.glb', len: 5.088, zUp: false, smooth: false, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
+  mint: { src: '/basra-game/racing/models/mint-bw.glb', len: 5.088, zUp: false, smooth: false, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
 };
 const POLICE_BODY = (Q.get('policebody') && POLICE_BODIES[Q.get('policebody')]) || POLICE_BODIES.legacy;   /* legacy stays the live default; ?policebody=mint shows another entry for a capture */
 const POLICE_LEN = POLICE_BODY.len;
@@ -2793,8 +2793,8 @@ addEventListener('unhandledrejection', (e) => { window.__err = window.__err || S
 async function ensureVeh(v) {
   if (v === 'kart' || vmodels[v].length) return; busy(1, 'جاري تحميل السيارة…');
   try {
-    if (v === 'ferrari') { const fer = await loadGLB('./racing/models/ferrari.glb'); vmodels.ferrari = prepareCars(fer, CAR_HEX); vmodels.ferrari.forEach((x) => { x.userData = { sc: CARSCALE, tail: [0, 0.78, -2.1], tailX: 0.7, flame: 2.1 }; }); }
-    else { const c = await loadGLB('./racing/models/concept.glb'); vmodels.concept = prepareConcept(c, CAR_HEX); vmodels.concept.forEach((x) => { x.userData = { sc: CARSCALE, tail: [0, 0.7, -2.0], tailX: 0.65, flame: 2.1 }; }); }
+    if (v === 'ferrari') { const fer = await loadGLB('/basra-game/racing/models/ferrari.glb'); vmodels.ferrari = prepareCars(fer, CAR_HEX); vmodels.ferrari.forEach((x) => { x.userData = { sc: CARSCALE, tail: [0, 0.78, -2.1], tailX: 0.7, flame: 2.1 }; }); }
+    else { const c = await loadGLB('/basra-game/racing/models/concept.glb'); vmodels.concept = prepareConcept(c, CAR_HEX); vmodels.concept.forEach((x) => { x.userData = { sc: CARSCALE, tail: [0, 0.7, -2.0], tailX: 0.65, flame: 2.1 }; }); }
     if (S.veh === v) { useVeh(); if (window.__race && window.__race.ready) showMenuCar(); }
   } catch (e) { console.warn(v, e); busyErr('تعذّر تحميل السيارة، هنستخدم الكارت'); S.veh = 'kart'; useVeh(); showMenuCar(); buildMenu(); }
   busy(-1);
@@ -2848,7 +2848,7 @@ async function boot() {
   busy(-1); frame();
   /* the race's art is warmed once the menu is up, so pressing start almost never waits: it is never part of the opening path */
   { const warm = () => { try { raceArt(); } catch (e) { } }; if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 4000 }); else setTimeout(warm, 2500); }
-  loadGLB('./racing/models/decoration-tents.glb', 1).then((t) => { tentsModel = t; }).catch(() => { });
+  loadGLB('/basra-game/racing/models/decoration-tents.glb', 1).then((t) => { tentsModel = t; }).catch(() => { });
   if (Q.get('demo')) { startGame(); }
 }
 boot().catch((e) => { console.error(e); window.__err = String(e); });
@@ -2907,7 +2907,7 @@ function cmLoad() {   /* fetched in idle time after the first frame, so the open
   if (cmLoad._s) return;
   var b = (window.AR_BUILD || 'x');
   var sc = document.createElement('script');
-  sc.src = '/preview/racing/commentary.js?v=' + b;
+  sc.src = '/basra-game/preview/racing/commentary.js?v=' + b;
   sc.async = true;
   sc.onload = function () { if (window.COMMENT) COMMENT.init(S.env); };
   document.head.appendChild(sc);
@@ -2943,11 +2943,11 @@ let MU = null;
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 function musicInit() {
   if (MU) return; const a = new Audio(); a.loop = true; a.preload = 'auto';
-  const RACE = ['racing/music/race6.ogg', 'racing/music/race1.mp3', 'racing/music/race2.mp3', 'racing/music/race3.mp3', 'racing/music/race4.mp3', 'racing/music/race5.mp3'];
+  const RACE = ['/basra-game/racing/music/race6.ogg', '/basra-game/racing/music/race1.mp3', '/basra-game/racing/music/race2.mp3', '/basra-game/racing/music/race3.mp3', '/basra-game/racing/music/race4.mp3', '/basra-game/racing/music/race5.mp3'];
   MU = { a, mode: null, ri: -1 };   // the first race starts on the new track, then it cycles through the rest
   setInterval(() => {
     const race = state === 'race' || state === 'cd' || state === 'finished'; const mode = race ? 'race' : 'menu';
-    if (mode !== MU.mode) { MU.mode = mode; if (race) MU.ri = (MU.ri + 1) % RACE.length; a.src = race ? RACE[MU.ri] : 'racing/music/menu.mp3'; if (soundOn) a.play().catch(() => { }); }
+    if (mode !== MU.mode) { MU.mode = mode; if (race) MU.ri = (MU.ri + 1) % RACE.length; a.src = race ? RACE[MU.ri] : '/basra-game/racing/music/menu.mp3'; if (soundOn) a.play().catch(() => { }); }
     const cmDuck = window.COMMENT ? COMMENT.duck() : 1; const cmTgt = (race ? 0.5 : 0.6) * cmDuck; a.volume += (cmTgt - a.volume) * 0.5;   /* the commentator ducks the music under a line, then it fades back */
     if (soundOn && a.paused) a.play().catch(() => { }); else if (!soundOn && !a.paused) a.pause();
   }, 250);
@@ -3243,7 +3243,7 @@ function openStore() {
     document.head.appendChild(css);
     storeEl = document.createElement('div'); storeEl.id = 'store';
     const st = document.createElement('div'); st.id = 'storeStage';
-    const art = document.createElement('img'); art.src = 'racing/screens/store.jpg'; art.alt = ''; st.appendChild(art);
+    const art = document.createElement('img'); art.src = '/basra-game/racing/screens/store.jpg'; art.alt = ''; st.appendChild(art);
     const mk = (tag, c, txt) => { const e = document.createElement(tag); e.style.cssText = 'position:absolute;' + c; if (txt) e.textContent = txt; st.appendChild(e); return e; };
     mk('div', 'left:370px;top:26px;width:540px;height:48px').className = 'stbar';
     mk('div', 'left:262px;top:78px;width:773px;height:26px;text-align:center;font:700 15px/1.2 Cairo,sans-serif;color:#ffb37a;display:none').className = 'stmsg';
@@ -3255,7 +3255,7 @@ function openStore() {
     const bx = [[262, 193], [545, 200], [835, 200]], by = [412, 652];
     for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { const i = r * 3 + c; const b = mk('button', 'left:' + bx[c][0] + 'px;top:' + by[r] + 'px;width:' + bx[c][1] + 'px;height:38px'); b.dataset.i = i; b.className = 'sx'; b.onclick = () => buyStore(i, b); }
     { const b = mk('button', 'left:262px;top:700px;width:773px;height:28px'); b.dataset.i = 6; b.className = 'sx sx7'; b.onclick = () => buyStore(6, b); }
-    storeEl.appendChild(st); bgFill(storeEl, 'racing/screens/store.jpg'); document.body.appendChild(storeEl);
+    storeEl.appendChild(st); bgFill(storeEl, '/basra-game/racing/screens/store.jpg'); document.body.appendChild(storeEl);
     addEventListener('resize', () => storeFit());
   }
   storeEl.classList.add('on'); storeFit(); drawStore();
@@ -3383,7 +3383,7 @@ function openChallengesPortrait(api) {
 }
 function openChallenges() {
   scrOpenFn = openChallenges;
-  const s = scrStage('racing/screens/challenges.jpg', 1280, 720, 'التحديات اليومية', false, openChallengesPortrait);
+  const s = scrStage('/basra-game/racing/screens/challenges.jpg', 1280, 720, 'التحديات اليومية', false, openChallengesPortrait);
   if (s.portrait) return;
   const cl = claimAll();
   CHAL.forEach((c, i) => {
@@ -3463,7 +3463,7 @@ function openBoardPortrait(api) {
     api.mk('div', 'left:16px;top:' + y + 'px;width:' + (W - 32) + 'px;height:54px;border-radius:14px;background:rgba(12,10,10,.6);box-shadow:inset 0 0 0 2px ' + (i < 3 ? 'rgba(255,196,80,.55)' : 'rgba(255,255,255,.1)'));
     api.mk('div', 'left:' + (W - 60) + 'px;top:' + y + 'px;width:44px;height:54px;justify-content:center;font:800 16px/54px Cairo,sans-serif;color:#e8c78a', String(i + 1)).className = 'ln';
     const av = api.mk('div', 'left:' + (W - 116) + 'px;top:' + (y + 5) + 'px;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#0b0b0d');
-    const im = document.createElement('img'); im.src = 'racing/env/cars/' + c + '.webp'; im.style.cssText = 'width:44px;height:44px;object-fit:cover;display:block'; av.appendChild(im);
+    const im = document.createElement('img'); im.src = '/basra-game/racing/env/cars/' + c + '.webp'; im.style.cssText = 'width:44px;height:44px;object-fit:cover;display:block'; av.appendChild(im);
     api.mk('div', 'left:120px;top:' + (y + 6) + 'px;width:' + (W - 250) + 'px;height:26px;justify-content:flex-end;font:800 17px/26px Cairo,sans-serif;color:#fff', CLBL[c]).className = 'ln';
     api.mk('div', 'left:120px;top:' + (y + 30) + 'px;width:' + (W - 250) + 'px;height:18px;justify-content:flex-end;direction:ltr;font:700 13px/18px Cairo,sans-serif;color:#c9b89c', v == null ? '—' : (boardTab === 'lap' ? fmt(v) : String(v))).className = 'ln';
   });
@@ -3471,7 +3471,7 @@ function openBoardPortrait(api) {
 function openBoard(fresh) {
   if (fresh) ctryBoard = { code: null, rows: null, err: null, busy: false, settled: false };
   scrOpenFn = openBoard;
-  const s = scrStage('racing/screens/leaderboard.jpg', 1280, 799, 'الترتيب', false, openBoardPortrait);
+  const s = scrStage('/basra-game/racing/screens/leaderboard.jpg', 1280, 799, 'الترتيب', false, openBoardPortrait);
   if (s.portrait) return;
   const best = bestAll(), stt = statAll();
   const val = (c) => boardTab === 'lap' ? (best[c] == null ? null : best[c]) : (stt['w:' + c] || 0);
@@ -3513,7 +3513,7 @@ function openBoard(fresh) {
     const top = tops[i], v = val(c);
     if (i >= 3) s.mk('div', 'left:283px;top:' + top + 'px;width:60px;height:46px;justify-content:center;font:800 15px/46px Cairo,sans-serif;color:#e8c78a', String(i + 1)).className = 'ln';
     const av = s.mk('div', 'left:400px;top:' + (top + 1) + 'px;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#0b0b0d');
-    const im = document.createElement('img'); im.src = 'racing/env/cars/' + c + '.webp'; im.style.cssText = 'width:44px;height:44px;object-fit:cover;display:block'; av.appendChild(im);
+    const im = document.createElement('img'); im.src = '/basra-game/racing/env/cars/' + c + '.webp'; im.style.cssText = 'width:44px;height:44px;object-fit:cover;display:block'; av.appendChild(im);
     s.mk('div', 'left:460px;top:' + top + 'px;width:372px;height:46px;justify-content:flex-end;font:700 16px/46px Cairo,sans-serif;color:' + (c === S.env ? '#fff' : '#f4e6cd'), CLBL[c] + (c === S.env ? ' · عربيتك' : '')).className = 'ln';
     s.mk('div', 'left:846px;top:' + top + 'px;width:146px;height:46px;justify-content:center;font:800 15px/46px Cairo,sans-serif;color:' + (v == null ? '#8d8377' : '#ffd27a'), v == null ? '—' : (boardTab === 'lap' ? fmt(v) : String(v) + ' فوز')).className = 'ln';
   }
@@ -3525,7 +3525,7 @@ let carIdx = 0;
 function openCarsPortrait(api) {
   const L = CARLIST, W = innerWidth, id = L[carIdx], best = bestAll()[id];
   const pic = api.mk('img', 'left:' + (W / 2 - 160) + 'px;top:96px;width:320px;height:250px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 16px 22px rgba(0,0,0,.8))');
-  pic.src = 'racing/env/cars/' + id + '.webp'; pic.alt = '';
+  pic.src = '/basra-game/racing/env/cars/' + id + '.webp'; pic.alt = '';
   api.mk('div', 'left:0;top:356px;width:100%;height:44px;justify-content:center;font:800 30px/44px Cairo,sans-serif;color:#ffe0a6;text-shadow:0 2px 10px #000', CLBL[id]).className = 'ln';
   api.mk('div', 'left:0;top:404px;width:100%;height:30px;justify-content:center;direction:ltr;font:800 21px/30px Cairo,sans-serif;color:#ffd27a', (carIdx + 1) + ' / 9').className = 'ln';
   api.mk('div', 'left:0;top:440px;width:100%;height:26px;justify-content:center;font:600 16px/26px Cairo,sans-serif;color:#c9b89c', best == null ? 'لم تسابق بعد' : 'أفضل زمن ' + fmt(best)).className = 'ln';
@@ -3548,11 +3548,11 @@ function openCars() {
   const L = CARLIST;
   if (carBrowse < 0) carBrowse = Math.max(0, L.indexOf(S.env));
   carIdx = carBrowse;
-  const s = scrStage('racing/ui/garage-art.jpg', 1280, 720, '', true, openCarsPortrait);
+  const s = scrStage('/basra-game/racing/ui/garage-art.jpg', 1280, 720, '', true, openCarsPortrait);
   if (s.portrait) return;
   const id = L[carIdx], best = bestAll()[id];
   const pic = s.mk('img', 'left:398px;top:288px;width:484px;height:280px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 16px 22px rgba(0,0,0,.8))');
-  pic.src = 'racing/env/cars/' + id + '.webp'; pic.alt = '';
+  pic.src = '/basra-game/racing/env/cars/' + id + '.webp'; pic.alt = '';
   s.mk('div', 'left:395px;top:580px;width:478px;height:36px;justify-content:center;font:800 27px/36px Cairo,sans-serif;color:#ffe0a6;text-shadow:0 2px 10px #000', CLBL[id]).className = 'ln';
   s.mk('div', 'left:395px;top:618px;width:360px;height:24px;justify-content:flex-start;direction:ltr;font:600 14px/24px Cairo,sans-serif;color:#c9b89c', (carIdx + 1) + ' / 9').className = 'ln';
   s.mk('div', 'left:513px;top:618px;width:360px;height:24px;justify-content:flex-end;font:600 14px/24px Cairo,sans-serif;color:#c9b89c', best == null ? 'لم تسابق بعد' : 'أفضل زمن ' + fmt(best)).className = 'ln';
@@ -3748,7 +3748,7 @@ function cupResScreen(o, res, rk, me, out, r, pay) {
 
 function openChamp() {
   scrOpenFn = openChamp;
-  const s = scrStage('racing/screens/challenges.jpg', 1280, 720, 'البطولة', false, openChampPortrait);
+  const s = scrStage('/basra-game/racing/screens/challenges.jpg', 1280, 720, 'البطولة', false, openChampPortrait);
   if (s.portrait) return;
   { const cb = s.mk('button', 'left:112px;top:44px;width:250px;height:52px;z-index:3'); cb.className = 'bb gold'; cb.textContent = '🏆 بطولة كأس العرب'; cb.onclick = () => { sfx('click'); cupBackTo = 'champ'; openCup(); }; }
   const c = getChamp();
@@ -3894,7 +3894,7 @@ function buildGarage() {
   if (pv) pv.textContent = (garMode === 'cos' ? '◆ ' : '') + (price === undefined ? '—' : price.toLocaleString('en-US'));
   if (cc) cc.textContent = coinsGet().toLocaleString('en-US');
   if (buy) { const can = price !== undefined && coinsGet() >= price; buy.disabled = !can; buy.textContent = price === undefined ? 'أقصى مستوى' : 'تطوير'; }
-  if (car) car.src = 'racing/env/cars/' + S.env + '.webp';
+  if (car) car.src = '/basra-game/racing/env/cars/' + S.env + '.webp';
 }
 /* ---------- garage on his art stage: slots, pips, price, upgrade ---------- */
 function openGaragePortrait(api) {
@@ -3921,7 +3921,7 @@ function openGaragePortrait(api) {
   const cur = LIST.find((x) => x[0] === garSel) || LIST[0], lv = garLevel(cur[0]), pr = price(cur[0]);
   const carY = top + 5 * (rowH + gap) + 12;
   const car = api.mk('img', 'left:' + (W / 2 - 155) + 'px;top:' + carY + 'px;width:310px;height:190px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 18px 26px rgba(0,0,0,.75))');
-  car.src = 'racing/env/cars/' + S.env + '.webp'; car.alt = '';
+  car.src = '/basra-game/racing/env/cars/' + S.env + '.webp'; car.alt = '';
   api.mk('div', 'left:0;top:' + (carY + 194) + 'px;width:100%;height:34px;justify-content:center;font:800 24px/34px Cairo,sans-serif;color:#fff;text-shadow:0 2px 6px #000', cur[1]).className = 'ln';
   api.mk('div', 'left:0;top:' + (carY + 228) + 'px;width:100%;height:24px;justify-content:center;font:' + (garMode === 'cos' ? '800 17px' : '700 15px') + '/24px Cairo,sans-serif;color:' + (garMode === 'cos' ? '#f4e3c6' : '#cfcbc2') + '', garLevelText(cur[0], lv)).className = 'ln';
   const by = Math.min(H - 76, carY + 258);
@@ -3934,7 +3934,7 @@ function openGaragePortrait(api) {
 }
 function openGarage() {
   scrOpenFn = openGarage;
-  const s = scrStage('racing/ui/garage-art.jpg', 1280, 720, '', true, openGaragePortrait);
+  const s = scrStage('/basra-game/racing/ui/garage-art.jpg', 1280, 720, '', true, openGaragePortrait);
   if (s.portrait) return;
   [['upg', 'تطوير'], ['cos', 'مظهر']].forEach((t, i) => {
     const on = garMode === t[0];
@@ -3962,7 +3962,7 @@ function openGarage() {
   const cur = LIST.find((x) => x[0] === garSel) || LIST[0], lv = garLevel(cur[0]), pr = price(cur[0]);
   s.mk('div', 'left:392px;top:584px;width:492px;height:62px;border-radius:18px;background:rgba(9,8,7,.78);box-shadow:inset 0 0 0 2px rgba(255,196,80,.22)');
   const car = s.mk('img', 'left:522px;top:262px;width:420px;height:244px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 18px 26px rgba(0,0,0,.75))');
-  car.src = 'racing/env/cars/' + S.env + '.webp'; car.alt = '';
+  car.src = '/basra-game/racing/env/cars/' + S.env + '.webp'; car.alt = '';
   // idle turn on the turntable: a slow sweep of the photo, since the garage stage is his art plus a car picture
   if (!document.getElementById('garTurnCss')) { const gs = document.createElement('style'); gs.id = 'garTurnCss'; gs.textContent = '@keyframes garTurn{0%,100%{transform:perspective(1200px) rotateY(-9deg)}50%{transform:perspective(1200px) rotateY(9deg)}}'; document.head.appendChild(gs); }
   car.style.animation = 'garTurn 13s ease-in-out infinite'; car.style.transformOrigin = '50% 88%';
@@ -4075,7 +4075,7 @@ function openSettings() {
       + '#setStage .bb.dark{background:linear-gradient(180deg,#2a2b30,#141518);box-shadow:inset 0 0 0 2px rgba(255,70,70,.45)}';
     document.head.appendChild(css);
     const st = document.createElement('div'); st.id = 'setStage';
-    const art = document.createElement('img'); art.src = 'racing/screens/settings.jpg'; art.alt = ''; st.appendChild(art);
+    const art = document.createElement('img'); art.src = '/basra-game/racing/screens/settings.jpg'; art.alt = ''; st.appendChild(art);
     const mk = (tag, cssTxt, txt) => { const e = document.createElement(tag); e.style.cssText = 'position:absolute;' + cssTxt; if (txt) e.textContent = txt; st.appendChild(e); return e; };
     const close = mk('button', 'left:985px;top:78px;width:48px;height:48px;background:transparent;border:0;cursor:pointer'); close.setAttribute('aria-label', 'إغلاق'); close.onclick = () => { sfx('click'); closeSettings(); };
     const slider = (top, val, onch) => {   // opaque track on top of the art's own bar, so there is only ever one knob
@@ -4193,7 +4193,7 @@ function openSettings() {
     const rst = mk('button', 'left:665px;top:562px;width:285px;height:56px', 'الافتراضي'); rst.className = 'bb dark';
     rst.onclick = () => { SET = Object.assign({}, SET_DEF); setAudio(); S.quality = SET.quality; applyQuality(); setSave(); sfx('click'); closeSettings(); openSettings(); };
     drawTg();
-    setEl.appendChild(st); bgFill(setEl, 'racing/screens/settings.jpg'); document.body.appendChild(setEl);
+    setEl.appendChild(st); bgFill(setEl, '/basra-game/racing/screens/settings.jpg'); document.body.appendChild(setEl);
     addEventListener('resize', setFit);
   }
   setAudio(); if (window.__setNamePaint) window.__setNamePaint(); if (window.__idPaint) window.__idPaint(); setEl.classList.add('on'); setFit();
@@ -4205,7 +4205,7 @@ function closeSettings() { if (setEl) setEl.classList.remove('on'); }
   const sb = $('#setBtn'), adv = $('#adv');
   if (sb) sb.onclick = () => { sfx('click'); audioInit(); openSettings(); };
   const ax = $('#advX'); if (ax) ax.onclick = () => { adv.classList.remove('on'); sb.setAttribute('aria-expanded', 'false'); sfx('click'); };
-  const SCREEN_ART = { 'الجراج': 'racing/ui/garage-art.jpg', 'السيارات': 'racing/ui/garage-art.jpg', 'التحديات': 'racing/screens/challenges.jpg', 'التحديات اليومية': 'racing/screens/challenges.jpg', 'الترتيب': 'racing/screens/leaderboard.jpg', 'المتجر': 'racing/screens/store.jpg', 'طور القصة': 'racing/screens/challenges.jpg', 'الإعدادات': 'racing/screens/settings.jpg' };
+  const SCREEN_ART = { 'الجراج': '/basra-game/racing/ui/garage-art.jpg', 'السيارات': '/basra-game/racing/ui/garage-art.jpg', 'التحديات': '/basra-game/racing/screens/challenges.jpg', 'التحديات اليومية': '/basra-game/racing/screens/challenges.jpg', 'الترتيب': '/basra-game/racing/screens/leaderboard.jpg', 'المتجر': '/basra-game/racing/screens/store.jpg', 'طور القصة': '/basra-game/racing/screens/challenges.jpg', 'الإعدادات': '/basra-game/racing/screens/settings.jpg' };
   const stubOpen = (t) => { const s = $('#scrT'); if (s) s.textContent = t; const el = $('#scr'); if (el) { const a = SCREEN_ART[t]; el.style.backgroundImage = a ? 'url(' + a + ')' : 'none'; el.classList.add('on'); } };
   document.querySelectorAll('#menu [data-st]').forEach((el) => { el.addEventListener('click', () => { const t = el.getAttribute('data-st'); if (!t) return; sfx('click'); audioInit(); if (t === 'المتجر') { openStore(); return; } if (t === 'التحديات' || t === 'التحديات اليومية') { openChallenges(); return; } if (t === 'الترتيب') { openBoard(true); return; } if (t === 'السيارات') { openCars(); return; } if (t === 'طور القصة') { openChamp(); return; } stubOpen(t); }); });
   { const cb2 = $('#cupBtn'); if (cb2) cb2.addEventListener('click', () => { sfx('click'); audioInit(); cupBackTo = 'menu'; openCup(); }); }
@@ -4249,7 +4249,7 @@ const CTRY_LIST = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'jordan', 'morocc
 const CTRY_LABEL = { egypt: 'مصر', saudi: 'السعودية', uae: 'الإمارات', qatar: 'قطر', kuwait: 'الكويت', jordan: 'الأردن', morocco: 'المغرب', palestine: 'فلسطين', lebanon: 'لبنان' };
 const CTRY_FLAG = { egypt: 'eg', saudi: 'sa', uae: 'ae', qatar: 'qa', kuwait: 'kw', jordan: 'jo', morocco: 'ma', palestine: 'ps', lebanon: 'lb' };
 const CTRY_ID = { EG: 'egypt', SA: 'saudi', AE: 'uae', QA: 'qatar', KW: 'kuwait', JO: 'jordan', MA: 'morocco', PS: 'palestine', LB: 'lebanon' };
-const flagSrc = (cc) => './racing/flags/' + (CTRY_FLAG[cc] || 'eg') + '.png';
+const flagSrc = (cc) => '/basra-game/racing/flags/' + (CTRY_FLAG[cc] || 'eg') + '.png';
 function ctryGuess() {   /* what the network suggests, nothing more: the plate is never verified */
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { }
   const TZ = { 'Africa/Cairo': 'egypt', 'Asia/Riyadh': 'saudi', 'Asia/Dubai': 'uae', 'Asia/Qatar': 'qatar', 'Asia/Kuwait': 'kuwait', 'Asia/Amman': 'jordan', 'Africa/Casablanca': 'morocco', 'Asia/Gaza': 'palestine', 'Asia/Hebron': 'palestine', 'Asia/Beirut': 'lebanon' };

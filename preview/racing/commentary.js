@@ -8,7 +8,7 @@
    game plays exactly as it did before, with no commentary at all. */
 (function () {
   if (window.COMMENT) return;
-  var DIR = '/preview/fx/commentary/';
+  var DIR = '/basra-game/preview/fx/commentary/';
   var FALLBACK = 'egypt';
   /* race event -> clip folder name */
   var EV = { go: 'start', pass: 'overtake', passed: 'overtaken', near: 'nearmiss', nitro: 'nitro', last: 'lastlap', final: 'final', crash: 'crash', hurt: 'crash', hit: 'crash', win: 'win', lose: 'lose',
