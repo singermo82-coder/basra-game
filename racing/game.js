@@ -3572,6 +3572,14 @@ const COS = [['livery', 'بدنة خاصة', 600], ['rim', 'جنوط ذهبية'
 let garMode = 'upg';
 function cosAll() { try { const o = JSON.parse(localStorage.getItem('ar-cos') || '{}') || {}; o.owned = o.owned || {}; o.worn = o.worn || {}; return o; } catch (e) { return { owned: {}, worn: {} }; } }
 function cosSave(o) { localStorage.setItem('ar-cos', JSON.stringify(o)); }
+function cosGlowTex() { // the ground light: a real falloff, so it can never read as a white panel
+  if (cosGlowTex._t) return cosGlowTex._t;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 6, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; cosGlowTex._t = t; return t;
+}
 function cosPlateTex() {
   if (cosPlateTex._t) return cosPlateTex._t;
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
@@ -3597,8 +3605,8 @@ function cosApply(root) {
   });
   let ng = root.getObjectByName('cosNeon');
   if (!ng) {
-    const mat = new THREE.MeshBasicMaterial({ color: 0x38d8ff, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    ng = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 5.4), mat); ng.rotation.x = -Math.PI / 2; ng.position.y = 0.08; ng.name = 'cosNeon'; ng.renderOrder = 4; root.add(ng);
+    const mat = new THREE.MeshBasicMaterial({ map: cosGlowTex(), color: 0x2ad4ff, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });   // soft radial falloff, normal blending: an additive cyan panel read as a white rectangle
+    ng = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 5.0), mat); ng.rotation.x = -Math.PI / 2; ng.position.y = 0.05; ng.name = 'cosNeon'; ng.renderOrder = 4; root.add(ng);
   }
   ng.visible = !!W.neon;
   let pl = root.getObjectByName('cosPlate');
