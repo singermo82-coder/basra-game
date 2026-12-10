@@ -2344,9 +2344,11 @@ function purUpdate(dt) {
     const inp = purCopInput(c, dt);
     if (c.stun > 0) { c.stun -= dt; inp.throttle = false; }
     stepCar(c, dt, inp, false);
-    c.root.position.set(c.x, c.y, c.z); c.root.rotation.y = c.h;
+    /* a weapon hit throws a cruiser exactly the way it throws a rival: same arc, same flip */
+    if (c.fly) { c.fly.t += dt; c.fly.vy -= 26 * dt; c.fly.y += c.fly.vy * dt; if (c.fly.y <= 0 && c.fly.vy < 0) c.fly = null; }
+    c.root.position.set(c.x, c.y + (c.fly ? c.fly.y : 0), c.z); c.root.rotation.y = c.h;
     c.wrot = (c.wrot || 0) + c.speed * dt / 0.4; for (const wk in c.wh) c.wh[wk].rotation.x = c.wrot;
-    c.tilt.rotation.x = -c.pitch; c.tilt.rotation.z = c.roll + c.steer * c.speed * 0.0006;
+    c.tilt.rotation.x = -c.pitch - (c.fly ? Math.PI * 2 * Math.min(1, c.fly.t / 1.3) : 0); c.tilt.rotation.z = c.roll + c.steer * c.speed * 0.0006;
     for (const o of cars) carCollide(c, o);
     for (let m = k + 1; m < PUR.cops.length; m++) carCollide(c, PUR.cops[m]);
     /* a cruiser that has dropped more than 130 m comes back onto his tail: at 60 m/s that is
@@ -2832,7 +2834,7 @@ function useItem(c, ev) {
   } else if (it === 'rocket') {
     let tg = null, bd = 1e9;
     if (ev) tg = cars.find((o) => o.pid === ev.tg) || null;
-    else for (const o of cars) {
+    else for (const o of weaponCars()) {   /* the cruisers are targets too: same cone, same lock */
       // lock the nearest car physically ahead in the firing cone; lap accounting is not used
       if (o === c || o.finished || o.left) continue;
       const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz);
@@ -2856,9 +2858,12 @@ function useItem(c, ev) {
     g.scale.setScalar(2.4); const hh = ev ? ev.h : (tg ? Math.atan2(tg.x - c.x, tg.z - c.z) : c.h), spd = ev ? ev.sp : Math.max(c.speed, 40) + 26; g.position.set(c.x + Math.sin(hh) * 3, c.y + 1.1, c.z + Math.cos(hh) * 3); g.rotation.y = hh; scene.add(g); projectiles.push({ m: g, tg, owner: c, t: 0, h: hh, sp: spd }); sfx('rocket'); if (ONLINE && !ev) netEv({ e: 'rkt', h: +hh.toFixed(3), sp: +spd.toFixed(1), tg: tg ? tg.pid : null });
   }
 }
+/* weapons test the cruisers exactly as they test a rival: they live in PUR.cops, a separate
+   list, so before this every weapon loop simply never saw them. One list, same tests, same stun. */
+function weaponCars() { const out = cars.slice(); for (const c of PUR.cops) if (!(c.leaving > 0)) out.push(c); return out; }
 function itemsUpdate(dt) {
   for (const b of itemBoxes) { b.m.rotation.y += dt * 2.2; b.m.rotation.x += dt * 1.1; b.m.position.y = b.y + Math.sin(tAll * 3 + b.x) * 0.15; if (b.t > 0) { b.t -= dt; if (b.t <= 0) b.m.visible = true; } else for (const c of cars) if (!c.finished && (!ONLINE || c.human) && Math.hypot(c.x - b.x, c.z - b.z) < 2.3) { b.t = 6; b.m.visible = false; giveItem(c); if (c.human) statAdd('boxes'); if (ONLINE) netEv({ e: 'box', i: itemBoxes.indexOf(b) }); break; } }
-  for (const c of cars) {
+  for (const c of weaponCars()) {
     if (!c.human && c.item && !c.finished) { c.itemT -= dt * (CUPRUN ? 1 : (DIF().items || 1)); if (c.itemT <= 0) useItem(c); }
     if (c.shield > 0) c.shield -= dt; if (c.spin > 0) { c.spin -= dt; c.tilt.rotation.y = c.spin * 9; } else c.tilt.rotation.y = 0;
     if (!c.shieldSp) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(120,200,255,.8)', 'rgba(60,140,255,.35)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); s.scale.set(5.2, 5.2, 1); s.position.y = 0.9; c.root.add(s); c.shieldSp = s; }
@@ -2870,7 +2875,7 @@ function itemsUpdate(dt) {
     if (p.tg && (p.tg.finished || p.tg.dnf)) p.tg = null;
     if (!p.tg) {
       let bd = 1e9;
-      for (const o of cars) {
+      for (const o of weaponCars()) {
         if (o === p.owner || o.finished || o.left || o.dnf) continue;
         const dd = Math.hypot(o.x - g.position.x, o.z - g.position.z);
         if (dd < bd && dd < 900) { bd = dd; p.tg = o; }
@@ -2891,7 +2896,7 @@ function itemsUpdate(dt) {
     const hz = hazards[k]; hz.t += dt;
     if (hz.shim) { const rem = hz.life - hz.t; hz.shim.material.opacity = 0.8 * Math.min(1, Math.max(0, rem / 2.5)); }
     if (hz.t > hz.life) { scene.remove(hz.m); hazards.splice(k, 1); continue; }
-    for (const c of cars) {
+    for (const c of weaponCars()) {
       if (c.finished || c.left || c.dnf) continue;
       if (ONLINE && !c.human) continue;
       if (Math.hypot(c.x - hz.x, c.z - hz.z) > hz.r) continue;
@@ -2901,7 +2906,7 @@ function itemsUpdate(dt) {
   }
   for (let k = mines.length - 1; k >= 0; k--) {
     const m = mines[k]; m.t += dt; m.gl.material.opacity = 0.5 + 0.5 * Math.sin(tAll * 8); let hitc = null;
-    for (const c of cars) if (!c.finished && (!ONLINE || c.human) && (c !== m.owner || m.t > m.arm) && Math.hypot(c.x - m.x, c.z - m.z) < 2.4) { hitc = c; break; }
+    for (const c of weaponCars()) if (!c.finished && (!ONLINE || c.human) && (c !== m.owner || m.t > m.arm) && Math.hypot(c.x - m.x, c.z - m.z) < 2.4) { hitc = c; break; }
     if (hitc) { stunCar(hitc, m.owner); if (ONLINE) netEv({ e: 'mineX', id: m.id, by: m.owner.pid, to: hitc.pid }); scene.remove(m.m); mines.splice(k, 1); }
   }
 }
