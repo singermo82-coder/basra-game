@@ -518,7 +518,7 @@ function buildTrack() {
     const i = Math.floor(fr * NN); const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 10), new THREE.MeshBasicMaterial({ map: padT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true }));
     const x = px[i] + tz[i] * lat, z = pz[i] - tx[i] * lat; m.position.set(x, py[i] + 0.11, z); m.quaternion.setFromEuler(e.set(-Math.PI / 2, 0, 0)); m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(tx[i], tz[i]))); trackGroup.add(m); pads.push({ x, z, i, m, cd: 0 });
   }
-  buildItemBoxes(); placeLandmark(); placePano(); placeBackdrop();
+  buildItemBoxes(); buildStunts(); placeLandmark(); placePano(); placeBackdrop();
   // tents decoration near the start (Kenney CC0)
   { // roadside tents: three different structures, not one asset in nine countries
     const P0 = PROPS[S.env] || PROPS.saudi;
@@ -1744,7 +1744,7 @@ function toMenu() { champRace = false; purClear(); if (CUPRUN) cupRestore(); { c
   buildMenu(); }
 function startGame() { if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.add('off');
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
-  if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); purClear(); PUR.on = !ONLINE && !CUPRUN;   /* a cup round is an elimination and an online race cannot sync a car that only exists on one screen */ $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
+  if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); stuntReset(); purClear(); PUR.on = !ONLINE && !CUPRUN;   /* a cup round is an elimination and an online race cannot sync a car that only exists on one screen */ $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
   // far camera is the default at the start of every race; a mid-race choice is not carried over
   camMode = 1; camInit = false; _camSnap = true;
   // the plate is anchored to the camera horizon, so draw the first countdown frame from the racing pose instead of the menu pose
@@ -1826,7 +1826,10 @@ function showResults() {
   /* police money rides on the same race call as everything else: one earn_race, no new payout
      type, and these rows are what the server is asked to credit. Busted forfeits the race. */
   if (PUR.busted) { rows.length = 0; total = 0; rows.push(['اتقبض عليك · مفيش مكافأة سباق', 0]); }
-  else if (PUR.bounty > 0) { rows.push(['هروب من الشرطة · ' + PUR.escaped + ' مرة', PUR.bounty]); total += PUR.bounty; }
+  else {
+    if (STUNT.coins > 0) { rows.push(['رادار ومناطق انزلاق · ' + (STUNT.trapsPaid + STUNT.driftPaid) + ' مرة', STUNT.coins]); total += STUNT.coins; }
+    if (PUR.bounty > 0) { rows.push(['هروب من الشرطة · ' + PUR.escaped + ' مرة', PUR.bounty]); total += PUR.bounty; }
+  }
   let gemAward = !player.finished ? RACE_GEMS.dnf : (me === 1 ? RACE_GEMS.win : me <= 3 ? RACE_GEMS.podium : RACE_GEMS.finish);
   if (PUR.busted) gemAward = 0;   /* a busted race pays no gems */
   const raceId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, '') : (String(Date.now()) + Math.random().toString(36).slice(2, 8));
@@ -1946,7 +1949,7 @@ function simulate(dt) {
     for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) carCollide(cars[a], cars[b]);
   }
   if (run) itemsUpdate(dt);
-  if (state === 'race') purUpdate(dt);
+  if (state === 'race') { purUpdate(dt); stuntUpdate(dt); }
   // visuals per car
   for (const c of cars) {
     const f = trackFrame(c.idx); if (c.fly) { c.fly.t += dt; c.fly.vy -= 26 * dt; c.fly.y += c.fly.vy * dt; if (c.fly.y <= 0 && c.fly.vy < 0) c.fly = null; } c.root.position.set(c.x, c.y + (c.fly ? c.fly.y : 0), c.z); c.root.rotation.y = c.h; const acc = (c.speed - (c.lsp === undefined ? c.speed : c.lsp)) / Math.max(dt, 1e-3); c.lsp = c.speed; if (c.sy === undefined) { c.sy = 0; c.sv = 0; c.lbump = 0; c.lboost = false; }
@@ -2106,15 +2109,33 @@ function purClear() {
 
 /* one cruiser: the same car body the player races, in police paint, with a light bar on the
    roof and the two beacons that make it readable at 200 metres */
+/* the body is one merged mesh with a colour per vertex, so the livery is painted straight into
+   those colours: white panels with a dark band across the doors, which is what makes a patrol car
+   readable at speed. The wheels and glass are separate meshes and keep their own colours. */
+function purLivery(c) {
+  let body = null, best = 0;
+  c.m.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position && o.geometry.attributes.color) { const n = o.geometry.attributes.position.count; if (n > best) { best = n; body = o; } } });
+  if (!body) return;
+  const g = body.geometry.clone();   /* clone first: the model clone shares geometry with every other car */
+  const pos = g.attributes.position, col = g.attributes.color;
+  g.computeBoundingBox(); const bb = g.boundingBox, lo = bb.min.y, h = Math.max(0.001, bb.max.y - bb.min.y);
+  const white = new THREE.Color(0xf4f7fc), dark = new THREE.Color(0x12141a);
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const cc = (y > lo + h * 0.24 && y < lo + h * 0.58) ? dark : white;   /* the band sits across the doors */
+    col.setXYZ(i, cc.r, cc.g, cc.b);
+  }
+  col.needsUpdate = true;
+  body.geometry = g;
+  body.material = body.material.clone();
+  body.material.color = new THREE.Color(0xffffff);
+  body.material.vertexColors = true;
+}
 function purCop(i) {
   const src = models[(S.car + 2 + i) % Math.max(1, models.length)] || models[0];
   const c = new Car(src, false, 'شرطة');
   c.livery = true; c.side = i % 2 ? 1 : -1; c.copId = i;
-  c.m.traverse((o) => {
-    if (!o.isMesh || !o.material) return;
-    const m = o.material.clone(); m.color = new THREE.Color(0xdde6f5);   /* white over the body colours: a patrol livery, not a racer */
-    o.material = m;
-  });
+  purLivery(c);
   /* the bar is sized and placed off the car's own bounding box, not off a guessed height:
      the nine bodies are different shapes and a fixed y put it inside the roof of the low ones */
   const bb = new THREE.Box3().setFromObject(c.m);
@@ -2131,7 +2152,8 @@ function purCop(i) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(glows[k], halos[k]), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
     sp.position.set(k ? halfW * 0.56 : -halfW * 0.56, 0.10, 0); sp.scale.set(3.4, 3.4, 1); bar.add(sp); lamps.push(sp);
   }
-  bar.position.set(0, top, zc); c.tilt.add(bar); c.bar = bar; c.lamps = lamps;
+  for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.07), shell.material); post.position.set(sx * halfW * 0.72, -0.16, 0); bar.add(post); }
+  bar.position.set(0, top + 0.10, zc); c.tilt.add(bar); c.bar = bar; c.lamps = lamps;
   addTag(c);   /* the plate above the roof: he can see what is chasing him */
   return c;
 }
@@ -2257,6 +2279,133 @@ function purUpdate(dt) {
   if (PUR.bust >= 1) { purBust(); return; }
   purHudPaint();
 }
+
+/* ===== PAID ROAD: speed traps and drift zones =====
+   Three radar gates and one marked drift section on every road. Passing a gate above the
+   threshold pays, and so does holding a slide through the zone; both keep a personal best per
+   country. The money is added to the same race payout the game already sends, as its own row,
+   so the server sees one earn_race call and nothing new. */
+const STUNT = { traps: [], zone: null, group: null, coins: 0, trapsPaid: 0, driftPaid: 0, driftT: 0, inZone: false, lastIdx: 0, best: {} };
+const STUNT_TRAP_FRACS = [0.16, 0.47, 0.79];
+const STUNT_ZONE = [0.60, 0.705];
+const STUNT_TRAP_KMH = 120, STUNT_TRAP_BIG = 165;     /* over the first pays 20, over the second pays 40 */
+function stuntBestAll() { try { return JSON.parse(localStorage.getItem('ar-stunt') || '{}') || {}; } catch (e) { return {}; } }
+function stuntBest(k) { const a = stuntBestAll()[S.env] || {}; return a[k] || 0; }
+function stuntBestSet(k, v) { const a = stuntBestAll(); a[S.env] = a[S.env] || {}; if (!a[S.env][k] || v > a[S.env][k]) { a[S.env][k] = v; try { localStorage.setItem('ar-stunt', JSON.stringify(a)); } catch (e) { } return true; } return false; }
+
+function stuntTex(kind) {
+  return canvasTex(512, 160, (g, w, h) => {
+    if (kind === 'trap') {
+      g.fillStyle = '#111827'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#f4f7fc'; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10);
+      g.strokeStyle = '#e3342f'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16);
+      g.fillStyle = '#fff'; g.font = '900 62px Cairo,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('رادار السرعة', w / 2, 58);
+      g.fillStyle = '#ffd34a'; g.font = '900 44px Arial';
+      g.fillText('SPEED TRAP', w / 2, 118);
+    } else {
+      g.fillStyle = '#0b3b4a'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ffd34a'; g.font = '900 58px Cairo,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('منطقة الانزلاق', w / 2, 56);
+      g.fillStyle = '#7ff0ff'; g.font = '900 42px Arial';
+      g.fillText('DRIFT ZONE', w / 2, 116);
+    }
+  });
+}
+
+function buildStunts() {
+  if (STUNT.group) { scene.remove(STUNT.group); }
+  STUNT.group = new THREE.Group(); scene.add(STUNT.group);
+  STUNT.traps.length = 0; STUNT.zone = null;
+  const gateTex = stuntTex('trap'), zoneTex = stuntTex('zone');
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x1b1f2a, roughness: 0.6, metalness: 0.3 });
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xffd34a });
+  const W = ROAD + 1.6;
+  for (const fr of STUNT_TRAP_FRACS) {
+    const i = Math.floor(fr * NN) % NN, f = trackFrame(i);
+    const g = new THREE.Group();
+    g.position.set(f.x, f.y, f.z); g.rotation.y = Math.atan2(f.tx, f.tz);
+    for (const sx of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.34, 5.6, 0.34), postMat);
+      post.position.set(sx * W, 2.8, 0); g.add(post);
+      for (let k = 0; k < 3; k++) { const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.4), lampMat); lamp.position.set(sx * W, 1.2 + k * 1.5, 0); g.add(lamp); }
+    }
+    const ban = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, 1.9), new THREE.MeshBasicMaterial({ map: gateTex, side: THREE.DoubleSide, transparent: true }));
+    ban.position.set(0, 5.0, 0); ban.rotation.y = Math.PI;   /* the group faces the way the road runs, so the banner turns round to face the driver coming at it */ g.add(ban);
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, 0.7), new THREE.MeshBasicMaterial({ color: 0xffd34a, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
+    strip.rotation.x = -Math.PI / 2; strip.position.set(0, 0.06, 0); g.add(strip);
+    STUNT.group.add(g);
+    STUNT.traps.push({ i, x: f.x, z: f.z, g });
+  }
+  /* the drift section: a tinted strip with a chevron edge on both sides, plus a banner at its mouth */
+  const i0 = Math.floor(STUNT_ZONE[0] * NN) % NN, i1 = Math.floor(STUNT_ZONE[1] * NN) % NN;
+  const coneMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.7 });
+  const coneGeo = new THREE.ConeGeometry(0.34, 1.0, 8);
+  const zoneMat = new THREE.MeshBasicMaterial({ color: 0x2fc7d8, transparent: true, opacity: 0.20, depthWrite: false, blending: THREE.AdditiveBlending });
+  for (let i = i0; i < i0 + ((i1 - i0 + NN) % NN); i += 3) {
+    const k = i % NN, f = trackFrame(k);
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(ROAD * 2, SP * 3.2), zoneMat);
+    q.rotation.order = 'YXZ'; q.rotation.set(-Math.PI / 2, Math.atan2(f.tx, f.tz), 0);   /* flat on the road and lined up with it: X first lays the quad down, then Y turns it to the road's heading */
+    q.position.set(f.x, f.y + 0.045, f.z); STUNT.group.add(q);
+    if ((i - i0) % 9 === 0) for (const sx of [-1, 1]) {
+      const cone = new THREE.Mesh(coneGeo, coneMat);
+      cone.position.set(f.x + f.rx * sx * (ROAD + 0.8), f.y + 0.5, f.z + f.rz * sx * (ROAD + 0.8));
+      STUNT.group.add(cone);
+    }
+  }
+  { const f = trackFrame(i0);
+    const ban = new THREE.Mesh(new THREE.PlaneGeometry(ROAD * 2.1, 1.7), new THREE.MeshBasicMaterial({ map: zoneTex, side: THREE.DoubleSide, transparent: true }));
+    ban.position.set(f.x, f.y + 4.4, f.z); ban.rotation.y = Math.atan2(f.tx, f.tz) + Math.PI; STUNT.group.add(ban);
+    for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.4, 0.28), postMat); post.position.set(f.x + f.rx * sx * (ROAD + 1.1), f.y + 2.2, f.z + f.rz * sx * (ROAD + 1.1)); STUNT.group.add(post); }
+  }
+  STUNT.zone = { i0, i1 };
+}
+
+function stuntReset() { STUNT.coins = 0; STUNT.trapsPaid = 0; STUNT.driftPaid = 0; STUNT.driftT = 0; STUNT.inZone = false; STUNT.lastIdx = player ? player.idx : 0; }
+
+function stuntCrossed(prev, idx, i) {
+  if (prev === idx) return false;
+  if (prev < idx) return i > prev && i <= idx;
+  return i > prev || i <= idx;   /* the line was crossed the other way round the lap */
+}
+function stuntInZone(idx) {
+  if (!STUNT.zone) return false;
+  const { i0, i1 } = STUNT.zone;
+  return i0 <= i1 ? (idx >= i0 && idx <= i1) : (idx >= i0 || idx <= i1);
+}
+
+function stuntUpdate(dt) {
+  const p = player; if (!p || state !== 'race') return;
+  const prev = STUNT.lastIdx, idx = p.idx;
+  if (prev === idx) return;
+  /* ---- radar gates ---- */
+  for (const t of STUNT.traps) {
+    if (!stuntCrossed(prev, idx, t.i)) continue;
+    const kmh = Math.round(p.speed * 3.9);
+    if (kmh < STUNT_TRAP_KMH) { flashMsg('رادار: ' + kmh + ' كم/س · محتاج ' + STUNT_TRAP_KMH); continue; }
+    const pay = kmh >= STUNT_TRAP_BIG ? 40 : 20;
+    STUNT.coins += pay; STUNT.trapsPaid++;
+    const rec = stuntBestSet('trap', kmh);
+    hitBanner('رادار · ' + kmh + ' كم/س  +' + pay, 'ok'); sfx('pick');
+    if (rec) flashMsg('أسرع رقم عند الرادار');
+  }
+  /* ---- drift zone: hold the slide for as long as you can, the meter pays on the way out ---- */
+  const inZ = stuntInZone(idx);
+  if (inZ && Math.abs(p.slip) > 4.5 && p.speed > 22) STUNT.driftT += dt;
+  if (STUNT.inZone && !inZ) {
+    if (STUNT.driftT >= 0.9) {
+      const pay = Math.min(60, Math.round(STUNT.driftT * 9));
+      STUNT.coins += pay; STUNT.driftPaid++;
+      const rec = stuntBestSet('drift', Math.round(STUNT.driftT * 10) / 10);
+      hitBanner('انزلاق ' + STUNT.driftT.toFixed(1) + ' ث  +' + pay, 'ok'); sfx('pick');
+      if (rec) flashMsg('أطول انزلاق ليك');
+    }
+    STUNT.driftT = 0;
+  }
+  STUNT.inZone = inZ;
+  STUNT.lastIdx = idx;
+}
+window.__stunt = STUNT;   /* diag */
 
 /* ---------- boot ---------- */
 let busyN = 0, busyT = 0;
