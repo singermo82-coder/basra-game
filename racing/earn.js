@@ -17,6 +17,7 @@
   const SB = 'https://fmqseuzljkuzpwawmdud.supabase.co/rest/v1/rpc/';
   const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtcXNldXpsamt1enB3YXdtZHVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MDg0MjMsImV4cCI6MjExMTE4NDQyM30.WdBy-yc_VCteR6-qaimY9wj3aaJipNwz1hcWNj9NO_o';
   const TTL = 9000;                  /* ms a call may hang before it counts as offline */
+  const BOOT_TTL = 4000;             /* the boot call gets a shorter leash: the menu must never wait on it */
   const LSID = 'ar-earn-id';         /* this device's secret, never leaves the device but as a hash */
   const LSC = 'ar-earn-c';           /* last state the server gave us */
   const LSQ = 'ar-earn-q';           /* intents that have not been confirmed yet */
@@ -66,9 +67,10 @@
   }
 
   /* --------------------------------------------------------------- wire ---- */
-  function rpc(fn, body) {
+  function rpc(fn, body, ms) {
+    const ttl = ms || TTL;
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = ctl ? setTimeout(() => { try { ctl.abort(); } catch (e) { } }, TTL) : null;
+    const timer = ctl ? setTimeout(() => { try { ctl.abort(); } catch (e) { } }, ttl) : null;
     return fetch(SB + fn, {
       method: 'POST',
       cache: 'no-store',
@@ -128,7 +130,9 @@
       }
       localStorage.setItem(LSC, JSON.stringify({
         coins: S.coins, gems: S.gems, owned: S.owned, items: S.items, daily: S.daily,
-        streak: S.streak, next: S.next, bonus: S.bonus, country: S.country, race_wins: S.race_wins, t: Date.now()
+        streak: S.streak, next: S.next, bonus: S.bonus, country: S.country, race_wins: S.race_wins,
+        /* the code and the name are cached too: racing.html's recovery banner shows them when the game itself cannot start */
+        code: S.code, name: S.name, t: Date.now()
       }));
     } catch (e) { }
   }
@@ -216,14 +220,20 @@
         paint();
       }
       /* no name is ever pushed on boot: the profile is the authority, the device only displays it */
-      rpc('earn_boot', { p_secret: secret(), p_legacy: legacy, p_name: '' })
+      let bootDone = false;
+      const offlineNow = () => { if (bootDone) return; bootDone = true; S.online = false; paint(); emit('offline', null); resolve(S); };
+      /* a request that never settles, or a body that never finishes reading, cannot hold the boot: 4s and the game goes on offline */
+      const guard = setTimeout(offlineNow, BOOT_TTL + 500);
+      rpc('earn_boot', { p_secret: secret(), p_legacy: legacy, p_name: '' }, BOOT_TTL)
         .then((st) => {
-          if (st && st.ok) { S.online = true; S.booted = true; apply(st); }
-          else { S.online = false; paint(); }
+          if (bootDone) return;
+          clearTimeout(guard);
+          if (st && st.ok) { bootDone = true; S.online = true; S.booted = true; apply(st); }
+          else { bootDone = true; S.online = false; paint(); }
           resolve(S);
           if (qRead().length) flush();
         })
-        .catch(() => { S.online = false; paint(); emit('offline', null); resolve(S); });
+        .catch(() => { clearTimeout(guard); offlineNow(); });
     });
     return bootP;
   }

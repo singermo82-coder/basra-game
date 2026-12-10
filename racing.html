@@ -2,6 +2,52 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<!-- a service worker left behind by another page on this origin can serve a stale copy of this page and of racing/*,
+     so it is unregistered and its caches dropped before a single asset is requested -->
+<script data-ar-sw="1">try{if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){for(var i=0;i<rs.length;i++){try{rs[i].unregister()}catch(e){}}}).catch(function(){})}}catch(e){}
+try{if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<ks.length;i++){try{caches.delete(ks[i])}catch(e){}}}).catch(function(){})}catch(e){}</script>
+<script data-ar-recover="1">/* a home-screen shortcut is its own storage: if this page will not open, this classic script still runs before the module graph
+   and can show the account code the player needs to carry the account to Safari or Chrome. nothing here touches the game. */
+(function(){
+ var KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtcXNldXpsamt1enB3YXdtZHVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MDg0MjMsImV4cCI6MjExMTE4NDQyM30.WdBy-yc_VCteR6-qaimY9wj3aaJipNwz1hcWNj9NO_o';
+ var SB='https://fmqseuzljkuzpwawmdud.supabase.co/rest/v1/rpc/earn_boot';
+ function up(){try{if(window.__race&&(window.__race.ready||window.__race.state))return true}catch(e){}var l=document.getElementById('loading');return !!(l&&l.classList&&l.classList.contains('ready'))}
+ function ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
+ function box(code){
+  if(document.getElementById('arRecover'))return;
+  var d=document.createElement('div');d.id='arRecover';
+  d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:2147483000;padding:14px 14px 18px;background:#160a26;border-top:2px solid #ffd45a;color:#f2e6d2;font-family:Cairo,sans-serif;direction:rtl;text-align:center;box-shadow:0 -8px 24px rgba(0,0,0,.5)';
+  d.innerHTML='<div style="font:800 13px/18px Cairo,sans-serif;opacity:.9;margin-bottom:6px">كود حسابك</div>'
+   +'<div style="font:900 30px/36px Cairo,sans-serif;color:#ffd45a;letter-spacing:6px;direction:ltr" id="arRecoverCode"></div>'
+   +'<div style="display:flex;gap:8px;margin:10px 0 8px"><button id="arRecoverCopy" style="flex:1;min-height:44px;border:0;border-radius:12px;background:linear-gradient(180deg,#ff3d3d,#9c0b0b);color:#fff;font:900 15px/1 Cairo,sans-serif;cursor:pointer">انسخ الكود</button>'
+   +'<button id="arRecoverX" style="flex:0 0 auto;width:44px;min-height:44px;border:1px solid rgba(255,255,255,.25);border-radius:12px;background:transparent;color:#f2e6d2;font:900 16px/1 Cairo,sans-serif;cursor:pointer">×</button></div>'
+   +'<div style="font:700 11.5px/17px Cairo,sans-serif;opacity:.85">افتح اللعبة في سفاري أو كروم، وفي الإعدادات الصق الكود واضغط «استرجاع». الكود ده هو حسابك كله: العملات والانتصارات والاسم.</div>';
+  document.body.appendChild(d);
+  document.getElementById('arRecoverCode').textContent=code;
+  var btn=document.getElementById('arRecoverCopy');
+  btn.onclick=function(){
+   var t=code;
+   try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);btn.textContent='اتنسخ ✓';return}}catch(e){}
+   try{var r=document.createRange();r.selectNodeContents(document.getElementById('arRecoverCode'));var sel=getSelection();sel.removeAllRanges();sel.addRange(r);document.execCommand('copy');btn.textContent='اتنسخ ✓'}catch(e){btn.textContent='اضغط مطوّل وانسخ'}
+  };
+  document.getElementById('arRecoverX').onclick=function(){try{d.parentNode.removeChild(d)}catch(e){}};
+  var iv=setInterval(function(){if(up()){clearInterval(iv);try{d.parentNode.removeChild(d)}catch(e){}}},1000);
+ }
+ setTimeout(function(){
+  try{
+   if(up())return;
+   var sid=ls('ar-earn-id');if(!sid)return;
+   var c=null;try{var j=JSON.parse(ls('ar-earn-c')||'null');if(j&&j.code)c=String(j.code)}catch(e){}
+   if(c){box(c);return}
+   var ctl=window.AbortController?new AbortController():null;
+   var t=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},5000):null;
+   fetch(SB,{method:'POST',cache:'no-store',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({p_secret:sid,p_legacy:null,p_name:''}),signal:ctl?ctl.signal:undefined})
+    .then(function(r){if(t)clearTimeout(t);return r&&r.ok?r.json():null})
+    .then(function(st){if(st&&st.code&&!up())box(String(st.code))})
+    .catch(function(){if(t)clearTimeout(t)});
+  }catch(e){}
+ },6000);
+})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#1b1230">
 <title>ARAB RUSH</title>
@@ -473,11 +519,11 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 #loading.ready #spBtns{display:flex}
 #spBtns{background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.55));border-radius:18px}
 </style>
-<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab144"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
+<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab146"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
-<meta name="ar-build" content="tab145">
+<meta name="ar-build" content="tab146">
 <script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and, when it is behind, reloads itself on a url the cache cannot answer - twice at most, then it stays */
-(function(){try{var B='tab145';window.AR_BUILD=B;
+(function(){try{var B='tab146';window.AR_BUILD=B;
 fetch('racing/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
 if(!v||!v.build||v.build===B)return;
 /* two tries at most, each on a url the cache cannot answer, then settle on the page we already have */
@@ -631,16 +677,22 @@ addEventListener('resize',placeHs);
 if(hs)hs.addEventListener('click',function(e){e.stopPropagation();if(!rdy)return;hide();var sb=document.getElementById('setBtn');if(sb)sb.click()});
 var st=document.getElementById('loadStall'),rt=document.getElementById('loadRetry'),sm=document.getElementById('loadStallMsg');
 function stall(m){if(sm)sm.textContent=m;if(st)st.style.display='flex'}
-window.__bootFail=function(m){mark('failed');stall(m||'حصلت مشكلة في التحميل')};
+window.__bootFail=function(m){mark('failed');
+ /* if the module never ran at all, this is a browser problem, not a slow network: say where to open it */
+ var bs=(window.__boot&&window.__boot.step)||'';
+ if(!window.__race&&(bs==='html'||bs==='module')){m='الصفحة دي مش بتفتح في المتصفح اللي انت فيه. افتح اللعبة في سفاري أو كروم من اللينك: '+'<bdi dir="ltr">'+location.origin+'/basra-game/racing.html</bdi>'}
+ stall(m||'حصلت مشكلة في التحميل')};
+/* an in-app browser that never runs the module gets the actionable line in 6s, not 30s of stall-then-retry */
+try{if(/FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger/i.test(navigator.userAgent||'')||!('serviceWorker' in navigator)){setTimeout(function(){if(!window.__race&&window.__boot&&(window.__boot.step==='html'||window.__boot.step==='module')){window.__inAppStall=1;window.__bootFail('')}},6000)}}catch(e){}
 if(rt)rt.addEventListener('click',function(e){e.stopPropagation();try{sessionStorage.removeItem('aq-boot-retry')}catch(x){}location.reload()});
-setTimeout(function(){if(rdy||!st)return;var step=(window.__boot&&window.__boot.step)||'?';
+setTimeout(function(){if(window.__inAppStall)return;if(rdy||!st)return;var step=(window.__boot&&window.__boot.step)||'?';
  if(!window.__race&&step==='html'){
   var ents=performance.getEntriesByType('resource')||[],gj=null;
   for(var i=0;i<ents.length;i++){if(/game\.js/.test(ents[i].name))gj=ents[i]}
   var fetched=!!(gj&&gj.responseEnd>0);
   if(!fetched){stall('اللعبة ما اشتغلتش ('+step+'). بنحاول تاني…');
    try{if(!sessionStorage.getItem('aq-boot-retry')){sessionStorage.setItem('aq-boot-retry','1');setTimeout(function(){location.reload()},1500)}}catch(e){}}
-  else{stall('اللعبة ما اشتغلتش ('+step+'). اقفل التابات التانية وافتح اللعبة تاني')}}
+  else{stall('اللعبة ما اشتغلتش ('+step+'). اقفل التابات التانية، ولو ما اشتغلتش افتحها في سفاري أو كروم من اللينك: '+location.origin+'/basra-game/racing.html')}}
  else{stall('التحميل واقف عند: '+step+(window.__err?(' - '+String(window.__err).slice(0,90)):''))}},30000);
 tick();})();
 </script>
@@ -762,9 +814,9 @@ tick();})();
   tick();
 })();
 </script>
-<script src="./racing/earn.js?v=tab144"></script>
-<script src="./racing/daily.js?v=tab144"></script>
-<script type="module" src="./racing/game.js?v=tab144"></script>
+<script src="./racing/earn.js?v=tab146"></script>
+<script src="./racing/daily.js?v=tab146"></script>
+<script type="module" src="./racing/game.js?v=tab146"></script>
 <script>try{localStorage.setItem('aq-sw-off','1')}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.getRegistrations().then(function(rs){for(var i=0;i<rs.length;i++){try{rs[i].unregister()}catch(e){}}}).catch(function(){});if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<ks.length;i++){try{caches.delete(ks[i])}catch(e){}}}).catch(function(){});})</script>
 <style>

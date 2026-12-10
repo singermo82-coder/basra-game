@@ -34,7 +34,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canvas = $('#gl');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: QSET[qLevel].aa, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!Q.get('shot') }); }
-catch (e) { if (window.__bootFail) window.__bootFail('المتصفح مش قادر يشغّل الرسم 3D. اقفل التابات التانية وافتح اللعبة تاني'); throw e; }
+catch (e) { if (window.__bootFail) window.__bootFail('المتصفح ده مش قادر يشغّل الرسم 3D. لو اللعبة مفتوحة جوه تطبيق (فيسبوك أو غيره)، افتحها في سفاري أو كروم من اللينك: ' + location.origin + '/basra-game/racing.html'); throw e; }
 try { if (window.__bootMark) window.__bootMark('renderer'); } catch (e) {}
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -143,7 +143,7 @@ scene.fog = new THREE.Fog(FOG, 140, 1150);
 scene.background = FOG;
 let MAXANI = 4;
 try { MAXANI = renderer.capabilities.getMaxAnisotropy(); }
-catch (e) { if (window.__bootFail) window.__bootFail('المتصفح مش قادر يقرا إمكانيات الرسم 3D'); throw e; }
+catch (e) { if (window.__bootFail) window.__bootFail('المتصفح مش قادر يقرا إمكانيات الرسم 3D. افتح اللعبة في سفاري أو كروم من اللينك: ' + location.origin + '/basra-game/racing.html'); throw e; }
 try { if (window.__bootMark) window.__bootMark('capabilities'); } catch (e) {}
 
 /* ===== LAPTOP GRAPHICS TIER: pixel ratio (this block + autoRes below are the change) =====
@@ -2794,7 +2794,8 @@ async function ensureVeh(v) {
 async function boot() {
   if (window.DAILY) DAILY.bootRestore(S);   /* تحدي اليوم: لو اللعبة اتقفلت وسط التحدي رجّع اختيارات اللاعب */
   walletApply(); resize(); addEventListener('resize', resize); applyQuality(); mmInit();
-  if (window.EARN) { EARN.ready.then(() => { buildMenu(); buildGarage(); }); addEventListener('earn:state', () => { if (storeEl && storeEl.classList.contains('on')) drawStore(); if (document.getElementById('gar')) buildGarage(); }); }
+  /* the earning layer is a bonus, never a gate: if it has not answered in 4s the menu is built anyway */
+  if (window.EARN) { Promise.race([EARN.ready, new Promise((r) => setTimeout(r, 4000))]).then(() => { buildMenu(); buildGarage(); }); addEventListener('earn:state', () => { if (storeEl && storeEl.classList.contains('on')) drawStore(); if (document.getElementById('gar')) buildGarage(); }); }
   vmodels.kart = buildKarts(CAR_HEX); useVeh(); buildMenu();
   try { if (window.__bootMark) window.__bootMark('menu'); } catch (e) {}
   // the splash art is 16:9 and the screen is not, so a blurred cover copy of the same image sits
@@ -4087,9 +4088,22 @@ function openSettings() {
        shown here only, never in a room, a board or a link someone else can read. */
     const codeLab = mk('div', 'left:352px;top:500px;width:286px;height:14px;font:800 11px/14px Cairo,sans-serif;color:#cfd4da;opacity:.85;text-align:center;direction:rtl');
     codeLab.textContent = 'كود حسابك';
-    const idLine = mk('div', 'left:352px;top:514px;width:286px;height:32px;font:900 24px/32px Cairo,sans-serif;color:#ffd45a;text-align:center;direction:ltr;letter-spacing:5px;overflow:hidden;white-space:nowrap');
+    const idLine = mk('div', 'left:352px;top:514px;width:216px;height:32px;font:900 24px/32px Cairo,sans-serif;color:#ffd45a;text-align:center;direction:ltr;letter-spacing:5px;overflow:hidden;white-space:nowrap');
     const idHint = mk('div', 'left:352px;top:546px;width:286px;height:14px;font:700 10px/14px Cairo,sans-serif;color:#cfd4da;opacity:.8;text-align:center;direction:rtl');
     idHint.textContent = 'احتفظ بيه · بيه ترجع حسابك على أي متصفح أو جهاز';
+    /* the code with a button that copies it: losing this is exactly how an account gets stranded */
+    const idCopy = mk('button', 'left:574px;top:514px;width:64px;height:32px;border:1px solid rgba(255,212,90,.45);border-radius:10px;cursor:pointer;background:rgba(255,212,90,.12);color:#ffd45a;font:800 12px/1 Cairo,sans-serif');
+    idCopy.id = 'setCodeCopy'; idCopy.type = 'button'; idCopy.textContent = 'نسخ';
+    const idFlash = (msg, col, back) => { idHint.textContent = msg; idHint.style.color = col; if (back) setTimeout(() => { idHint.textContent = back; idHint.style.color = ''; }, 2600); };
+    const idDoCopy = () => {
+      const t = String(idLine.textContent || '').replace(/[^A-Z0-9]/g, '');
+      const BACK = 'احتفظ بيه · بيه ترجع حسابك على أي متصفح أو جهاز';
+      if (t.length < 6) { idFlash('الكود لسه مجاش', '#ff9b8a', BACK); return; }
+      const done = () => idFlash('اتنسخ ✓ احتفظ بيه في مكان آمن', '#9be08a', BACK);
+      try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t); done(); return; } } catch (e) { }
+      try { const r = document.createRange(); r.selectNodeContents(idLine); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); document.execCommand('copy'); done(); } catch (e) { idFlash('اضغط على الكود وانسخه بإيدك', '#ff9b8a', BACK); }
+    };
+    idCopy.onclick = (e) => { if (e && e.stopPropagation) e.stopPropagation(); try { sfx('click'); } catch (er) { } idDoCopy(); };
     const rIn = mk('input', 'left:352px;top:564px;width:176px;height:32px;box-sizing:border-box;border-radius:10px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#fff;font:800 14px/1 Cairo,sans-serif;padding:0 10px;direction:ltr;text-align:center;letter-spacing:2px;text-transform:uppercase');
     rIn.id = 'setCode'; rIn.maxLength = 12; rIn.placeholder = 'الصق الكود'; rIn.autocomplete = 'off';
     const rBtn = mk('button', 'left:534px;top:564px;width:104px;height:32px;border:0;border-radius:10px;cursor:pointer;background:linear-gradient(180deg,#ff3d3d,#9c0b0b);color:#fff;font:900 13px/1 Cairo,sans-serif');
@@ -4122,6 +4136,7 @@ function openSettings() {
     rBtn.onclick = () => { try { sfx('click'); } catch (e) { } doRestore(rIn.value); };
     rIn.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); doRestore(rIn.value); } };
     idPaint();
+    idLine.style.cursor = 'pointer'; idLine.onclick = () => { try { sfx('click'); } catch (e) { } idDoCopy(); };
     window.__idPaint = idPaint;
     window.__doRestore = doRestore;
     /* the plate, changeable here at any time: his own choice, nothing is verified */
@@ -4490,7 +4505,7 @@ setTimeout(warnBoot, 1600);
       });
     } catch (e) { }
   };
-  try { (window.EARN && EARN.ready ? EARN.ready : Promise.resolve()).then(() => setTimeout(run, 60)); } catch (e) { setTimeout(run, 1200); }
+  try { (window.EARN && EARN.ready ? Promise.race([EARN.ready, new Promise((r) => setTimeout(r, 4000))]) : Promise.resolve()).then(() => setTimeout(run, 60)); } catch (e) { setTimeout(run, 1200); }
 })();
 
 /* ---------- first run: one dismissible screen saying what this is and how to play with friends, never again ---------- */
@@ -4528,7 +4543,7 @@ setTimeout(warnBoot, 1600);
     el = document.createElement('div');
     el.id = 'introSheet';
     el.style.cssText = 'position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,4,18,.74);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);direction:rtl';
-    el.innerHTML = '<div style="width:min(340px,88vw);border-radius:18px;border:1px solid rgba(244,197,111,.35);background:rgba(24,12,40,.97);padding:18px;text-align:center;font-family:Cairo,sans-serif;color:#f2e6d2"><b style="display:block;color:#ffd45a;font-size:17px;margin-bottom:8px">إيه اللعبة دي؟</b><p style="margin:0 0 12px;font-size:14px;line-height:1.75">سباق سيارات سريع على موبايلك. تلعب لوحدك ضد الكمبيوتر، أو أونلاين مع صحابك: اعمل غرفة وابعت الكود أو اللينك على واتساب، وأول ما تدخلوا اضغط «ابدأ».</p><div style="margin:0 0 12px;text-align:right"><div style="font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px">اسمك · بيظهر في الترتيب والغرف</div><div style="display:flex;gap:6px;align-items:center"><input id="introName" maxlength="16" autocomplete="off" style="flex:1;min-width:0;min-height:46px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#fff;font:800 16px/1 Cairo,sans-serif;padding:0 12px;direction:rtl;text-align:right"><button id="introRoll" aria-label="اسم تاني" style="flex:0 0 auto;width:46px;min-height:46px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#ffd45a;font:800 18px/1 Cairo,sans-serif;cursor:pointer">↻</button></div></div><div style="margin:0 0 12px;text-align:right"><div style="font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px">بلدك · تختارها انت، وتقدر تغيّرها من الإعدادات</div><div id="introCtry" style="display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch"></div></div><button id="introGo" class="go" style="width:100%;min-height:46px;font-weight:900;font-size:17px;margin-bottom:8px">العب مع صحابك</button><button id="introOk" style="width:100%;min-height:40px;font-weight:800">تمام</button></div>';
+    el.innerHTML = '<div style="width:min(340px,88vw);border-radius:18px;border:1px solid rgba(244,197,111,.35);background:rgba(24,12,40,.97);padding:18px;text-align:center;font-family:Cairo,sans-serif;color:#f2e6d2"><b style="display:block;color:#ffd45a;font-size:17px;margin-bottom:8px">إيه اللعبة دي؟</b><p style="margin:0 0 12px;font-size:14px;line-height:1.75">سباق سيارات سريع على موبايلك. تلعب لوحدك ضد الكمبيوتر، أو أونلاين مع صحابك: اعمل غرفة وابعت الكود أو اللينك على واتساب، وأول ما تدخلوا اضغط «ابدأ».</p><div style="margin:0 0 12px;text-align:right"><div style="font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px">اسمك · بيظهر في الترتيب والغرف</div><div style="display:flex;gap:6px;align-items:center"><input id="introName" maxlength="16" autocomplete="off" style="flex:1;min-width:0;min-height:46px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#fff;font:800 16px/1 Cairo,sans-serif;padding:0 12px;direction:rtl;text-align:right"><button id="introRoll" aria-label="اسم تاني" style="flex:0 0 auto;width:46px;min-height:46px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#ffd45a;font:800 18px/1 Cairo,sans-serif;cursor:pointer">↻</button></div></div><div style="margin:0 0 12px;text-align:right"><div style="font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px">بلدك · تختارها انت، وتقدر تغيّرها من الإعدادات</div><div id="introCtry" style="display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch"></div></div><div style="margin:0 0 10px"><button id="introCode" type="button" style="background:none;border:0;color:#cfd4da;font:800 12px/18px Cairo,sans-serif;text-decoration:underline;cursor:pointer;padding:2px">عندك كود حسابك؟</button></div><div id="introCodeRow" style="display:none;margin:0 0 12px;text-align:right"><div style="font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px">الصق كود حسابك القديم</div><div style="display:flex;gap:6px;align-items:center"><input id="introCodeIn" maxlength="12" autocomplete="off" placeholder="XXXXXX" style="flex:1;min-width:0;min-height:46px;border-radius:12px;border:1px solid rgba(255,212,90,.45);background:rgba(255,255,255,.07);color:#fff;font:900 16px/1 Cairo,sans-serif;padding:0 12px;direction:ltr;text-align:center;letter-spacing:3px;text-transform:uppercase"><button id="introCodeGo" type="button" style="flex:0 0 auto;min-height:46px;padding:0 14px;border:0;border-radius:12px;cursor:pointer;background:linear-gradient(180deg,#ff3d3d,#9c0b0b);color:#fff;font:900 14px/1 Cairo,sans-serif">استرجاع</button></div><div id="introCodeMsg" style="font:800 11px/16px Cairo,sans-serif;color:#ff9b8a;margin-top:6px;min-height:16px"></div></div><button id="introGo" class="go" style="width:100%;min-height:46px;font-weight:900;font-size:17px;margin-bottom:8px">العب مع صحابك</button><button id="introOk" style="width:100%;min-height:40px;font-weight:800">تمام</button></div>';
     document.body.appendChild(el);
     /* the plate is his own pick: the network only decides what is selected when the card opens */
     let pick = ctryNow();
@@ -4554,6 +4569,26 @@ setTimeout(warnBoot, 1600);
     };
     paintCtry();
     el.querySelector('#introOk').onclick = () => { sfx('click'); done(pick); };
+    /* the account can live in an old home-screen shortcut: its code carries it to this browser */
+    const cRow = el.querySelector('#introCodeRow'), cIn = el.querySelector('#introCodeIn'), cMsg = el.querySelector('#introCodeMsg');
+    el.querySelector('#introCode').onclick = () => { sfx('click'); cRow.style.display = cRow.style.display === 'none' ? 'block' : 'none'; if (cRow.style.display === 'block') { try { cIn.focus(); } catch (e) { } } };
+    const cSay = (t, ok) => { if (cMsg) { cMsg.textContent = t; cMsg.style.color = ok ? '#9be08a' : '#ff9b8a'; } };
+    const cGo = () => {
+      const v = String(cIn.value || '').trim();
+      if (!v) { cSay('اكتب الكود الأول', false); return; }
+      if (!(window.EARN && EARN.restore)) { cSay('مش متاح دلوقتي', false); return; }
+      cSay('بسترجع…', true);
+      EARN.restore(v).then((r) => {
+        if (r && r.ok) { cSay('رجعت لحسابك، بفتح اللعبة تاني…', true); setTimeout(() => { location.reload(); }, 700); }
+        else if (r && r.err === 'busy-other') cSay('الجهاز ده عليه حساب تاني فيه رصيد (' + (r.mine || '—') + ') والكود لحساب مختلف (' + (r.theirs || '—') + ').', false);
+        else if (r && r.err === 'short') cSay('الكود ناقص', false);
+        else if (r && r.err === 'bad-code') cSay('الكود مش صح', false);
+        else if (r && r.err === 'offline') cSay('مفيش نت، جرب تاني', false);
+        else cSay('معرفتش أرجّع الحساب', false);
+      }).catch(() => cSay('معرفتش أرجّع الحساب', false));
+    };
+    el.querySelector('#introCodeGo').onclick = () => { sfx('click'); cGo(); };
+    cIn.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); cGo(); } };
     el.querySelector('#introGo').onclick = () => { sfx('click'); done(pick); try { const b = document.getElementById('onlineBtn'); if (b) b.click(); } catch (e) { } };
   }
   function tryShow(tries) {
