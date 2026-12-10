@@ -13,7 +13,7 @@
    published, so a push cannot break a session that is already playing: that session stays on the
    folder it opened, and the next open follows this line. Rolling back is editing V below. */
 (function () {
-  var V = 'v153';
+  var V = 'v154';
   var to = 'racing/' + V + '/index.html' + (location.search || '') + (location.hash || '');
   try { location.replace(to); } catch (e) { location.href = to; }
 })();
