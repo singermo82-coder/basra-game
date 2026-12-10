@@ -2154,7 +2154,7 @@ function purCop(i) {
   }
   for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.07), shell.material); post.position.set(sx * halfW * 0.72, -0.16, 0); bar.add(post); }
   bar.position.set(0, top + 0.10, zc); c.tilt.add(bar); c.bar = bar; c.lamps = lamps;
-  addTag(c);   /* the plate above the roof: he can see what is chasing him */
+  addTag(c); c.tag.scale.set(2.6, 0.65, 1); c.tag.position.set(0, 2.05, 0);   /* the plate sits just over the roof: at chase distance it reads as a marking on the car, not a label in the sky */
   return c;
 }
 
