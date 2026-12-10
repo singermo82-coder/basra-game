@@ -1811,7 +1811,9 @@ function dailyRestorePrefs() {
   if (APPLIED !== s.env) setEnv(s.env).then(function () { makeTrackData(); buildTrack(); showMenuCar(); buildMenu(); });
   else { makeTrackData(); buildTrack(); showMenuCar(); buildMenu(); }
 }
-function startGame() { if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.add('off');
+let policeAsk = null;
+function ensurePolice() { if (POLICE_SRC || policeAsk) return policeAsk; policeAsk = loadGLB('./racing/models/police-interceptor.glb').then(prepPolice).catch((e) => { console.warn('police', e); POLICE_SRC = null; }); return policeAsk; }   /* one fetch, shared by every race in the session */
+function startGame() { try { ensurePolice(); } catch (e) { } if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.add('off');
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
   if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); stuntReset(); purClear(); PUR.on = !ONLINE && !CUPRUN; if (window.DAILY) DAILY.raceStart(PUR);   /* a cup round is an elimination and an online race cannot sync a car that only exists on one screen */ $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
   // far camera is the default at the start of every race; a mid-race choice is not carried over
@@ -2208,13 +2210,14 @@ function purLivery(c) {
 }
 /* his own police car: a real mesh (meters, +X forward, +Z up, 5.09 m long) loaded once and cloned
    per cruiser. Body, wheels and light bar are his; the chase logic around it is untouched. */
-let POLICE_SRC = null; const POLICE_LEN = 5.088;
+let POLICE_SRC = null; const POLICE_LEN = 5.104;   /* the interceptor's own length, nose to tail */
 function mergeByMaterial(parent) {
   /* his export is 149 separate meshes, which is 149 draw calls per cruiser on a phone: merge by
      material inside each parent, so the four wheel pivots stay separate and everything else folds */
   const byMat = new Map(), drop = [];
   parent.traverse((o) => {
     if (!o.isMesh || !o.geometry || !o.material) return;
+    if (/Lightbar_(Red|Blue)_Lens/.test(String(o.name))) return;   /* the beacon lenses stay their own meshes: the flash code finds them by name and swaps in a cloned material */
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
     o.updateMatrix(); g.applyMatrix4(o.matrix);   /* the wheel parts carry their offset in the node transform: bake it or they all pile back at the raw spot */
@@ -2229,17 +2232,63 @@ function mergeByMaterial(parent) {
     catch (e) { for (const g of gs) { const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; par.add(m); } }
   }
 }
+/* his export ships flat PBR: every surface is a MeshStandardMaterial with one roughness number and
+   no clear coat, which is why the body reads as matte plastic under a sunset. Real car paint is a
+   dielectric base under a glossy clear coat, so rebuild those materials as physical ones with a
+   clear coat and let the scene's own environment do the reflecting. Names are kept because the
+   beacon code finds his LED modules by material name. */
+const PUR_PAINT = {
+  'Police White Pearl': { metalness: 0.06, roughness: 0.30, clearcoat: 1.0, ccR: 0.030, env: 1.55 },
+  'Midnight Navy Paint': { metalness: 0.10, roughness: 0.26, clearcoat: 1.0, ccR: 0.030, env: 1.55 },
+  'Chrome': { metalness: 1.0, roughness: 0.12, clearcoat: 0.60, ccR: 0.040, env: 1.65 },
+  'Forged Alloy': { metalness: 1.0, roughness: 0.20, clearcoat: 0.55, ccR: 0.060, env: 1.45 },
+  'Black Trim': { metalness: 0.15, roughness: 0.42, clearcoat: 0.65, ccR: 0.090, env: 1.15 },
+  'Window Glass': { metalness: 0.0, roughness: 0.05, clearcoat: 1.0, ccR: 0.020, env: 1.85 },
+  'Rubber': { metalness: 0.0, roughness: 0.92, clearcoat: 0.0, ccR: 0.300, env: 0.40 },
+  'Plate White': { metalness: 0.10, roughness: 0.40, clearcoat: 0.55, ccR: 0.120, env: 1.15 },
+  'Police Blue': { metalness: 0.10, roughness: 0.24, clearcoat: 1.0, ccR: 0.030, env: 1.40 },
+  'Police Red': { metalness: 0.10, roughness: 0.24, clearcoat: 1.0, ccR: 0.030, env: 1.40 },
+  'Red Lens': { metalness: 0.05, roughness: 0.18, clearcoat: 1.0, ccR: 0.025, env: 1.50 },
+  'Amber Lens': { metalness: 0.05, roughness: 0.20, clearcoat: 1.0, ccR: 0.025, env: 1.50 },
+  'LED White': { metalness: 0.05, roughness: 0.16, clearcoat: 1.0, ccR: 0.020, env: 1.50 },
+};
+function purPaint(root) {
+  const byName = new Map();
+  root.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    const src = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (!src || !src.isMeshStandardMaterial) return;
+    const nm = src.name || ''; const spec = PUR_PAINT[nm];
+    if (!spec) return;
+    let m = byName.get(nm);
+    if (!m) {
+      m = new THREE.MeshPhysicalMaterial({
+        name: nm,
+        color: src.color ? src.color.clone() : new THREE.Color(0xffffff),
+        metalness: spec.metalness, roughness: spec.roughness,
+        clearcoat: spec.clearcoat, clearcoatRoughness: spec.ccR,
+        envMapIntensity: spec.env,
+        emissive: src.emissive ? src.emissive.clone() : new THREE.Color(0x000000),
+        emissiveIntensity: src.emissiveIntensity === undefined ? 1 : src.emissiveIntensity,
+        transparent: src.transparent, opacity: src.opacity === undefined ? 1 : src.opacity,
+        side: src.side, depthWrite: src.depthWrite,
+      });
+      byName.set(nm, m);
+    }
+    o.material = m;
+  });
+}
 function prepPolice(scene0) {
   try {
     scene0.updateMatrixWorld(true);
-    const R = new THREE.Matrix4().makeRotationY(-Math.PI / 2).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));   /* Z-up, +X front -> Y-up, +Z front */
+    const R = new THREE.Matrix4().makeRotationY(-Math.PI / 2);   /* his interceptor is already Y-up with +X at the nose: only the yaw is needed to land it on +Z forward */
     const body = new THREE.Group(); body.add(scene0); scene0.applyMatrix4(R);
     const root = new THREE.Group(); root.add(body);
     root.updateMatrixWorld(true);
     /* his wheels are loose parts, not pivots: gather each corner round its own centre and hand the
        game four nodes named wheel_*, which is exactly what the existing wheel code spins */
-    for (const pfx of ['wheel_rear_left', 'wheel_rear_right', 'wheel_front_left', 'wheel_front_right']) {
-      const parts = []; scene0.traverse((o) => { if (o.isMesh && String(o.name).indexOf(pfx) === 0) parts.push(o); });
+    for (const [pfx, src] of [['wheel_front_left', 'Front_Left_'], ['wheel_front_right', 'Front_Right_'], ['wheel_rear_left', 'Rear_Left_'], ['wheel_rear_right', 'Rear_Right_']]) {
+      const parts = []; scene0.traverse((o) => { if (o.isMesh && String(o.name).indexOf(src) === 0) parts.push(o); });
       if (!parts.length) continue;
       const box = new THREE.Box3(); for (const m of parts) box.expandByObject(m);
       const ctr = box.getCenter(new THREE.Vector3());
@@ -2248,6 +2297,7 @@ function prepPolice(scene0) {
       for (const m of parts) { g.attach(m); m.name = 'p_' + m.name; }   /* parts must not be named wheel_*: the game would spin each of them round its own origin */
     }
     mergeByMaterial(body);
+    if (!Q.get('nopaint')) purPaint(body);   /* flat PBR -> clear-coated car paint; runs once on the shared source, every cruiser clone inherits it. ?nopaint=1 renders the model exactly as exported, which is what the before frame is */
     const box = new THREE.Box3().setFromObject(body); const ctr = box.getCenter(new THREE.Vector3());
     body.position.set(-ctr.x, -box.min.y, -ctr.z);   /* on the road, centred on the car's own origin */
     root.userData = { sc: CARSCALE, tail: [0, 0.9, -2.3], tailX: 0.72 };
@@ -2271,9 +2321,11 @@ function purCop(i) {
     c.ledR = []; c.ledB = []; const rAt = [], bAt = [];
     c.m.traverse((o) => {
       if (!o.isMesh || !o.material) return;
-      const nm = o.material.name || '';
-      if (nm === 'Emergency red LED') { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xff2418); o.material.emissiveIntensity = 1; c.ledR.push(o.material); rAt.push(o); }
-      else if (nm === 'Emergency blue LED') { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0x2a5cff); o.material.emissiveIntensity = 1; c.ledB.push(o.material); bAt.push(o); }
+      const nm = o.material.name || '', nd = String(o.name || '');
+      const red = /Lightbar_Red_Lens/.test(nd) || nm === 'Emergency red LED';
+      const blue = /Lightbar_Blue_Lens/.test(nd) || nm === 'Emergency blue LED';
+      if (red) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xff2418); o.material.emissiveIntensity = 1; c.ledR.push(o.material); rAt.push(o); }
+      else if (blue) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0x2a5cff); o.material.emissiveIntensity = 1; c.ledB.push(o.material); bAt.push(o); }
     });
     const glowAt = (list, col, halo, fallback) => {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(col, halo), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
@@ -2648,9 +2700,9 @@ async function boot() {
         out.push({ inst: o.isInstancedMesh ? o.count : 0, chain: chain.join('<'), geo: g && g.type, size: bs, col: m.color ? '#' + m.color.getHexString() : 'none', map: !!m.map, mat: m.type, sx: Math.round(sx), sy: Math.round(sy) });
       } }); return out; };
   window.__ray = (px, py) => { const rc = new THREE.Raycaster(); const v = new THREE.Vector2((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1); rc.setFromCamera(v, camera); const hits = rc.intersectObjects(scene.children, true).filter((h) => h.object.visible && (!h.object.material || h.object.material.visible !== false)); const out = []; for (const h of hits.slice(0, 4)) { const o = h.object; const m = Array.isArray(o.material) ? o.material[0] : o.material; let chain = []; let n = o; for (let k = 0; k < 5 && n; k++) { chain.push(n.name || n.type); n = n.parent; } out.push({ d: Math.round(h.distance), chain: chain.join('<'), geo: o.geometry && o.geometry.type, size: o.geometry && o.geometry.boundingBox ? [Math.round(o.geometry.boundingBox.max.x - o.geometry.boundingBox.min.x), Math.round(o.geometry.boundingBox.max.y - o.geometry.boundingBox.min.y), Math.round(o.geometry.boundingBox.max.z - o.geometry.boundingBox.min.z)] : null, col: m && m.color ? '#' + m.color.getHexString() : 'none', map: !!(m && m.map), mat: m && m.type, inst: o.isInstancedMesh ? o.count : 0, wp: [Math.round(h.point.x), Math.round(h.point.y), Math.round(h.point.z)] }); } return out; };
-  window.__renderer = renderer; window.__scene = scene; window.__race = { results: () => { if (player) { player.finished = player.fin = raceT || 61.5; } showResults(); }, camStep: (dt) => { updateCamera(dt); camera.updateMatrixWorld(); const v = new THREE.Vector3(player.x, player.y + 0.5, player.z).project(camera); return [v.x, v.y, camera.position.distanceTo(new THREE.Vector3(player.x, player.y, player.z))]; }, setCamMode: (m) => { camMode = m; }, get state() { return state; }, track: () => ({ n: NN, len: LEN, x: Array.from(px), z: Array.from(pz) }), get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, fx: () => ({ spark: sparkFx.p.length, dust: dustFx.p.length, smoke: smoke.p.length }), dailyStart: (p) => dailyStartDaily(p), openChallenges: () => openChallenges(), daily: () => (window.DAILY ? DAILY.diag() : null), ready: false };
+  window.__renderer = renderer; window.__scene = scene; window.__cam = camera;   /* diag: the live camera, so a capture can frame the car itself */ window.__race = { results: () => { if (player) { player.finished = player.fin = raceT || 61.5; } showResults(); }, camStep: (dt) => { updateCamera(dt); camera.updateMatrixWorld(); const v = new THREE.Vector3(player.x, player.y + 0.5, player.z).project(camera); return [v.x, v.y, camera.position.distanceTo(new THREE.Vector3(player.x, player.y, player.z))]; }, setCamMode: (m) => { camMode = m; }, get state() { return state; }, track: () => ({ n: NN, len: LEN, x: Array.from(px), z: Array.from(pz) }), get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, fx: () => ({ spark: sparkFx.p.length, dust: dustFx.p.length, smoke: smoke.p.length }), dailyStart: (p) => dailyStartDaily(p), openChallenges: () => openChallenges(), daily: () => (window.DAILY ? DAILY.diag() : null), ready: false };
   if (S.veh !== 'kart') ensureVeh(S.veh); /* car downloads in parallel with the environment */
-  loadGLB('./racing/models/police.glb').then(prepPolice).catch((e) => { console.warn('police', e); });   /* his police car, fetched while the world loads; if it will not load the old painted cruiser still chases */
+  /* his interceptor is 914 KB: it is fetched when a race starts (ensurePolice), not while the game opens, so the splash and the menu never wait for it */
   busy(1, 'جاري تحميل البيئة…');
   let ok = false; for (let a = 0; a < 2 && !ok; a++) { try { applyEnv(await prepEnv(S.env)); ok = true; } catch (e) { console.error('env', e); window.__err = String(e); } }
   if (!ok) { busyErr('تعذّر تحميل البيئة'); S.env = 'forest'; try { applyEnv(await prepEnv('forest')); ok = true; } catch (e) { } }
