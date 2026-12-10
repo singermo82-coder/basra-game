@@ -2303,7 +2303,7 @@ const POLICE_BODIES = {
   /* the CC0 Crown Vic from mint.gg: one mesh as downloaded, cut into body, four spinning wheels and a
      red/blue lens pair, and scaled to a real 5 m car. Its light bar is painted, so the two lens halves
      carry emissive materials named the way the beacon code looks for them. */
-  mint: { src: './racing/models/mint-bw.glb', len: 5.0, zUp: false, smooth: false, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
+  mint: { src: './racing/models/mint-bw.glb', len: 5.088, zUp: false, smooth: false, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
 };
 const POLICE_BODY = (Q.get('policebody') && POLICE_BODIES[Q.get('policebody')]) || POLICE_BODIES.legacy;   /* legacy stays the live default; ?policebody=mint shows another entry for a capture */
 const POLICE_LEN = POLICE_BODY.len;
