@@ -1812,7 +1812,7 @@ function dailyRestorePrefs() {
   else { makeTrackData(); buildTrack(); showMenuCar(); buildMenu(); }
 }
 let policeAsk = null;
-function ensurePolice() { if (POLICE_SRC || policeAsk) return policeAsk; policeAsk = loadGLB('./racing/models/police-interceptor.glb').then(prepPolice).catch((e) => { console.warn('police', e); POLICE_SRC = null; }); return policeAsk; }   /* one fetch, shared by every race in the session */
+function ensurePolice() { if (POLICE_SRC || policeAsk) return policeAsk; policeAsk = loadGLB(POLICE_BODY.src).then(prepPolice).catch((e) => { console.warn('police', e); POLICE_SRC = null; }); return policeAsk; }   /* one fetch, shared by every race in the session */
 function startGame() { try { ensurePolice(); } catch (e) { } if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.add('off');
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
   if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); stuntReset(); purClear(); PUR.on = !ONLINE && !CUPRUN; if (window.DAILY) DAILY.raceStart(PUR);   /* a cup round is an elimination and an online race cannot sync a car that only exists on one screen */ $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
@@ -2248,7 +2248,16 @@ function purLivery(c) {
 }
 /* his own police car: a real mesh (meters, +X forward, +Z up, 5.09 m long) loaded once and cloned
    per cruiser. Body, wheels and light bar are his; the chase logic around it is untouched. */
-let POLICE_SRC = null; const POLICE_LEN = 5.104;   /* the interceptor's own length, nose to tail */
+let POLICE_SRC = null;
+/* which body the cruisers wear. The interceptor is kept ready behind this one switch: swapping it in
+   is this table plus its entries in PUR_PAINT, nothing else. It stays out until his export carries
+   normals and finer arches, because as delivered it reads as a boxy toy beside the photo cars. */
+const POLICE_BODIES = {
+  legacy: { src: './racing/models/police.glb', len: 5.088, zUp: true, smooth: false, wheels: { wheel_front_left: 'wheel_front_left', wheel_front_right: 'wheel_front_right', wheel_rear_left: 'wheel_rear_left', wheel_rear_right: 'wheel_rear_right' } },
+  interceptor: { src: './racing/models/police-interceptor.glb', len: 5.104, zUp: false, smooth: true, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
+};
+const POLICE_BODY = POLICE_BODIES.legacy;
+const POLICE_LEN = POLICE_BODY.len;
 function mergeByMaterial(parent) {
   /* his export is 149 separate meshes, which is 149 draw calls per cruiser on a phone: merge by
      material inside each parent, so the four wheel pivots stay separate and everything else folds */
@@ -2320,13 +2329,13 @@ function purPaint(root) {
 function prepPolice(scene0) {
   try {
     scene0.updateMatrixWorld(true);
-    const R = new THREE.Matrix4().makeRotationY(-Math.PI / 2);   /* his interceptor is already Y-up with +X at the nose: only the yaw is needed to land it on +Z forward */
+    const R = POLICE_BODY.zUp ? new THREE.Matrix4().makeRotationY(-Math.PI / 2).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)) : new THREE.Matrix4().makeRotationY(-Math.PI / 2);   /* the legacy body is Z-up; the interceptor is already Y-up with +X at the nose */
     const body = new THREE.Group(); body.add(scene0); scene0.applyMatrix4(R);
     const root = new THREE.Group(); root.add(body);
     root.updateMatrixWorld(true);
     /* his wheels are loose parts, not pivots: gather each corner round its own centre and hand the
        game four nodes named wheel_*, which is exactly what the existing wheel code spins */
-    for (const [pfx, src] of [['wheel_front_left', 'Front_Left_'], ['wheel_front_right', 'Front_Right_'], ['wheel_rear_left', 'Rear_Left_'], ['wheel_rear_right', 'Rear_Right_']]) {
+    for (const [pfx, src] of Object.entries(POLICE_BODY.wheels)) {
       const parts = []; scene0.traverse((o) => { if (o.isMesh && String(o.name).indexOf(src) === 0) parts.push(o); });
       if (!parts.length) continue;
       const box = new THREE.Box3(); for (const m of parts) box.expandByObject(m);
@@ -2339,7 +2348,7 @@ function prepPolice(scene0) {
        flat-shaded and every panel shows its facets. Build creased normals instead: smooth across a
        curved panel, hard along a real edge, at a 35 degree threshold. Done once on the shared
        source, before the merge, so every cruiser clone inherits it. */
-    body.traverse((o) => {
+    if (POLICE_BODY.smooth) body.traverse((o) => {
       if (!o.isMesh || !o.geometry || o.geometry.attributes.normal) return;
       try { o.geometry = toCreasedNormals(o.geometry, 0.61); }
       catch (e) { o.geometry.computeVertexNormals(); }
