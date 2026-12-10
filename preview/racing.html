@@ -7,6 +7,31 @@
      so it is unregistered and its caches dropped before a single asset is requested -->
 <script data-ar-sw="1">try{if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){for(var i=0;i<rs.length;i++){try{rs[i].unregister()}catch(e){}}}).catch(function(){})}}catch(e){}
 try{if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<ks.length;i++){try{caches.delete(ks[i])}catch(e){}}}).catch(function(){})}catch(e){}</script>
+<script data-ar-portrait="1">/* upright phone gets one big message before anything else; turning it sideways drops them straight into the splash */
+(function(){
+ var KEY='ar-portrait-ok';
+ function portrait(){try{var coarse=window.matchMedia&&matchMedia('(pointer:coarse)').matches;return innerHeight>innerWidth&&(coarse||innerWidth<820)}catch(e){return false}}
+ function seen(){try{return sessionStorage.getItem(KEY)==='1'}catch(e){return false}}
+ function hide(d){try{d.parentNode&&d.parentNode.removeChild(d)}catch(e){try{d.style.display='none'}catch(x){}}}
+ function show(){
+  if(!portrait()||seen()||document.getElementById('arPortrait'))return;
+  var st=document.createElement('style');
+  st.textContent='@keyframes arRot{0%,15%{transform:rotate(0)}55%,80%{transform:rotate(90deg)}100%{transform:rotate(0)}}#arPortrait{position:fixed;inset:0;z-index:2147483600;background:#120a20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:28px;text-align:center;font-family:Cairo,sans-serif;color:#f2e6d2;direction:rtl}#arPortrait .ph{width:96px;height:160px;border:6px solid #ffd45a;border-radius:18px;animation:arRot 2.4s ease-in-out infinite}#arPortrait .ph i{display:block;width:26px;height:4px;border-radius:2px;background:#ffd45a;margin:8px auto 0}#arPortrait b{font-size:26px;line-height:1.35;color:#fff}#arPortrait span{font-size:15px;opacity:.8}';
+  document.head.appendChild(st);
+  var d=document.createElement('div'); d.id='arPortrait';
+  d.innerHTML='<div class="ph"><i></i></div><b>خُد الموبايل بالعرض</b><span>عشان تشوف الحلبة كاملة</span>';
+  (document.body||document.documentElement).appendChild(d);
+  try{sessionStorage.setItem(KEY,'1')}catch(e){}
+ }
+ function check(){
+  var d=document.getElementById('arPortrait');
+  if(d&&!portrait()){hide(d);return}
+  if(!d)show();
+ }
+ show();
+ addEventListener('resize',check);
+ addEventListener('orientationchange',function(){setTimeout(check,120)});
+})();</script>
 <script data-ar-recover="1">/* a home-screen shortcut is its own storage: if this page will not open, this classic script still runs before the module graph
    and can show the account code the player needs to carry the account to Safari or Chrome. nothing here touches the game. */
 (function(){
