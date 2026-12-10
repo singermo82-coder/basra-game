@@ -61,7 +61,7 @@
   function load() {
     if (S.man || S.loading) return;
     S.loading = true;
-    fetch(DIR + 'manifest.json', { cache: 'force-cache' })
+    fetch(DIR + 'manifest.json', { cache: 'no-cache' })   /* revalidated, not force-cached: a country added to the manifest later must reach players who already loaded the page */
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         S.man = j || {};
