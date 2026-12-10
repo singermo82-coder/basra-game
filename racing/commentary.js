@@ -17,20 +17,9 @@
     'podium-2': 'podium-2', 'podium-3': 'podium-3', 'podium-close': 'podium-close', 'podium-good': 'podium-good' };
   var GAP = 1.8;        /* never two lines closer than this */
   var EVGAP = 4.0;      /* same event never repeats faster than this */
-  /* a race fires far more events than it can speak: overtakes arrive in bursts, a hazard warns
-     every frame it is in range, and nitro fires whenever the player holds it. A first-come gate
-     let whichever event happened to land after the gap win every slot, so the loudest one took
-     the race. Lines now wait in a short queue and the most telling one is spoken first. */
-  var PRIO = { start: 95, win: 100, 'podium-2': 92, 'podium-3': 92, 'podium-close': 88, 'podium-good': 88, lastlap: 85, final: 82, crashout: 80,
-    'hit-rocket': 70, 'hit-spikes': 66, 'hit-oil': 60, 'hit-shield': 60, 'hit-caltrops': 60, 'hit-mine': 60,
-    crash: 62, 'warn-rocket': 58, nearmiss: 55, 'warn-spikes': 52, 'warn-oil': 52, 'warn-shield': 52, overtake: 50, overtaken: 44, lose: 40, nitro: 30 };
-  var COOL = { nitro: 14, overtake: 8, overtaken: 8, nearmiss: 9, 'warn-rocket': 12, 'warn-spikes': 12, 'warn-oil': 12, 'warn-shield': 12,
-    crash: 10, lastlap: 20, final: 25, lose: 15, start: 0, win: 0, crashout: 0, 'podium-2': 0, 'podium-3': 0, 'podium-close': 0, 'podium-good': 0 };
-  var ALWAYS = { start: 1, win: 1, crashout: 1, 'podium-2': 1, 'podium-3': 1, 'podium-close': 1, 'podium-good': 1 };   /* a moment that may follow itself */
-  var QMAX = 6, QLIFE = 7.0;
   var WARM = 2;         /* clips per event fetched ahead of time */
 
-  var S = { duckUntil: 0, cc: null, dir: null, man: null, ok: false, muted: false, last: -99, lastEv: {}, lastIdx: {}, lastCat: '', q: [], pumpT: 0, warm: {}, els: [], i: 0, played: 0, failed: 0, log: [], pending: null, pendingAt: 0 };
+  var S = { duckUntil: 0, cc: null, dir: null, man: null, ok: false, muted: false, last: -99, lastEv: {}, lastIdx: {}, warm: {}, els: [], i: 0, played: 0, failed: 0, log: [], pending: null, pendingAt: 0 };
 
   function now() { return (window.performance && performance.now ? performance.now() : Date.now()) / 1000; }
   function soundOn() { try { return localStorage.getItem('aq-sound') !== 'off'; } catch (e) { return true; } }
@@ -92,56 +81,30 @@
     S.ok = true;
   }
 
-  function clips(ev) {
-    var set = S.man[S.dir] || {}; var n = set[ev] || 0, useDir = S.dir;
-    if (!n) { var fb = S.man[FALLBACK] || {}; if (fb[ev]) { n = fb[ev]; useDir = FALLBACK; } }   /* a country with no recording yet borrows the Egyptian line */
-    return { n: n, dir: useDir };
-  }
   function fire(kind) {
     if (!S.ok) { S.pending = kind; S.pendingAt = now(); S.why = 'not-ready'; return; }
     if (muted() || !soundOn()) { S.why = 'muted'; return; }
     var ev = EV[kind]; if (!ev) { S.why = 'no-event:' + kind; return; }
-    var c = clips(ev); if (!c.n) { S.why = 'no-clips:' + S.dir + '/' + ev; return; }
-    var t = now(), pr = PRIO[kind] !== undefined ? PRIO[kind] : (PRIO[ev] !== undefined ? PRIO[ev] : 40);
-    for (var i = 0; i < S.q.length; i++) {          /* a burst of one event is one line, keeping the best weight */
-      if (S.q[i].ev === ev) { S.q[i].t = t; if (pr > S.q[i].prio) S.q[i].prio = pr; S.why = 'queued'; pump(); return; }
-    }
-    S.q.push({ kind: kind, ev: ev, dir: c.dir, n: c.n, prio: pr, t: t });
-    if (S.q.length > QMAX) { S.q.sort(function (a, b) { return b.prio - a.prio; }); S.q.length = QMAX; }
-    pump();
-  }
-  function later() { if (S.pumpT) return; S.pumpT = setTimeout(function () { S.pumpT = 0; pump(); }, 320); }
-  function pump() {
-    if (!S.ok || !S.q.length) return;
+    var set = S.man[S.dir] || {}; var n = set[ev] || 0; var useDir = S.dir;
+    if (!n) { var fb = S.man[FALLBACK] || {}; if (fb[ev]) { n = fb[ev]; useDir = FALLBACK; } }   /* a country that has not recorded this event yet borrows the Egyptian line */
+    if (!n) { S.why = 'no-clips:' + S.dir + '/' + ev; return; }
     var t = now();
-    if (t - S.last < GAP) { S.why = 'gap'; later(); return; }
-    var i, best = -1;
-    for (i = 0; i < S.q.length; i++) {
-      var it = S.q[i];
-      if (t - it.t > QLIFE) { S.q.splice(i, 1); i--; continue; }                                   /* a line that waited too long is dropped, not read late */
-      if (t - (S.lastEv[it.ev] || -99) < (COOL[it.ev] !== undefined ? COOL[it.ev] : EVGAP)) continue;
-      if (it.ev === S.lastCat && !ALWAYS[it.kind]) continue;                                       /* never the same category twice in a row */
-      if (best < 0 || it.prio > S.q[best].prio) best = i;
-    }
-    if (best < 0) { S.why = 'cooldown'; later(); return; }
-    play(S.q.splice(best, 1)[0]);
-  }
-  function play(it) {
-    var t = now(), ev = it.ev, useDir = it.dir, n = it.n;
+    var hitLine = kind.indexOf('hit-') === 0;   /* a hit lands well under a second after its own warning: the reaction cuts in instead of losing the gap */
+    if (!hitLine && t - S.last < GAP) { S.why = 'gap'; return; }
+    if (t - (S.lastEv[ev] || -99) < EVGAP) { S.why = 'event-gap'; return; }
     var idx = pick(Array.from({ length: n }, function (_, i) { return i + 1; }), ev);
     if (idx < 1) { S.why = 'pick'; return; }
-    var hitLine = it.kind.indexOf('hit-') === 0;   /* a hit lands well under a second after its own warning: the reaction cuts in instead of losing the gap */
+    S.why = 'ok';
     var a = el();
     if (hitLine) for (var q = 0; q < S.els.length; q++) { var o = S.els[q]; if (o && o !== a && !o.paused) { try { o.pause(); o.currentTime = 0; } catch (e) { } } }   /* one voice: the reaction replaces the line it interrupts */
-    S.why = 'ok';
     try {
       a.src = url(useDir, ev, idx); a.volume = 1.0;
-      S.duckUntil = t + 2.6;
+      S.duckUntil = t + 2.6;                       /* the music drops under the line and comes back after it */
       a.onloadedmetadata = function () { S.duckUntil = Math.max(S.duckUntil, now() + (a.duration || 2.4) + 0.25); };
       a.onended = function () { S.duckUntil = Math.min(S.duckUntil, now() + 0.25); };
       var p = a.play();
       if (p && p.catch) p.catch(function () { S.failed++; });
-      S.last = t; S.lastEv[ev] = t; S.lastCat = ev; S.played++;
+      S.last = t; S.lastEv[ev] = t; S.played++;
       S.log.push({ ev: ev, src: url(useDir, ev, idx), at: +t.toFixed(2) }); if (S.log.length > 20) S.log.shift();
     } catch (e) { S.failed++; }
   }

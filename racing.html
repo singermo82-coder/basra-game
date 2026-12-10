@@ -588,7 +588,7 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 #lvlDesc{margin-top:7px;font-weight:800;font-size:clamp(10px,1.6vmin,12px);line-height:1.7;color:#ffd45a;opacity:.92;text-align:center;padding:0 2px}
 /* splash: his own art - full bleed in landscape, cropped from the bottom so the wordmark near the top edge is never cut, whole picture over a blurred fill in portrait */
 #splashArt{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0%;clip-path:none;z-index:0}
-#splashBg{background:url('racing/ui/splash-v3.webp') center center/cover no-repeat}
+#splashBg{background:url('racing/ui/splash-v2.webp') center center/cover no-repeat}
 @media (orientation:portrait){#splashArt{object-fit:contain;object-position:50% 0%}#spBtns{top:auto!important;bottom:calc(28px + var(--sab))!important;left:0!important;right:0!important}#loading.ready #splashSet{display:flex!important;left:auto!important;top:calc(14px + var(--sat))!important;right:calc(14px + var(--sar))!important;bottom:auto!important}}
 /* landscape: the drifting car is the hero of his art, so the controls drop to one compact row on the bottom edge instead of a 127px band across the car */
 @media (orientation:landscape){
@@ -605,11 +605,11 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 #loading.ready #spBtns{display:flex}
 #spBtns{background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.55));border-radius:18px}
 </style>
-<link rel="modulepreload" href="./racing/three.module.min.js?v=tab152"><link rel="modulepreload" href="./racing/game.js?v=tab152"><link rel="modulepreload" href="./racing/GLTFLoader.js?v=tab152"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js?v=tab152"><link rel="modulepreload" href="./racing/RGBELoader.js?v=tab152"><link rel="modulepreload" href="./racing/DRACOLoader.js?v=tab152">
-<script type="importmap">{"imports":{"three":"./racing/three.module.min.js?v=tab152"}}</script>
-<meta name="ar-build" content="tab152">
+<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab150"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
+<script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
+<meta name="ar-build" content="tab150">
 <script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and, when it is behind, reloads itself on a url the cache cannot answer - twice at most, then it stays */
-(function(){try{var B='tab152';window.AR_BUILD=B;
+(function(){try{var B='tab150';window.AR_BUILD=B;
 fetch('racing/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
 if(!v||!v.build||v.build===B)return;
 /* two tries at most, each on a url the cache cannot answer, then settle on the page we already have */
@@ -676,7 +676,7 @@ location.replace(location.pathname+'?b='+encodeURIComponent(v.build)+'&r='+(n+1)
     <img id="logoArt" src="racing/ui/logo-arabrush.png" alt="ARAB RUSH">
     <div id="roadBand"></div>
     <div class="floorWash"></div>
-    <img id="floorArt" src="racing/ui/floor-left.webp" alt="">
+    <img id="floorArt" src="racing/ui/floor-left.png" alt="">
     <div id="heroWrap"><i class="amb"></i><img id="heroRefl" alt=""><img id="heroCar" alt=""><i class="cs"></i><i class="lt"></i><i class="lt2"></i></div>
     <div class="lcol">
       <button class="go" id="go"><svg viewBox="0 0 24 24" ><path d="M5 21V3"/><path d="M5 4h14v9H5"/><path d="M5 4h4v3H5zM9 7h4v3H9zM13 4h4v3h-4zM5 10h4v3H5zM13 10h4v3h-4z" fill="currentColor" stroke="none"/></svg><span>ابدأ السباق</span></button>
@@ -736,7 +736,7 @@ location.replace(location.pathname+'?b='+encodeURIComponent(v.build)+'&r='+(n+1)
 <div id="results" class="ov"><div class="box"><h2 id="resTitle"></h2><ul id="resList"></ul><div id="resNote"></div><button class="go" id="again" style="min-height:50px;font-size:18px">سباق جديد</button><button id="toMenu">القائمة</button></div></div>
 <div id="busy"><i></i><span id="busyMsg"></span></div>
 <div id="gate"><i></i><span id="gateMsg">بنجهّز السباق…</span></div>
-<div id="loading"><img id="splashArt" alt="Arab Rush" onerror="this.style.display='none'" src="racing/ui/splash-v3.webp"><button id="splashSet" class="splashHs" aria-label="الإعدادات"></button><div id="spBtns"><button id="spPlay" type="button">ابدأ اللعب <span aria-hidden="true">▶</span></button><div id="spRow"><button class="spSec" type="button">الإنجازات</button><button class="spSec" type="button">المزيد من الألعاب</button></div></div><div id="splashBar"><i id="splashFill"></i></div><div id="loadStall"><div id="loadStallMsg"></div><button id="loadRetry" type="button">إعادة المحاولة</button></div></div>
+<div id="loading"><img id="splashArt" alt="Arab Rush" onerror="this.style.display='none'" src="racing/ui/splash-v2.webp"><button id="splashSet" class="splashHs" aria-label="الإعدادات"></button><div id="spBtns"><button id="spPlay" type="button">ابدأ اللعب <span aria-hidden="true">▶</span></button><div id="spRow"><button class="spSec" type="button">الإنجازات</button><button class="spSec" type="button">المزيد من الألعاب</button></div></div><div id="splashBar"><i id="splashFill"></i></div><div id="loadStall"><div id="loadStallMsg"></div><button id="loadRetry" type="button">إعادة المحاولة</button></div></div>
 <script>
 (function(){var L=document.getElementById('loading'),F=document.getElementById('splashFill'),p=0.06,rdy=false,t0=performance.now();
 window.__boot={step:"html",t:0};
@@ -750,13 +750,7 @@ function hide(){L.classList.add('off');setTimeout(function(){L.style.display='no
 /* the start screen used to wait on one callback: if it never came the tap did nothing and the page sat on the splash with the music playing */
 function forceReady(){if(rdy)return;try{if(window.__race&&window.__race.ready)window.__splashReady()}catch(e){}}
 setTimeout(forceReady,9000);setInterval(forceReady,4000);
-var _lastDone=-1,_lastMove=performance.now();
-setInterval(function(){if(rdy)return;var P=window.__bootProg||{done:0,total:0,label:''};
- if(P.done!==_lastDone){_lastDone=P.done;_lastMove=performance.now()}
- var el=(performance.now()-t0)/1000,quiet=(performance.now()-_lastMove)/1000;
- if(el<25)return;
- if(quiet>45||el>240){if(window.__bootFail){var _st=(window.__boot&&(window.__boot.failStep||window.__boot.step))||'?';if(sm&&sm.textContent&&sm.textContent.length>3){window.__boot.failed=1}else{window.__bootFail('التحميل واقف عند: '+_st)}}return}
- stall('بنجهّز العالم — النت بطيء شوية: '+(P.done||0)+' من '+(P.total||'?')+(P.label?(' · '+String(P.label).split('/').pop()):''))},4000);
+setTimeout(function(){if(!rdy&&window.__bootFail)window.__bootFail('التحميل واقف — دوس إعادة المحاولة')},30000);
 L.addEventListener('click',function(){if(!rdy){forceReady();if(!rdy)return}hide()});
 var secs=document.querySelectorAll('.spSec');for(var si=0;si<secs.length;si++)secs[si].addEventListener('click',function(e){e.stopPropagation()});
 var art=document.getElementById('splashArt'),hs=document.getElementById('splashSet');
@@ -769,18 +763,15 @@ addEventListener('resize',placeHs);
 if(hs)hs.addEventListener('click',function(e){e.stopPropagation();if(!rdy)return;hide();var sb=document.getElementById('setBtn');if(sb)sb.click()});
 var st=document.getElementById('loadStall'),rt=document.getElementById('loadRetry'),sm=document.getElementById('loadStallMsg');
 function stall(m){if(sm)sm.textContent=m;if(st)st.style.display='flex'}
-window.__bootFail=function(m){var _bs=(window.__boot&&window.__boot.step)||'?';if(!window.__boot.failStep)window.__boot.failStep=_bs;window.__boot.failed=1;mark('failed');
+window.__bootFail=function(m){mark('failed');
  /* if the module never ran at all, this is a browser problem, not a slow network: say where to open it */
  var bs=(window.__boot&&window.__boot.step)||'';
- if(!window.__glFail&&!window.__race&&(bs==='html'||bs==='module')){m='الصفحة دي مش بتفتح في المتصفح اللي انت فيه. افتح اللعبة في سفاري أو كروم من اللينك: '+'<bdi dir="ltr">'+location.origin+'/basra-game/racing.html</bdi>'}
+ if(!window.__race&&(bs==='html'||bs==='module')){m='الصفحة دي مش بتفتح في المتصفح اللي انت فيه. افتح اللعبة في سفاري أو كروم من اللينك: '+'<bdi dir="ltr">'+location.origin+'/basra-game/racing.html</bdi>'}
  stall(m||'حصلت مشكلة في التحميل')};
 /* an in-app browser that never runs the module gets the actionable line in 6s, not 30s of stall-then-retry */
-/* an in-app browser is the one case where waiting is pointless: several of them refuse a 3D context
-   or never run a module at all, so the actionable line ("open it in Safari or Chrome") has to arrive
-   in seconds, not after a 30 s stall. Telegram is how he opens the link, so it is first in the list. */
-try{if(/TelegramAndroid|TelegramBot|Telegram|FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Twitter|Snapchat|musical_ly|TikTok|GSA\//i.test(navigator.userAgent||'')||!('serviceWorker' in navigator)){setTimeout(function(){if(!window.__race&&window.__boot&&(window.__boot.step==='html'||window.__boot.step==='module')){window.__inAppStall=1;window.__bootFail('')}},4000)}}catch(e){}
+try{if(/FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger/i.test(navigator.userAgent||'')||!('serviceWorker' in navigator)){setTimeout(function(){if(!window.__race&&window.__boot&&(window.__boot.step==='html'||window.__boot.step==='module')){window.__inAppStall=1;window.__bootFail('')}},6000)}}catch(e){}
 if(rt)rt.addEventListener('click',function(e){e.stopPropagation();try{sessionStorage.removeItem('aq-boot-retry')}catch(x){}location.reload()});
-setTimeout(function(){if(window.__inAppStall)return;if(rdy||!st)return;if(window.__boot&&window.__boot.failed)return;var step=(window.__boot&&(window.__boot.failStep||window.__boot.step))||'?';
+setTimeout(function(){if(window.__inAppStall)return;if(rdy||!st)return;var step=(window.__boot&&window.__boot.step)||'?';
  if(!window.__race&&step==='html'){
   var ents=performance.getEntriesByType('resource')||[],gj=null;
   for(var i=0;i<ents.length;i++){if(/game\.js/.test(ents[i].name))gj=ents[i]}
@@ -788,7 +779,7 @@ setTimeout(function(){if(window.__inAppStall)return;if(rdy||!st)return;if(window
   if(!fetched){stall('اللعبة ما اشتغلتش ('+step+'). بنحاول تاني…');
    try{if(!sessionStorage.getItem('aq-boot-retry')){sessionStorage.setItem('aq-boot-retry','1');setTimeout(function(){location.reload()},1500)}}catch(e){}}
   else{stall('اللعبة ما اشتغلتش ('+step+'). اقفل التابات التانية، ولو ما اشتغلتش افتحها في سفاري أو كروم من اللينك: '+location.origin+'/basra-game/racing.html')}}
- else if(window.__err){stall('التحميل واقف عند: '+step+' - '+String(window.__err).slice(0,90))}},30000);
+ else{stall('التحميل واقف عند: '+step+(window.__err?(' - '+String(window.__err).slice(0,90)):''))}},30000);
 tick();})();
 </script>
 <script data-ar-diag="1">
@@ -831,22 +822,39 @@ tick();})();
     for(var i = 0; i < R.req.length; i++){ if(R.req[i].state === 'pending') return R.req[i]; }
     return null;
   }
+  function stuckEntry(){
+    try{
+      var es = performance.getEntriesByType('resource') || [];
+      for(var i = 0; i < es.length; i++){ if(es[i].responseEnd === 0 && es[i].startTime > 0) return es[i]; }
+    }catch(e){}
+    return null;
+  }
+  function failedEntry(){
+    try{
+      var es = performance.getEntriesByType('resource') || [], org = location.origin;
+      for(var i = 0; i < es.length; i++){
+        var e = es[i];
+        if(e.name.indexOf(org) !== 0) continue;
+        if(e.duration > 0 && e.transferSize === 0 && e.encodedBodySize === 0) return e;
+      }
+    }catch(x){}
+    return null;
+  }
   function lines(){
-    var out = [], step = (window.__boot && (window.__boot.step === 'failed' && window.__boot.failStep ? window.__boot.failStep : window.__boot.step)) || '?';
-    var PG = window.__bootProg; if(PG && PG.total) out.push('بنجهّز العالم: ' + (PG.done || 0) + '/' + PG.total + (PG.label ? ' — ' + short(PG.label) : ''));
+    var out = [], step = (window.__boot && window.__boot.step) || '?';
     if(R.failed.length){
       var f = R.failed[R.failed.length - 1];
       out.push('اللي فشل: ' + (f.url ? short(f.url) + ' — ' : '') + (f.err || 'خطأ'));
     }
     var p = pendingFetch();
     if(p) out.push('اللي واقف: ' + short(p.url) + ' — مستني ' + Math.round((now() - p.start) / 1000) + ' ثانية');
-    var g = window.__glInfo;
-    if(g) out.push(g.ok ? ('الرسم 3D شغال (محاولة ' + (g.attempt || 1) + ')') : ('الرسم 3D رفض: ' + String(g.err || '').slice(0, 60) + ' (محاولة ' + (g.attempt || 1) + ')'));
-    else if(step === 'html' || step === 'module') out.push('الرسم 3D: لسه ما بدأش');
+    var s = stuckEntry();
+    if(s && !p) out.push('لسه مستني: ' + short(s.name));
+    var fe = failedEntry();
+    if(fe) out.push('ملف فشل تحميله: ' + short(fe.name));
     if(!out.length) out.push('مفيش طلب باين إنه فشل — آخر خطوة: ' + step);
     return out;
   }
-  window.__bootAsset = function(u, why){ if(why === 'timeout') R.failed.push({url: u, state: 'fail', ms: now(), err: 'اتأخر أكتر من المسموح' }); };
   window.__arDiagText = function(){ return lines().join(' · '); };
 
   function panelOn(){ return /(^|[?&])diag=1(&|$)/.test(location.search); }
@@ -860,7 +868,7 @@ tick();})();
     (document.body || document.documentElement).appendChild(panel);
   }
   function paint(){
-    var step = (window.__boot && (window.__boot.step === 'failed' && window.__boot.failStep ? window.__boot.failStep : window.__boot.step)) || '?';
+    var step = (window.__boot && window.__boot.step) || '?';
     var html = '<b style="color:#f4c56f">فحص التحميل · الخطوة: ' + step + ' · ' + Math.round((now() - R.t0) / 1000) + 'ث</b>';
     var ls = lines();
     for(var i = 0; i < ls.length; i++) html += '<div>' + ls[i] + '</div>';
@@ -881,8 +889,8 @@ tick();})();
       if(vis && !seen){
         seen = true;
         added = document.createElement('div');
-        added.style.cssText = 'margin:0 0 12px;padding:0 10px;max-width:92%;font:11.5px/1.45 Cairo,Tahoma,sans-serif;color:#ffe9b8;opacity:.85;direction:rtl;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.85)';
-        stallBox.insertBefore(added, stallBox.querySelector('button'));
+        added.style.cssText = 'margin-top:8px;font:12px/1.6 Cairo,Tahoma,sans-serif;color:#ffe9b8;direction:rtl;text-align:center';
+        stallBox.appendChild(added);
       }
       if(vis && added) added.textContent = window.__arDiagText();
     }
@@ -892,9 +900,9 @@ tick();})();
   tick();
 })();
 </script>
-<script src="./racing/earn.js?v=tab152"></script>
-<script src="./racing/daily.js?v=tab152"></script>
-<script type="module" src="./racing/game.js?v=tab152"></script>
+<script src="./racing/earn.js?v=tab150"></script>
+<script src="./racing/daily.js?v=tab150"></script>
+<script type="module" src="./racing/game.js?v=tab150"></script>
 <script>try{localStorage.setItem('aq-sw-off','1')}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.getRegistrations().then(function(rs){for(var i=0;i<rs.length;i++){try{rs[i].unregister()}catch(e){}}}).catch(function(){});if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<ks.length;i++){try{caches.delete(ks[i])}catch(e){}}}).catch(function(){});})</script>
 <style>
