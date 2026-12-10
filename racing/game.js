@@ -745,6 +745,45 @@ function crowdStandInTex() { // four cells of simple fans, the same 2x2 layout a
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+/* ---------- the crowd photographs: fetched only once the player is racing, never at start-up ---------- */
+const crowdTex = { day: null, night: null, front: null };
+const crowdLoad = {};
+const crowdLive = { wall: null, front: null };
+let crowdWantKey = 'day', crowdFetched = false;
+function crowdWallStandIn() { // the stand wears this until the photograph lands: rows of simple fans, no request
+  const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+  const g = c.getContext('2d');
+  g.fillStyle = '#241f1c'; g.fillRect(0, 0, 256, 96);
+  const SK = ['#e9bb92', '#d7a273', '#c08756', '#a06f43', '#7d5330'];
+  const SH = ['#ce1126', '#ffffff', '#2f2f2f', '#0f7a3c', '#3a4a6a', '#8a1538'];
+  for (let y = 0; y < 4; y++) for (let i = 0; i < 40; i++) {
+    const x = i * 6.4 + Math.random() * 4, yy = 10 + y * 22 + Math.random() * 4;
+    g.fillStyle = SH[(Math.random() * SH.length) | 0]; g.fillRect(x, yy, 4, 10);
+    g.fillStyle = SK[(Math.random() * SK.length) | 0]; g.beginPath(); g.arc(x + 2, yy - 2, 2, 0, 6.283); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.MirroredRepeatWrapping; return t;
+}
+function crowdFrontStandIn() { // empty and see-through, so the knots simply appear when the cut-out lands
+  const c = document.createElement('canvas'); c.width = c.height = 2;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function crowdApply() {
+  if (crowdLive.wall && crowdTex[crowdWantKey]) { crowdLive.wall.map = crowdTex[crowdWantKey]; crowdLive.wall.needsUpdate = true; }
+  if (crowdLive.front && crowdTex.front) { crowdLive.front.map = crowdTex.front; crowdLive.front.needsUpdate = true; }
+}
+function crowdFetch(key) {
+  if (crowdLoad[key] || crowdTex[key]) return;
+  crowdLoad[key] = true;
+  const url = key === 'front' ? './racing/fx/fans/frontrow.png' : './racing/fx/fans/crowd-' + key + '.jpg';
+  new THREE.TextureLoader().load(url, (t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = THREE.MirroredRepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;   // mirrored: the loop never shows a seam
+    t.anisotropy = MAXANI;
+    crowdTex[key] = t;
+    crowdApply();
+  }, undefined, () => { });
+}
+function crowdPhotos() { crowdFetch(crowdWantKey); crowdFetch('front'); }
 function buildCrowd() { // stepped stand behind each barrier, crowd instanced on the tiers
   const FAN = { egypt: 'eg', saudi: 'sa', uae: 'ae', qatar: 'qa', kuwait: 'kw', jordan: 'jo', morocco: 'ma', palestine: 'ps', lebanon: 'lb' };
   const code = FAN[ENV.flag === undefined ? S.env : (({ eg: 'egypt', sa: 'saudi', ae: 'uae', qa: 'qatar', kw: 'kuwait', jo: 'jordan', ma: 'morocco', ps: 'palestine', lb: 'lebanon' })[ENV.flag] || S.env)] || null;
@@ -768,14 +807,6 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
     lb: [0xffffff, 0xee161f, 0x00a651]
   };
 
-  // one atlas per country: eight fan sprites in a 4x2 grid, one request and one draw call for the
-  // whole stand; each quad is one person and picks its cell per instance in the vertex shader
-  // the fan atlas is decoration and nothing waits on it: the stand is built on a canvas stand-in that exists
-  // the moment this runs, and the real atlas is swapped in only if it arrives, so a slow or failed image can
-  // never reach the loading screen's error path
-  const atlasUrl = './racing/fx/fans/' + code + '-atlas.webp';
-  const atlas = crowdStandInTex();
-  const ATL_C = 2, ATL_R = 2, CELLS = ATL_C * ATL_R; // one cell per tier: three big fans at the front, packing more and smaller as it goes back
   // the structure: a stepped tier of concrete so there is depth between the barrier and the crowd
   const pos = [], idx = [];
   let vn = 0;
@@ -811,99 +842,82 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
   sg.setIndex(idx); sg.computeVertexNormals();
   const stand = new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ color: 0xc9c3b8, side: THREE.DoubleSide }));
   stand.frustumCulled = false; trackGroup.add(stand);
-  // the crowd: one person per quad, the front tier biggest and stepping down by tier, every row
-  // shifted sideways and jittered, and the sprite rotated through the atlas so no row repeats one
-  // one quad per tier per segment, the cell baked for that tier: the front cell holds three fans big enough
-  // to read as people, the back cells hold six, twelve and twenty smaller ones, so the stands stay full
-  // without spending more instances than the old band tiles
-  // each atlas cell holds a grid of separate fans, measured off the art: cell 0 is 3x1, cell 1 is 4x2,
-  // cell 2 is 4x3 and cell 3 is 5x4. One instance can therefore show one person instead of a packed block,
-  // which is what turned the old crowd into identical posts
-  const CELL_GRID = [[3, 1], [4, 2], [4, 3], [5, 4]];
-  const SUBS = [];
-  {
-    const cw0 = 1 / ATL_C, ch0 = 1 / ATL_R;
-    for (let c = 0; c < CELL_GRID.length; c++) {
-      const gc = CELL_GRID[c][0], gr = CELL_GRID[c][1];
-      const ox = (c % ATL_C) * cw0, oy = 1 - (Math.floor(c / ATL_C) + 1) * ch0;
-      for (let gy = 0; gy < gr; gy++) for (let gx = 0; gx < gc; gx++) SUBS.push([ox + gx * cw0 / gc, oy + (gr - 1 - gy) * ch0 / gr, cw0 / gc, ch0 / gr]);
+  /* The crowd is photographic now. Each side of the track gets one continuous wall of fans standing on the
+     front of the stand and following its curve, so the whole grandstand costs two draw calls and a few
+     thousand triangles, and the player's own cut-out knot of front-row fans is one more, only at the
+     barrier where the camera can read faces. The band tiles with a mirrored repeat, so the loop has no
+     seam, and it is mipmapped and anisotropic so the far rows stay clean instead of shimmering.
+     Nothing here is fetched at start-up. The wall wears a canvas stand-in that exists the moment this
+     runs, and the photograph is put on the material when it lands, after the menu and after the race
+     starts: a texture swap, no geometry change, no layout shift, no rebuild. */
+  crowdWantKey = (ENV && ENV.night) ? 'night' : 'day';
+  const WALL_H = 3.2, PERIOD = 21;              // metres of track per repeat: three rows of fans at natural scale
+  const wallCol = new THREE.Color();
+  const wallMat = new THREE.MeshBasicMaterial({ map: crowdWallStandIn(), side: THREE.DoubleSide, fog: true, vertexColors: true });
+  const wallGeo = (sd) => {
+    const pos = [], uv = [], col = [], idx = [];
+    let d = 0;
+    const lat = (BASE + 0.30) * sd;
+    for (let i = 0; i <= NN; i++) {
+      const a2 = i % NN;
+      const x = px[a2] + tz[a2] * lat, z = pz[a2] - tx[a2] * lat, y = py[a2] + 0.06;
+      pos.push(x, y, z, x, y + WALL_H, z);
+      const u = d / PERIOD;
+      uv.push(u, 0, u, 1);
+      col.push(1, 1, 1, 0.66, 0.66, 0.66);      // the back of the stand sits deeper, so it loses light
+      if (i < NN) { const b2 = (i + 1) % NN; d += Math.hypot(px[b2] - px[a2], pz[b2] - pz[a2]); }
     }
-  }
-  const H = 1.75;
-  // one quad every ~3.3 world units per tier per side, the same spacing the old band tiles used, so the
-  // instance count matches the live build while each cell carries bigger fans at the front
-  // one person every ~1.1 world units along each step, which is shoulder to shoulder at this size
-  const STEP = Math.max(1, Math.round(0.85 / SP));
-  const DENS = 2;   // two figures per track step, so each tread reads full from the far camera
-  const W = SP * STEP * 1.02;
-  const PL = CROWD_COLS[code] || CROWD_COLS.eg;
-  const people = [];
-  for (const sd of [-1, 1]) {
-    for (let k = 0; k < TIERS; k++) {
-      const lat0 = (BASE + k * DEPTH + DEPTH * 0.15) * sd;   // stand at the front of the step so the row behind hides the bare tread
-      const y0 = k * RISE;
-      const h = H * (1 - 0.035 * k);
-      // every flag colour steps along the row, with a random offset per row so rows do not line up
-      const rowOff = (Math.random() * PL.length) | 0;
-      let seat = 0;
-      for (let i = 0; i < NN; i += STEP) {
-        for (let sp = 0; sp < DENS; sp++) {
-          const f = sp / DENS;
-          const a = (i + Math.floor(STEP / 2)) % NN, b2 = (a + 1) % NN;
-          const bxp = px[a] + (px[b2] - px[a]) * f, bzp = pz[a] + (pz[b2] - pz[a]) * f, byp = py[a] + (py[b2] - py[a]) * f;
-          const txm = tx[a] + (tx[b2] - tx[a]) * f, tzm = tz[a] + (tz[b2] - tz[a]) * f;
-          const lat = lat0 + (Math.random() - 0.5) * 0.12;
-          const x = bxp + tzm * lat, z = bzp - txm * lat;
-          const yaw = Math.atan2(txm, tzm) + (sd > 0 ? Math.PI : 0) + (Math.random() - 0.5) * 0.05;
-          const sb = SUBS[(Math.random() * SUBS.length) | 0];
-          people.push({ x, y: byp + y0 + h / 2, z, yaw, h, tier: k, sub: sb, flip: Math.random() < 0.5, mix: (rowOff + seat++) % PL.length });
-        }
-      }
-    }
-  }
-  const plane = new THREE.PlaneGeometry(1, 1);
-  const cellAttr = new Float32Array(people.length * 4), phaseAttr = new Float32Array(people.length);
-  const cw = 1 / ATL_C, chh = 1 / ATL_R;
-  const mat = new THREE.MeshBasicMaterial({ map: atlas, transparent: true, alphaTest: 0.42, depthWrite: false, side: THREE.DoubleSide, fog: true });
-  new THREE.TextureLoader().load(atlasUrl, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI; mat.map = t; mat.needsUpdate = true; }, undefined, () => { }); // a failed atlas leaves the stand-in
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uCrowdTime = crowdClock;
-    sh.vertexShader = 'uniform float uCrowdTime;\nattribute vec4 aCell;\nattribute float aPhase;\n' + sh.vertexShader;
-    sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vMapUv * aCell.zw + aCell.xy;');
-    sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += sin(uCrowdTime * 1.7 + aPhase) * 0.035;');
-    // the atlas art keeps its shading but takes the instance's colour, so a white or a green figure is
-    // possible in a stand whose art is drawn in another colour
-    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', 'float cl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\ndiffuseColor.rgb = vColor.rgb * (0.22 + 1.75 * cl);');
+    for (let i = 0; i < NN; i++) { const o = i * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    return g;
   };
-  const im = new THREE.InstancedMesh(plane, mat, people.length);
-  im.frustumCulled = false; im.renderOrder = 3;
-  const col = new THREE.Color();
-  people.forEach((it, n) => {
-    _cq.setFromEuler(_ce.set(0, it.yaw, 0));
-    _cv.set(it.x, it.y, it.z);
-    const du = it.sub[2], dv = it.sub[3];
-    _cs.set(it.h * (du * 768) / (dv * 688) * (it.flip ? -1 : 1), it.h, 1);
-    _cm4.compose(_cv, _cq, _cs);
-    im.setMatrixAt(n, _cm4);
-    cellAttr[n * 4] = it.sub[0];
-    cellAttr[n * 4 + 1] = it.sub[1];
-    cellAttr[n * 4 + 2] = it.sub[2];
-    cellAttr[n * 4 + 3] = it.sub[3];
-    phaseAttr[n] = Math.random() * 6.283;
-    const bri = Math.min(1.06, (1 - it.tier * 0.05) * (0.9 + Math.random() * 0.16));
-    col.setHex(PL[it.mix]).multiplyScalar(bri);
-    im.setColorAt(n, col);
+  for (const sd of [-1, 1]) {
+    const wall = new THREE.Mesh(wallGeo(sd), wallMat);
+    wall.frustumCulled = false; wall.renderOrder = 2; trackGroup.add(wall);
+  }
+  // the front row: the player's cut-out knots, one every thirty-odd metres at the barrier, alternating the
+  // two groups in the image, only where they can be read
+  const frontMat = new THREE.MeshBasicMaterial({ map: crowdFrontStandIn(), transparent: false, alphaTest: 0.42, side: THREE.DoubleSide, fog: true, depthWrite: true });
+  const knots = [];
+  { let d = 0; for (let i = 0; i < NN; i++) { d += SP; if (d > 34) { d = 0; knots.push(i); } } }
+  const frontGeo = (half) => {
+    const g = new THREE.PlaneGeometry(4.2, 1.58);
+    g.translate(0, 0.79, 0);
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, half + uv.getX(i) * 0.5);
+    return g;
+  };
+  const knotPos = [];
+  const frontMeshes = [0, 1].map((half) => {
+    const list = knots.filter((_, n) => n % 2 === half);
+    const m = new THREE.InstancedMesh(frontGeo(half), frontMat, Math.max(1, list.length));
+    list.forEach((i, n) => {
+      const sd = (n % 2) ? 1 : -1;
+      const lat = (BARR + 0.95) * sd;
+      _cv.set(px[i] + tz[i] * lat, py[i] + 0.52, pz[i] - tx[i] * lat);
+      const yaw = Math.atan2(tx[i], tz[i]) + (sd > 0 ? Math.PI : 0);
+      _cq.setFromEuler(_ce.set(0, yaw, 0));
+      _cs.set(1, 1, 1);
+      _cm4.compose(_cv, _cq, _cs);
+      m.setMatrixAt(n, _cm4);
+      if (knotPos.length < 8) knotPos.push([+_cv.x.toFixed(2), +_cv.y.toFixed(2), +_cv.z.toFixed(2)]);
+    });
+    m.count = list.length; m.frustumCulled = false; m.renderOrder = 3; trackGroup.add(m);
+    return m;
   });
-  plane.setAttribute('aCell', new THREE.InstancedBufferAttribute(cellAttr, 4));
-  plane.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phaseAttr, 1));
-  if (im.instanceColor) im.instanceColor.needsUpdate = true;
-  trackGroup.add(im);
-  crowd.push({ im, list: people });
+  crowdLive.wall = wallMat; crowdLive.front = frontMat;
+  crowdApply();
+  crowd.push({ wall: wallMat, front: frontMat, knots: knots.length, knotPos });
 }
 const _cm4 = new THREE.Matrix4(), _cq = new THREE.Quaternion(), _ce = new THREE.Euler(), _cv = new THREE.Vector3(), _cs = new THREE.Vector3();
 const crowdClock = { value: 0 };
-function updateCrowd(t) { // idle life: the bob runs in the vertex shader, so the CPU does nothing per frame
+function updateCrowd(t) {
   crowdClock.value = t;
+  if (!crowdFetched) { crowdFetched = true; crowdPhotos(); }   // first frame of the first race: the menu never pays for it
 }
 function roadSigns(E) {
   const q = new THREE.Quaternion(), v = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1), m4 = new THREE.Matrix4(), e = new THREE.Euler();
@@ -924,10 +938,8 @@ function mergeGeos(list) {
 }
 const pads = [];
 window.__crowdInfo = () => {
-  const g = crowd[0]; if (!g) return [];
-  const m = new THREE.Matrix4(), out = [];
-  for (let n = 0; n < Math.min(6, g.list.length); n++) { g.im.getMatrixAt(n, m); out.push([+m.elements[12].toFixed(3), +m.elements[13].toFixed(3), +m.elements[5].toFixed(3)]); }
-  return out;
+  const g = crowd[0]; if (!g) return { people: 0 };
+  return { wallTex: g.wall.map ? (g.wall.map.image ? (g.wall.map.image.src || 'canvas') : 'canvas') : 'none', frontTex: g.front.map ? (g.front.map.image ? (g.front.map.image.src || 'canvas') : 'canvas') : 'none', knots: g.knots, knotPos: g.knotPos, loaded: { day: !!crowdTex.day, night: !!crowdTex.night, front: !!crowdTex.front }, want: crowdWantKey };
 };
 
 /* ---------- particles ---------- */
