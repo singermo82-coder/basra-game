@@ -13,7 +13,8 @@
   /* race event -> clip folder name */
   var EV = { go: 'start', pass: 'overtake', passed: 'overtaken', near: 'nearmiss', nitro: 'nitro', last: 'lastlap', final: 'final', crash: 'crash', hurt: 'crash', hit: 'crash', win: 'win', lose: 'lose',
     'warn-rocket': 'warn-rocket', 'warn-spikes': 'warn-spikes', 'warn-shield': 'warn-shield', 'warn-oil': 'warn-oil',
-    'hit-rocket': 'hit-rocket', 'hit-spikes': 'hit-spikes', 'hit-shield': 'hit-shield', 'hit-oil': 'hit-oil', 'hit-caltrops': 'hit-spikes', 'hit-mine': 'hit-spikes', crashout: 'crashout' };
+    'hit-rocket': 'hit-rocket', 'hit-spikes': 'hit-spikes', 'hit-shield': 'hit-shield', 'hit-oil': 'hit-oil', 'hit-caltrops': 'hit-spikes', 'hit-mine': 'hit-spikes', crashout: 'crashout',
+    'podium-2': 'podium-2', 'podium-3': 'podium-3', 'podium-close': 'podium-close', 'podium-good': 'podium-good' };
   var GAP = 1.8;        /* never two lines closer than this */
   var EVGAP = 4.0;      /* same event never repeats faster than this */
   var WARM = 2;         /* clips per event fetched ahead of time */
@@ -26,9 +27,15 @@
   function url(cc, ev, n) { return DIR + cc + '/' + ev + '-' + (n < 10 ? '0' : '') + n + '.m4a'; }
   function pick(arr, key) {
     if (!arr || !arr.length) return -1;
+    /* the podium lines are thin (two clips each) and are heard once a race, so their last pick is
+       kept on the device: the same podium line never plays in two races in a row, even after a reload */
+    var pod = key.indexOf('podium') === 0, lastPod = 0;
+    if (pod) { try { lastPod = +localStorage.getItem('ar-pod-' + key) || 0; } catch (e) { lastPod = 0; } }
     var i = Math.floor(Math.random() * arr.length);
-    if (arr.length > 1 && (i + 1) === S.lastIdx[key]) i = (i + 1) % arr.length;   /* never the same clip twice in a row */
+    var last = pod ? lastPod : S.lastIdx[key];
+    if (arr.length > 1 && (i + 1) === last) i = (i + 1) % arr.length;   /* never the same clip twice in a row */
     S.lastIdx[key] = i + 1;
+    if (pod) { try { localStorage.setItem('ar-pod-' + key, String(i + 1)); } catch (e) { } }
     return i + 1;                                                   /* clip numbers start at 01, not 00 */
   }
   function el() {

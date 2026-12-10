@@ -1635,7 +1635,11 @@ function lapDone(c) {
   if (c.human && c.clean) c.cleanLaps = (c.cleanLaps || 0) + 1;
   c.clean = true;
   if (c.lap >= laps + 0) { /* lap counter counts completed laps; */ }
-  if (c.lap >= laps && !c.finished) { c.finished = true; c.fin = raceT; finishOrder.push(c); if (c.human) { if (PUR.on && PUR.lvl > 0 && !PUR.busted) purEscape(true); c.finishedAuto = true; setTimeout(showResults, 1400); sfx('fin'); setTimeout(() => sfx('cheer'), 300); const fr = rankOf(c); cm(fr === 1 ? 'win' : fr <= 3 ? 'podium' : 'lose', 1); } }
+  if (c.lap >= laps && !c.finished) { c.finished = true; c.fin = raceT; finishOrder.push(c); if (c.human) { if (PUR.on && PUR.lvl > 0 && !PUR.busted) purEscape(true); c.finishedAuto = true; setTimeout(showResults, 1400); sfx('fin'); setTimeout(() => sfx('cheer'), 300); const fr = rankOf(c);
+        /* 2nd and 3rd speak the place, unless it is his best finish so far: then the pleased line. No stored best, no guessing. */
+        const pb = statGet('bp');
+        cm(fr === 1 ? 'win' : (fr === 2 || fr === 3) ? ((pb && fr < pb) ? 'podium-good' : (fr === 2 ? 'podium-2' : 'podium-3')) : fr === 4 ? 'podium-close' : 'lose', 1);
+        try { const a = statAll(); if (!a.bp || fr < a.bp) { a.bp = fr; localStorage.setItem('ar-stat', JSON.stringify(a)); } } catch (e) { } } }
   else if (c.human) { const lt = raceT - lapStart; lapStart = raceT; sfx('lap'); if (c.lap === laps - 1 && window.COMMENT) COMMENT.fire('last'); flashMsg(`اللفة ${c.lap}/${laps} · ${fmt(lt)}`); if (!c.best || lt < c.best) c.best = lt; }
 }
 const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`; };
