@@ -475,9 +475,9 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 </style>
 <link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab144"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
-<meta name="ar-build" content="tab144">
+<meta name="ar-build" content="tab145">
 <script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and, when it is behind, reloads itself on a url the cache cannot answer - twice at most, then it stays */
-(function(){try{var B='tab144';window.AR_BUILD=B;
+(function(){try{var B='tab145';window.AR_BUILD=B;
 fetch('racing/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
 if(!v||!v.build||v.build===B)return;
 /* two tries at most, each on a url the cache cannot answer, then settle on the page we already have */
@@ -643,6 +643,124 @@ setTimeout(function(){if(rdy||!st)return;var step=(window.__boot&&window.__boot.
   else{stall('اللعبة ما اشتغلتش ('+step+'). اقفل التابات التانية وافتح اللعبة تاني')}}
  else{stall('التحميل واقف عند: '+step+(window.__err?(' - '+String(window.__err).slice(0,90)):''))}},30000);
 tick();})();
+</script>
+<script data-ar-diag="1">
+(function(){
+  var R = window.__arDiag = {req: [], failed: [], t0: performance.now()};
+  function now(){ return Math.round(performance.now()); }
+  function short(u){
+    u = String(u || '');
+    var s = u.replace(/^https?:\/\/[^\/]+/, '');
+    if(s.length > 58) s = s.slice(0, 30) + '…' + s.slice(-24);
+    return s || u;
+  }
+  var of = window.fetch;
+  if(of){
+    window.fetch = function(input, init){
+      var url = (typeof input === 'string') ? input : ((input && input.url) || '');
+      var rec = {url: url, start: now(), state: 'pending'};
+      R.req.push(rec);
+      var p = of.apply(this, arguments);
+      if(p && p.then){
+        p.then(function(r){ rec.state = 'done'; rec.status = r.status; rec.ms = now() - rec.start; },
+               function(e){ rec.state = 'fail'; rec.ms = now() - rec.start; rec.err = String((e && e.message) || e); R.failed.push(rec); });
+      }
+      return p;
+    };
+  }
+  addEventListener('error', function(e){
+    var t = e && e.target;
+    if(t && t.tagName){
+      var u = t.src || t.href || '';
+      if(u){ R.failed.push({url: u, state: 'fail', ms: now(), err: 'فشل تحميل ' + String(t.tagName).toLowerCase()}); }
+    }
+  }, true);
+  addEventListener('unhandledrejection', function(e){
+    var m = String((e && e.reason && (e.reason.message || e.reason)) || '');
+    if(m) R.failed.push({url: '', state: 'fail', ms: now(), err: m.slice(0, 90)});
+  });
+
+  function pendingFetch(){
+    for(var i = 0; i < R.req.length; i++){ if(R.req[i].state === 'pending') return R.req[i]; }
+    return null;
+  }
+  function stuckEntry(){
+    try{
+      var es = performance.getEntriesByType('resource') || [];
+      for(var i = 0; i < es.length; i++){ if(es[i].responseEnd === 0 && es[i].startTime > 0) return es[i]; }
+    }catch(e){}
+    return null;
+  }
+  function failedEntry(){
+    try{
+      var es = performance.getEntriesByType('resource') || [], org = location.origin;
+      for(var i = 0; i < es.length; i++){
+        var e = es[i];
+        if(e.name.indexOf(org) !== 0) continue;
+        if(e.duration > 0 && e.transferSize === 0 && e.encodedBodySize === 0) return e;
+      }
+    }catch(x){}
+    return null;
+  }
+  function lines(){
+    var out = [], step = (window.__boot && window.__boot.step) || '?';
+    if(R.failed.length){
+      var f = R.failed[R.failed.length - 1];
+      out.push('اللي فشل: ' + (f.url ? short(f.url) + ' — ' : '') + (f.err || 'خطأ'));
+    }
+    var p = pendingFetch();
+    if(p) out.push('اللي واقف: ' + short(p.url) + ' — مستني ' + Math.round((now() - p.start) / 1000) + ' ثانية');
+    var s = stuckEntry();
+    if(s && !p) out.push('لسه مستني: ' + short(s.name));
+    var fe = failedEntry();
+    if(fe) out.push('ملف فشل تحميله: ' + short(fe.name));
+    if(!out.length) out.push('مفيش طلب باين إنه فشل — آخر خطوة: ' + step);
+    return out;
+  }
+  window.__arDiagText = function(){ return lines().join(' · '); };
+
+  function panelOn(){ return /(^|[?&])diag=1(&|$)/.test(location.search); }
+  var panel = null, body = null;
+  if(panelOn()){
+    panel = document.createElement('div');
+    panel.setAttribute('dir', 'rtl');
+    panel.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483647;background:rgba(8,4,18,.94);color:#ffe9b8;font:12px/1.5 Cairo,Tahoma,sans-serif;padding:8px 10px;max-height:52vh;overflow:auto;border-bottom:1px solid #f4c56f;text-align:right';
+    body = document.createElement('div');
+    panel.appendChild(body);
+    (document.body || document.documentElement).appendChild(panel);
+  }
+  function paint(){
+    var step = (window.__boot && window.__boot.step) || '?';
+    var html = '<b style="color:#f4c56f">فحص التحميل · الخطوة: ' + step + ' · ' + Math.round((now() - R.t0) / 1000) + 'ث</b>';
+    var ls = lines();
+    for(var i = 0; i < ls.length; i++) html += '<div>' + ls[i] + '</div>';
+    var done = R.req.slice(-8);
+    if(done.length){
+      html += '<div style="opacity:.75;margin-top:4px">' + done.map(function(r){
+        return (r.state === 'done' ? (r.status + ' ' + r.ms + 'ms ') : 'فشل ') + short(r.url);
+      }).join('<br>') + '</div>';
+    }
+    if(body) body.innerHTML = html;
+  }
+
+  var stallMsg = null, stallBox = null, added = null, seen = false;
+  function tick(){
+    if(!stallBox){ stallBox = document.getElementById('loadStall'); stallMsg = document.getElementById('loadStallMsg'); }
+    if(stallBox){
+      var vis = stallBox.style.display !== 'none';
+      if(vis && !seen){
+        seen = true;
+        added = document.createElement('div');
+        added.style.cssText = 'margin-top:8px;font:12px/1.6 Cairo,Tahoma,sans-serif;color:#ffe9b8;direction:rtl;text-align:center';
+        stallBox.appendChild(added);
+      }
+      if(vis && added) added.textContent = window.__arDiagText();
+    }
+    if(panel) paint();
+  }
+  setInterval(tick, 700);
+  tick();
+})();
 </script>
 <script src="./racing/earn.js?v=tab144"></script>
 <script src="./racing/daily.js?v=tab144"></script>
