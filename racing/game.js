@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './GLTFLoader.js';
-import { DRACOLoader } from './DRACOLoader.js';
-import { RGBELoader } from './RGBELoader.js';
-import { mergeGeometries, toCreasedNormals } from './BufferGeometryUtils.js';
+import { GLTFLoader } from './GLTFLoader.js?v=tab150';
+import { DRACOLoader } from './DRACOLoader.js?v=tab150';
+import { RGBELoader } from './RGBELoader.js?v=tab150';
+import { mergeGeometries, toCreasedNormals } from './BufferGeometryUtils.js?v=tab150';
 import { createOnline } from './online.js?v=tab102';
 
 /* Standalone kart racer (name in racing/brand.json). Assets: Kenney engine sounds (CC0), Ferrari 458 model (CC-BY 4.0), karts generated in code. */
@@ -495,7 +495,7 @@ function buildTrack() {
      good if it never does, so the gate is never blank. */
   const bannerTex = canvasTex(512, 96, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#6a1511'); gr.addColorStop(0.5, '#c8281f'); gr.addColorStop(1, '#6a1511'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4c56f'; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#ffe9b0'; g.font = '900 54px Rajdhani,Tajawal,Cairo,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr'; g.fillText('★ ' + BRAND.name + ' ★', w / 2, h / 2 + 4); });
   const bannerMat = new THREE.MeshBasicMaterial({ map: bannerTex });
-  new THREE.TextureLoader().load('racing/fx/arab-rush-lockup.png', (t) => {
+  new THREE.TextureLoader().load('racing/fx/arab-rush-lockup.webp', (t) => {
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI; t.generateMipmaps = true;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     bannerMat.map = t; bannerMat.toneMapped = false; bannerMat.needsUpdate = true; // unlit and untone-mapped: the lockup keeps the colours it was drawn with
@@ -505,7 +505,7 @@ function buildTrack() {
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.2, 0.9), gm); p.position.set(sx * (WALL - 0.8), 3.1, 0); p.castShadow = true; gant.add(p); }
   const bn = new THREE.Mesh(new THREE.BoxGeometry(WALL * 2, 3, 0.7), [gm, gm, gm, gm, bannerMat, bannerMat]); bn.name = 'startBanner'; bn.position.set(0, 6.4, 0); bn.castShadow = true; gant.add(bn); trackGroup.add(gant);
   /* his race official with the chequered flag, standing on the gravel at the finish line */
-  { const ot = new THREE.TextureLoader().load('racing/fx/race-official.png?v=tab42'); ot.colorSpace = THREE.SRGBColorSpace;
+  { const ot = new THREE.TextureLoader().load('racing/fx/race-official.webp?v=tab150'); ot.colorSpace = THREE.SRGBColorSpace;
     const om = new THREE.SpriteMaterial({ map: ot, transparent: true, depthWrite: false });
     const off = new THREE.Sprite(om); off.scale.set(1.37, 2.05, 1);
     const lat = 10.8, ahead = 3.0; off.position.set(fg.x + tx_of(fg) * ahead + tz_of(fg) * lat, fg.y + 1.02, fg.z + tz_of(fg) * ahead - tx_of(fg) * lat);
@@ -1222,7 +1222,7 @@ const BG_HOR = { egypt: 0.563 };
 // owns everything below. Egypt keeps the whole photo, it is a track shot and reads right as it is.
 for (const id of Object.keys(PLATE_FILE)) { ENVS[id] = { ...ENVS[id], ...PHOTO_PRESET, ...(PLATE_TINT[id] || {}), bgPhoto: 'src/' + id + '-skyp.webp', bgHorizon: 1 }; }
 ENVS.saudi = { ...ENVS.saudi, ...PHOTO_PRESET, ...PLATE_TINT.saudi, pano: null, bgPhoto: 'src/saudi-skyp.webp', bgHorizon: 1 };
-ENVS.egypt = { ...ENVS.egypt, ...PLATE_TINT.egypt, bg: null, pano: null, panoSkyTex: null, bgPhoto: 'src/egypt-sky.webp', bgHorizon: BG_HOR.egypt, bgFov: 96, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279, alt: 0xbc9066, far: 0x9c7d5c, roadCol: 0x9a8d84, gravCol: 0xbb9b73 };
+ENVS.egypt = { ...ENVS.egypt, ...PLATE_TINT.egypt, bg: null, pano: null, panoSkyTex: null, bgPhoto: 'src/egypt-sky-v2.webp', bgHorizon: BG_HOR.egypt, bgFov: 96, bgYaw0: 0, panoSky: 0x7a9cc4, fogN: 210, fogF: 1000, exp: 1.0, sunI: 2.6, sunC: 0xffc98f, hemiS: 0xc8c0e0, hemiG: 0x9a6a42, hemiI: 0.75, tint: 0xd9b189, near: 0xcaa279, alt: 0xbc9066, far: 0x9c7d5c, roadCol: 0x9a8d84, gravCol: 0xbb9b73 };
 // match Egypt's panorama scale and horizon so the two tracks read as one game
 ENVS.palestine = { ...ENVS.palestine, bgZoom: 1, bgHorizon: 1 };
 ENVS.saudi = { ...ENVS.saudi, bg: null, pano: null, panoRep: 2.0, panoH: 942.5, panoFog: 0xaf7e62, panoSky: 0x6d85a5, fogN: 200, fogF: 880, sunI: 3.3, sunC: 0xffe6c4, hemiS: 0xbfd4f0, hemiG: 0xa8815a, hemiI: 0.78, tint: 0xcfae80, near: 0xc4a176, alt: 0xb8975f, far: 0x9c7f5c, roadCol: 0xa89a90, gravCol: 0xc2a479 };
@@ -1273,12 +1273,15 @@ let ENV = ENVS[S.env] || ENVS.forest, ENVR = null; const ENVCACHE = {};
 const CACHE_V = 'nk-v4';
 try { caches.keys().then((ks) => ks.filter((k) => k !== CACHE_V && k.startsWith('nk-')).forEach((k) => caches.delete(k))).catch(() => { }); } catch (e) { }
 async function cu(u) { // cache-first (Cache Storage) -> blob URL, so repeat visits need no network; any failure falls back to the plain URL
-  try { if (!('caches' in window)) return u; const c = await caches.open(CACHE_V); let r = await c.match(u); if (!r) { const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 12000); r = await fetch(u, { signal: ctl.signal }); clearTimeout(to); if (!r.ok) throw new Error(u + ' ' + r.status); c.put(u, r.clone()).catch(() => { }); } return URL.createObjectURL(await r.blob()); } catch (e) { return u; }
+  /* the clock now covers the body read too: a connection that stalls mid-file aborts here instead of hanging the boot forever */
+  try { if (!('caches' in window)) return u; const c = await caches.open(CACHE_V); let r = await c.match(u);
+    if (!r) { const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 30000); try { const resp = await fetch(u, { signal: ctl.signal }); if (!resp.ok) throw new Error(u + ' ' + resp.status); const blob = await resp.blob(); r = new Response(blob, { headers: resp.headers }); c.put(u, r.clone()).catch(() => { }); } finally { clearTimeout(to); } }
+    return URL.createObjectURL(await r.blob()); } catch (e) { return u; }
 }
 const loadImgRaw = (u) => new Promise((res, rej) => { const i = new Image(); let to = 0;
   const ok = () => { clearTimeout(to); res(i); }, bad = () => { clearTimeout(to); rej(new Error('img ' + u)); };
   i.onload = ok; i.onerror = bad;
-  const arm = () => { clearTimeout(to); to = setTimeout(() => rej(new Error('timeout ' + u)), 30000); }; // the clock starts when the request actually starts, not before the cache fetch resolves
+  const arm = () => { clearTimeout(to); to = setTimeout(() => rej(new Error('timeout ' + u)), 45000); }; // the clock starts when the request actually starts, not before the cache fetch resolves
   cu(u).then((b) => { i.src = b; arm(); }).catch(() => { i.src = u; arm(); });
 });
 const blankImg = (c) => { const k = document.createElement('canvas'); k.width = k.height = 8; const g = k.getContext('2d'); g.fillStyle = c || '#777'; g.fillRect(0, 0, 8, 8); return k; };
@@ -1286,7 +1289,16 @@ const loadImg = (u, fb) => loadImgRaw(u).catch((e) => { console.warn(e); return 
 const rgbe = new RGBELoader().setDataType(THREE.FloatType);
 const loadHDR = (u) => cu(u).then((b) => new Promise((res, rej) => { rgbe.load(b, res, undefined, rej); setTimeout(() => rej(new Error('timeout ' + u)), 15000); })).catch((e) => { console.warn(e); return fallbackHDR(); });
 function fallbackHDR() { const w = 64, h = 32, d = new Float32Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4, t = y / h; const hz = Math.exp(-Math.pow((t - 0.5) * 6, 2)); d[k] = 0.35 + 0.9 * hz; d[k + 1] = 0.5 + 0.7 * hz; d[k + 2] = 0.9 + 0.2 * hz - 0.4 * (t > 0.5 ? 1 : 0); d[k + 3] = 1; } const sk = ((0.3 * h) | 0) * w + ((0.25 * w) | 0); d[sk * 4] = d[sk * 4 + 1] = d[sk * 4 + 2] = 12; const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }
-const natCache = {}; const loadNat = async (n) => (natCache[n] ||= await new Promise(async (res, rej) => gltfLoader.load(`racing/nature/${n}.glb`, (g) => { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene); g.scene.userData.h = Math.max(0.01, b.max.y - b.min.y); g.scene.userData.minY = b.min.y; res(g.scene); }, undefined, rej)));
+/* one stalled file must never park the whole boot: every load gets its own clock, and one automatic retry */
+function withClock(p, ms, label) {
+  return new Promise((res, rej) => { let done = false;
+    const t = setTimeout(() => { if (done) return; done = true; try { if (window.__bootAsset) window.__bootAsset(label, 'timeout'); } catch (e) { } rej(new Error('timeout ' + label)); }, ms);
+    p.then((v) => { if (done) return; done = true; clearTimeout(t); res(v); }, (e) => { if (done) return; done = true; clearTimeout(t); rej(e); });
+  });
+}
+const natOne = (n) => new Promise((res, rej) => gltfLoader.load(`racing/nature/${n}.glb`, (g) => { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene); g.scene.userData.h = Math.max(0.01, b.max.y - b.min.y); g.scene.userData.minY = b.min.y; res(g.scene); }, undefined, rej));
+const natCache = {};
+const loadNat = async (n) => (natCache[n] ||= withClock(natOne(n), 30000, 'racing/nature/' + n + '.glb').catch((e) => { try { if (window.__bootAsset) window.__bootAsset('racing/nature/' + n + '.glb', 'retry'); } catch (x) { } return withClock(natOne(n), 30000, 'racing/nature/' + n + '.glb'); }));
 function analyzeHDR(tex) { // sun direction + horizon colour from the HDRI itself
   const { data, width: w, height: h } = tex.image; let best = 0, bx = 0, by = 0; const stride = data.length / (w * h);
   for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const k = (y * w + x) * stride; const l = data[k] + data[k + 1] + data[k + 2]; if (l > best) { best = l; bx = x; by = y; } }
@@ -1313,7 +1325,11 @@ function makeRoadDecal() { // alpha overlay on the photo asphalt: lane paint, ty
 }
 async function prepEnv(name) {
   if (ENVCACHE[name]) return ENVCACHE[name]; const E0 = ENVS[name]; const R = { name };
-  const [ground, shoulder, asph, hdr, aN, aR] = await Promise.all([loadImg(`racing/env/${E0.ground}`), loadImg(`racing/env/${E0.shoulder}`), loadImg('racing/env/a-diff.jpg'), loadHDR(`racing/env/${E0.sky}`), loadImg('racing/env/a-nor.jpg'), loadImg('racing/env/a-rough.jpg')]);
+  const MS = [...E0.trees.map((t) => t[0]), ...E0.rocks.map((t) => t[0])];
+  window.__bootProg = { done: 0, total: 9 + MS.length, label: 'racing/env/' + E0.ground };
+  const G = (u, p) => { try { window.__bootProg.label = u; } catch (e) { } return p.then((v) => { try { window.__bootProg.done++; } catch (e) { } return v; }, (e) => { try { window.__bootProg.done++; } catch (x) { } throw e; }); };
+  const LI = (u, fb) => G(u, loadImg(u, fb));
+  const [ground, shoulder, asph, hdr, aN, aR] = await Promise.all([LI(`racing/env/${E0.ground}`), LI(`racing/env/${E0.shoulder}`), LI('racing/env/a-diff.jpg'), G('racing/env/' + E0.sky, loadHDR(`racing/env/${E0.sky}`)), LI('racing/env/a-nor.jpg'), LI('racing/env/a-rough.jpg')]);
   const mk = (img, rep, aniso) => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso || MAXANI; if (rep) t.repeat.set(rep[0], rep[1]); t.needsUpdate = true; return t; };
   R.groundTex = mk(ground); R.gravTex = mk(shoulder);
   const c = document.createElement('canvas'); c.width = 256; c.height = 1024; const g = c.getContext('2d');
@@ -1325,12 +1341,12 @@ async function prepEnv(name) {
   g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.35})`; g.fillRect(Math.random() * 256, Math.random() * 1024, Math.random() * 3, Math.random() * 14); }
   R.roadTex = mk(c); R.roadTex.anisotropy = MAXANI;
   R.asph = mk(asph); R.asphN = mk(aN); R.asphR = mk(aR); for (const t of [R.asph, R.asphN, R.asphR]) t.repeat.set(8, 1); R.asphN.colorSpace = THREE.NoColorSpace; R.asphR.colorSpace = THREE.NoColorSpace; R.decal = makeRoadDecal();
-  { const coreN = ['crown1', 'crown2'], lateN = ['bark', 'brick', 'plaster', 'concrete', 'wood', 'metal', 'roof']; const imgs = await Promise.all([...coreN.map((n) => loadImg(`racing/rs/${n}.png`)), loadImg('racing/rs/leaf.png')]); R.rs = {}; coreN.forEach((n, k) => { R.rs[n] = mk(imgs[k]); }); lateN.forEach((n) => { R.rs[n] = mk(blankImg('#8a7d6c')); }); R.rs.canopy = makeCanopyTex(imgs[coreN.length]); R.rs.signs = [0, 1, 2].map(makeSignTex);
+  { const coreN = ['crown1', 'crown2'], lateN = ['bark', 'brick', 'plaster', 'concrete', 'wood', 'metal', 'roof']; const imgs = await Promise.all([...coreN.map((n) => LI(`racing/rs/${n}.png`)), LI('racing/rs/leaf.png')]); R.rs = {}; coreN.forEach((n, k) => { R.rs[n] = mk(imgs[k]); }); lateN.forEach((n) => { R.rs[n] = mk(blankImg('#8a7d6c')); }); R.rs.canopy = makeCanopyTex(imgs[coreN.length]); R.rs.signs = [0, 1, 2].map(makeSignTex);
     /* heavy detail textures stream in after the race can already start; swapped into the same texture objects */
     R.late = lateN.map((n) => loadImg(`racing/rs/${n}.jpg`).then((im) => { const t = R.rs[n]; t.dispose(); t.image = im; t.needsUpdate = true; })); }
   hdr.mapping = THREE.EquirectangularReflectionMapping; hdr.colorSpace = THREE.LinearSRGBColorSpace; const an = analyzeHDR(hdr); R.sunDir = an.dir; R.fog = an.fog; R.sky = hdr; if (E0.bg) { loadImgRaw(`racing/env/${E0.bg}`).then((bi) => { const bt = new THREE.Texture(bi); bt.mapping = THREE.EquirectangularReflectionMapping; bt.colorSpace = THREE.SRGBColorSpace; bt.needsUpdate = true; R.sky = bt; if (ENVR === R) scene.background = bt; }).catch(() => { }); }
   const pm = new THREE.PMREMGenerator(renderer); R.envTex = pm.fromEquirectangular(hdr).texture; pm.dispose();
-  const ms = [...E0.trees.map((t) => t[0]), ...E0.rocks.map((t) => t[0])]; R.models = {}; await Promise.all(ms.map(async (m) => { try { R.models[m] = await loadNat(m); } catch (e) { console.warn('model', m, e); } }));
+  const ms = MS; R.models = {}; await Promise.all(ms.map(async (m) => { try { R.models[m] = await G('racing/nature/' + m + '.glb', loadNat(m)); } catch (e) { console.warn('model', m, e); } }));
   return (ENVCACHE[name] = R);
 }
 let APPLIED = '';   // the country whose world is actually built and on screen
@@ -1766,7 +1782,7 @@ function buildMenu() {
   const MENU_CTRY = ['egypt', 'saudi', 'uae', 'qatar', 'kuwait', 'palestine', 'morocco', 'jordan', 'lebanon'];
   const FLAG = { egypt: 'eg', saudi: 'sa', uae: 'ae', qatar: 'qa', kuwait: 'kw', palestine: 'ps', morocco: 'ma', jordan: 'jo', lebanon: 'lb' };
   const LBL = { egypt: 'مصر', saudi: 'السعودية', uae: 'الإمارات', qatar: 'قطر', kuwait: 'الكويت', palestine: 'فلسطين', morocco: 'المغرب', jordan: 'الأردن', lebanon: 'لبنان' };
-  const PLATE = { egypt: 'racing/env/src/eg-track.jpg', saudi: 'racing/env/src/sa-track.jpg', uae: 'racing/env/src/ae-src.jpg', qatar: 'racing/env/src/qa-src.jpg', kuwait: 'racing/env/src/kw-src.jpg', palestine: 'racing/env/src/ps-src.jpg', morocco: 'racing/env/src/ma-src.jpg', jordan: 'racing/env/src/jo-src.jpg', lebanon: 'racing/env/src/lb-src.jpg' };
+  const PLATE = { egypt: 'racing/env/src/eg-track-v2.webp', saudi: 'racing/env/src/sa-track.jpg', uae: 'racing/env/src/ae-src.jpg', qatar: 'racing/env/src/qa-src.jpg', kuwait: 'racing/env/src/kw-src.jpg', palestine: 'racing/env/src/ps-src.jpg', morocco: 'racing/env/src/ma-src.jpg', jordan: 'racing/env/src/jo-src.jpg', lebanon: 'racing/env/src/lb-src.jpg' };
   if (MENU_CTRY.indexOf(S.env) < 0) S.env = 'egypt';
   const CK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
   { const es = $('#eSel'); es.innerHTML = '';
