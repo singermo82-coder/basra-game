@@ -2338,12 +2338,12 @@ function buildStunts() {
     const g = new THREE.Group();
     g.position.set(f.x, f.y, f.z); g.rotation.y = Math.atan2(f.tx, f.tz);
     for (const sx of [-1, 1]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.34, 5.6, 0.34), postMat);
-      post.position.set(sx * W, 2.8, 0); g.add(post);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.34, 4.3, 0.34), postMat);
+      post.position.set(sx * W, 2.15, 0); g.add(post);
       for (let k = 0; k < 3; k++) { const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.4), lampMat); lamp.position.set(sx * W, 1.2 + k * 1.5, 0); g.add(lamp); }
     }
-    const ban = signPair(W * 2, 1.9, gateTex, 'trap');
-    ban.position.set(0, 5.0, 0); g.add(ban);   /* the group faces the way the road runs, so the banner turns round to face the driver coming at it */
+    const ban = signPair(W * 2, 1.6, gateTex, 'trap');
+    ban.position.set(0, 3.4, 0); g.add(ban);   /* the group faces the way the road runs, so the banner turns round to face the driver coming at it */
     const strip = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, 0.7), new THREE.MeshBasicMaterial({ color: 0xffd34a, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
     strip.rotation.x = -Math.PI / 2; strip.position.set(0, 0.06, 0); g.add(strip);
     STUNT.group.add(g);
@@ -2366,9 +2366,9 @@ function buildStunts() {
     }
   }
   { const f = trackFrame(i0);
-    const ban = signPair(ROAD * 2.1, 1.7, zoneTex, 'zone');
-    ban.position.set(f.x, f.y + 4.4, f.z); ban.rotation.y = Math.atan2(f.tx, f.tz); STUNT.group.add(ban);
-    for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.4, 0.28), postMat); post.position.set(f.x + f.rx * sx * (ROAD + 1.1), f.y + 2.2, f.z + f.rz * sx * (ROAD + 1.1)); STUNT.group.add(post); }
+    const ban = signPair(ROAD * 2.1, 1.5, zoneTex, 'zone');
+    ban.position.set(f.x, f.y + 3.2, f.z); ban.rotation.y = Math.atan2(f.tx, f.tz); STUNT.group.add(ban);
+    for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.6, 0.28), postMat); post.position.set(f.x + f.rx * sx * (ROAD + 1.1), f.y + 1.8, f.z + f.rz * sx * (ROAD + 1.1)); STUNT.group.add(post); }
   }
   STUNT.zone = { i0, i1 };
   /* the signs are drawn the moment the track is built, which can be before the Arabic webfont has landed. A canvas
