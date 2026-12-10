@@ -755,7 +755,7 @@ setInterval(function(){if(rdy)return;var P=window.__bootProg||{done:0,total:0,la
  if(P.done!==_lastDone){_lastDone=P.done;_lastMove=performance.now()}
  var el=(performance.now()-t0)/1000,quiet=(performance.now()-_lastMove)/1000;
  if(el<25)return;
- if(quiet>45||el>240){if(window.__bootFail){var _st=(window.__boot&&window.__boot.step)||'?';window.__bootFail('التحميل واقف عند: '+_st)}return}
+ if(quiet>45||el>240){if(window.__bootFail){var _st=(window.__boot&&(window.__boot.failStep||window.__boot.step))||'?';if(sm&&sm.textContent&&sm.textContent.length>3){window.__boot.failed=1}else{window.__bootFail('التحميل واقف عند: '+_st)}}return}
  stall('بنجهّز العالم — النت بطيء شوية: '+(P.done||0)+' من '+(P.total||'?')+(P.label?(' · '+String(P.label).split('/').pop()):''))},4000);
 L.addEventListener('click',function(){if(!rdy){forceReady();if(!rdy)return}hide()});
 var secs=document.querySelectorAll('.spSec');for(var si=0;si<secs.length;si++)secs[si].addEventListener('click',function(e){e.stopPropagation()});
@@ -772,7 +772,7 @@ function stall(m){if(sm)sm.textContent=m;if(st)st.style.display='flex'}
 window.__bootFail=function(m){var _bs=(window.__boot&&window.__boot.step)||'?';if(!window.__boot.failStep)window.__boot.failStep=_bs;window.__boot.failed=1;mark('failed');
  /* if the module never ran at all, this is a browser problem, not a slow network: say where to open it */
  var bs=(window.__boot&&window.__boot.step)||'';
- if(!window.__race&&(bs==='html'||bs==='module')){m='الصفحة دي مش بتفتح في المتصفح اللي انت فيه. افتح اللعبة في سفاري أو كروم من اللينك: '+'<bdi dir="ltr">'+location.origin+'/basra-game/racing.html</bdi>'}
+ if(!window.__glFail&&!window.__race&&(bs==='html'||bs==='module')){m='الصفحة دي مش بتفتح في المتصفح اللي انت فيه. افتح اللعبة في سفاري أو كروم من اللينك: '+'<bdi dir="ltr">'+location.origin+'/basra-game/racing.html</bdi>'}
  stall(m||'حصلت مشكلة في التحميل')};
 /* an in-app browser that never runs the module gets the actionable line in 6s, not 30s of stall-then-retry */
 try{if(/FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger/i.test(navigator.userAgent||'')||!('serviceWorker' in navigator)){setTimeout(function(){if(!window.__race&&window.__boot&&(window.__boot.step==='html'||window.__boot.step==='module')){window.__inAppStall=1;window.__bootFail('')}},6000)}}catch(e){}
@@ -837,6 +837,9 @@ tick();})();
     }
     var p = pendingFetch();
     if(p) out.push('اللي واقف: ' + short(p.url) + ' — مستني ' + Math.round((now() - p.start) / 1000) + ' ثانية');
+    var g = window.__glInfo;
+    if(g) out.push(g.ok ? ('الرسم 3D شغال (محاولة ' + (g.attempt || 1) + ')') : ('الرسم 3D رفض: ' + String(g.err || '').slice(0, 60) + ' (محاولة ' + (g.attempt || 1) + ')'));
+    else if(step === 'html' || step === 'module') out.push('الرسم 3D: لسه ما بدأش');
     if(!out.length) out.push('مفيش طلب باين إنه فشل — آخر خطوة: ' + step);
     return out;
   }

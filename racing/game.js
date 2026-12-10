@@ -31,10 +31,50 @@ const QSET = [
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- renderer / scene ---------- */
-const canvas = $('#gl');
+let canvas = $('#gl');
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: QSET[qLevel].aa, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!Q.get('shot') }); }
-catch (e) { if (window.__bootFail) window.__bootFail('المتصفح ده مش قادر يشغّل الرسم 3D. لو اللعبة مفتوحة جوه تطبيق (فيسبوك أو غيره)، افتحها في سفاري أو كروم من اللينك: ' + location.origin + '/basra-game/racing.html'); throw e; }
+/* A phone refuses a GPU context now and then: memory pressure from other tabs, a wedged GPU
+   process, or a page that woke up in the background. One refusal used to end the whole boot on
+   a stuck loading screen with nothing on it to explain why. A fresh canvas with plainer options
+   usually comes up, so walk a ladder of them before giving up, and record what happened. */
+function makeRenderer() {
+  const opts = [
+    { antialias: QSET[qLevel].aa, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!Q.get('shot') },
+    { antialias: false, alpha: false, powerPreference: 'default', depth: true, stencil: false },
+    { antialias: false, alpha: false, powerPreference: 'default', depth: true, stencil: false, desynchronized: false }
+  ];
+  let last = null;
+  for (let i = 0; i < opts.length; i++) {
+    /* a canvas that refused a context stays spent for the life of the page, so every retry gets a new node */
+    if (i > 0) {
+      const old = document.getElementById('gl');
+      const n = document.createElement('canvas'); n.id = 'gl';
+      if (old && old.parentNode) old.parentNode.replaceChild(n, old); else document.body.insertBefore(n, document.body.firstChild);
+      canvas = n;
+    }
+    try {
+      const r = new THREE.WebGLRenderer(Object.assign({ canvas }, opts[i]));
+      window.__glInfo = { ok: true, attempt: i + 1 };
+      return r;
+    } catch (e) {
+      last = e;
+      window.__glInfo = { ok: false, attempt: i + 1, err: String((e && e.message) || e).slice(0, 120) };
+    }
+  }
+  throw last || new Error('no webgl context');
+}
+try { renderer = makeRenderer(); }
+catch (e) {
+  /* one pause and a clean canvas, in case the GPU process was only busy */
+  await new Promise((r) => setTimeout(r, 1500));
+  try { renderer = makeRenderer(); }
+  catch (e2) {
+    window.__glFail = 1;
+    if (window.__bootFail) window.__bootFail('المتصفح مش قادر يشغّل الرسم 3D دلوقتي. اقفل التابات التانية في المتصفح واقفل التطبيقات اللي في الخلفية وجرّب تاني. لو فضلت، افتح اللعبة من سفاري أو كروم من اللينك: ' + location.origin + '/basra-game/racing.html');
+    throw e2;
+  }
+}
+try { renderer.domElement.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); window.__ctxLost = (window.__ctxLost || 0) + 1; }, false); } catch (e) {}
 try { if (window.__bootMark) window.__bootMark('renderer'); } catch (e) {}
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -142,8 +182,8 @@ const FOG = new THREE.Color(0xf0b58a);
 scene.fog = new THREE.Fog(FOG, 140, 1150);
 scene.background = FOG;
 let MAXANI = 4;
-try { MAXANI = renderer.capabilities.getMaxAnisotropy(); }
-catch (e) { if (window.__bootFail) window.__bootFail('المتصفح مش قادر يقرا إمكانيات الرسم 3D. افتح اللعبة في سفاري أو كروم من اللينك: ' + location.origin + '/basra-game/racing.html'); throw e; }
+/* reading one extension capability is not worth the whole game: fall back, never fail the boot here */
+try { MAXANI = renderer.capabilities.getMaxAnisotropy(); } catch (e) { MAXANI = 0; window.__err = window.__err || ('ani: ' + String(e)); }
 try { if (window.__bootMark) window.__bootMark('capabilities'); } catch (e) {}
 
 /* ===== LAPTOP GRAPHICS TIER: pixel ratio (this block + autoRes below are the change) =====
