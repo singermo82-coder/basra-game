@@ -1493,6 +1493,13 @@ function carCollide(a, b) {
   const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), R = 2.5; if (d >= R || d < 1e-4) return;
   const nx = dx / d, nz = dz / d, pen = R - d; a.x -= nx * pen * 0.5; a.z -= nz * pen * 0.5; b.x += nx * pen * 0.5; b.z += nz * pen * 0.5;
   const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz; if (rv < 0) { const j = -rv * 0.6; a.vx -= nx * j; a.vz -= nz * j; b.vx += nx * j; b.vz += nz * j; if (rv < -5) { if (a.human || b.human) { fx.shake = Math.max(fx.shake, 0.35); sfx('hit', 0.45); purHeat(0.09); } for (let k = 0; k < 16; k++) sparkFx.emit((a.x + b.x) / 2, a.y + 0.7, (a.z + b.z) / 2, (Math.random() - 0.5) * 12, 1 + Math.random() * 6, (Math.random() - 0.5) * 12, 0.44, 3.0, 0.5, 1, 0.9, 0.7, 1, 0.9); for (let k = 0; k < 6; k++) glow.emit((a.x + b.x) / 2, a.y + 0.7, (a.z + b.z) / 2, (Math.random() - 0.5) * 10, Math.random() * 5, (Math.random() - 0.5) * 10, 0.35, 0.45, 0.1, 1, 0.8, 0.3, 1, 0.94); } }
+  /* a hard ram from the player puts a cruiser on its roof; closing speed is what decides it, so a
+     shove in traffic still only shoves and the tumble happens at a speed that reads as a crash */
+  if (rv < -24) {
+    const cop = a.copId !== undefined ? a : (b.copId !== undefined ? b : null);
+    const other = cop === a ? b : a;
+    if (cop && other && other.human) copWreck(cop, -rv);
+  }
 }
 
 /* AI */
@@ -2502,9 +2509,22 @@ function purUpdate(dt) {
     stepCar(c, dt, inp, false);
     /* a weapon hit throws a cruiser exactly the way it throws a rival: same arc, same flip */
     if (c.fly) { c.fly.t += dt; c.fly.vy -= 26 * dt; c.fly.y += c.fly.vy * dt; if (c.fly.y <= 0 && c.fly.vy < 0) c.fly = null; }
+    /* a rammed cruiser rolls on its own clock, then picks itself up: the tumble is the crash, the
+       recovery is what keeps a chase a chase instead of a free win */
+    if (c.flip) { c.flip.t += dt; if (c.flip.t >= c.flip.dur) c.flip = null; }
+    if (c.wreckT > 0) {
+      c.wreckT -= dt;
+      if (c.wreckT <= 0) {
+        const idx = (NN + p.idx - Math.round(26 / SP)) % NN;
+        purPlace(c, idx, clamp(p.lat + (c.side || 1) * 3.4, -(ROAD - 2), ROAD - 2));
+        c.stun = 0; c.spin = 0; c.fly = null; c.flip = null;
+      }
+    }
     c.root.position.set(c.x, c.y + (c.fly ? c.fly.y : 0), c.z); c.root.rotation.y = c.h;
     c.wrot = (c.wrot || 0) + c.speed * dt / 0.4; for (const wk in c.wh) c.wh[wk].rotation.x = c.wrot;
-    c.tilt.rotation.x = -c.pitch - (c.fly ? Math.PI * 2 * Math.min(1, c.fly.t / 1.3) : 0); c.tilt.rotation.z = c.roll + c.steer * c.speed * 0.0006;
+    const fl = c.flip ? Math.min(1, c.flip.t / c.flip.dur) : 0;
+    c.tilt.rotation.x = -c.pitch - (c.fly ? Math.PI * 2 * Math.min(1, c.fly.t / 1.3) : 0) - (c.flip ? Math.PI * 2 * fl : 0);
+    c.tilt.rotation.z = c.roll + (c.flip ? c.flip.roll * Math.sin(fl * Math.PI) : 0) + c.steer * c.speed * 0.0006;
     for (const o of cars) carCollide(c, o);
     for (let m = k + 1; m < PUR.cops.length; m++) carCollide(c, PUR.cops[m]);
     /* a cruiser that has dropped more than 130 m comes back onto his tail: at 60 m/s that is
@@ -2927,6 +2947,19 @@ function hitFx(kind) {
 }
 window.__hitFx = hitFx;
 const nm = (c) => (c.human ? 'أنت' : c.name || 'منافس');
+/* a rammed cruiser goes over: the same tumble a rocket gives it, with a roll on top, and it is
+   back on his tail a couple of seconds later instead of lying there or vanishing */
+function copWreck(c, power) {
+  if (c.wreckT > 0) return;
+  const k = clamp((power - 24) / 30, 0, 1);
+  c.stun = 1.5 + 0.7 * k; c.spin = 0; c.fly = { y: 0, vy: 7 + 7 * k, t: 0 };
+  c.flip = { t: 0, dur: 1.05 + 0.45 * k, roll: (c.side || 1) * (0.9 + 0.5 * k) };
+  c.wreckT = 2.1 + 0.5 * k;
+  for (let j = 0; j < 40; j++) sparkFx.emit(c.x, c.y + 0.8, c.z, (Math.random() - 0.5) * 16, 2 + Math.random() * 8, (Math.random() - 0.5) * 16, 0.4 + Math.random() * 0.3, 2.6, 0.5, 1, 0.92, 0.72, 1, 0.92);
+  for (let j = 0; j < 18; j++) glow.emit(c.x, c.y + 0.9, c.z, (Math.random() - 0.5) * 12, 1 + Math.random() * 5, (Math.random() - 0.5) * 12, 0.5, 0.5, 0.12, 1, 0.72, 0.28, 1, 0.94);
+  sfx('boom'); fx.shake = Math.max(fx.shake, 0.95); fx.flash = Math.max(fx.flash, 0.5); cm('crash');
+  hitBanner('قلبت عربية الشرطة', 'ok');
+}
 function stunCar(c, by, src) {
   if (by && (by.human || c.human)) { if (c.shield > 0) hitBanner(c.human ? `🛡️ درعك صدّ ضربة ${nm(by)}` : `🛡️ ${nm(c)} صدّ ضربتك`, 'sh'); else if (by.human) hitBanner(`🎯 أصبت ${nm(c)}`, 'ok'); else hitBanner(`${nm(by)} ضربك`, 'bad'); }
   if (c.shield > 0) { c.shield = 0; if (c.human) cm('shield'); return; }
@@ -4093,7 +4126,7 @@ function closeSettings() { if (setEl) setEl.classList.remove('on'); }
 
 /* ---------- rocket lock marker on the car ahead ---------- */
 let lockEl = null; const _lv = new THREE.Vector3();
-function lockTarget() { if (!player || !player.item || player.item !== 'rocket') return null; let tg = null, bd = 1e9; for (const o of cars) { if (o === player || o.finished || o.left) continue; const dx = o.x - player.x, dz = o.z - player.z, d = Math.hypot(dx, dz); if (d < 1 || d > 900) continue; const ahead = (Math.sin(player.h) * dx + Math.cos(player.h) * dz) / d; if (ahead < 0.25) continue; if (d < bd) { bd = d; tg = o; } } return bd < 900 ? tg : null; }
+function lockTarget() { if (!player || !player.item || player.item !== 'rocket') return null; let tg = null, bd = 1e9; for (const o of weaponCars()) {   /* a cruiser in the cone shows the lock marker like any rival */ if (o === player || o.finished || o.left) continue; const dx = o.x - player.x, dz = o.z - player.z, d = Math.hypot(dx, dz); if (d < 1 || d > 900) continue; const ahead = (Math.sin(player.h) * dx + Math.cos(player.h) * dz) / d; if (ahead < 0.25) continue; if (d < bd) { bd = d; tg = o; } } return bd < 900 ? tg : null; }
 function lockUpdate() {
   if (!lockEl) { lockEl = document.createElement('div'); lockEl.id = 'lock'; lockEl.innerHTML = '<b></b><i></i>'; document.body.appendChild(lockEl); }
   const tg = state === 'race' ? lockTarget() : null; if (!tg) { lockEl.style.display = 'none'; return; }
