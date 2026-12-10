@@ -2159,30 +2159,104 @@ function purLivery(c) {
   body.material.color = new THREE.Color(0xffffff);
   body.material.vertexColors = true;
 }
-function purCop(i) {
-  const src = models[(S.car + 2 + i) % Math.max(1, models.length)] || models[0];
-  const c = new Car(src, false, 'شرطة');
-  c.livery = true; c.side = i % 2 ? 1 : -1; c.copId = i;
-  purLivery(c);
-  /* the bar is sized and placed off the car's own bounding box, not off a guessed height:
-     the nine bodies are different shapes and a fixed y put it inside the roof of the low ones */
-  const bb = new THREE.Box3().setFromObject(c.m);
-  const halfW = Math.min(0.85, Math.max(0.5, (bb.max.x - bb.min.x) * 0.36));
-  const top = bb.max.y - 0.10, zc = (bb.max.z + bb.min.z) * 0.5 + (bb.max.z - bb.min.z) * 0.12;   /* just on the roof line, not floating over the driver */
-  const bar = new THREE.Group();
-  const shell = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 + 0.24, 0.20, 0.40), new THREE.MeshStandardMaterial({ color: 0x14161d, roughness: 0.55, metalness: 0.25 }));
-  bar.add(shell);
-  const lamps = [];
-  const cols = [0x2a6bff, 0xff2a2a], glows = ['rgba(70,130,255,1)', 'rgba(255,70,50,1)'], halos = ['rgba(20,80,255,.6)', 'rgba(255,20,10,.6)'];
-  for (let k = 0; k < 2; k++) {
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(halfW * 0.95, 0.17, 0.34), new THREE.MeshBasicMaterial({ color: cols[k] }));
-    lamp.position.set(k ? halfW * 0.56 : -halfW * 0.56, 0.05, 0); bar.add(lamp);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(glows[k], halos[k]), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
-    sp.position.set(k ? halfW * 0.56 : -halfW * 0.56, 0.10, 0); sp.scale.set(3.4, 3.4, 1); bar.add(sp); lamps.push(sp);
+/* his own police car: a real mesh (meters, +X forward, +Z up, 5.09 m long) loaded once and cloned
+   per cruiser. Body, wheels and light bar are his; the chase logic around it is untouched. */
+let POLICE_SRC = null; const POLICE_LEN = 5.088;
+function mergeByMaterial(parent) {
+  /* his export is 149 separate meshes, which is 149 draw calls per cruiser on a phone: merge by
+     material inside each parent, so the four wheel pivots stay separate and everything else folds */
+  const byMat = new Map(), drop = [];
+  parent.traverse((o) => {
+    if (!o.isMesh || !o.geometry || !o.material) return;
+    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    o.updateMatrix(); g.applyMatrix4(o.matrix);   /* the wheel parts carry their offset in the node transform: bake it or they all pile back at the raw spot */
+    g.morphAttributes = {};
+    const key = o.material.uuid + '|' + o.parent.uuid;
+    if (!byMat.has(key)) byMat.set(key, { mat: o.material, gs: [], par: o.parent });
+    byMat.get(key).gs.push(g); drop.push(o);
+  });
+  for (const o of drop) if (o.parent) o.parent.remove(o);
+  for (const { mat, gs, par } of byMat.values()) {
+    try { const m = new THREE.Mesh(mergeGeometries(gs, false), mat); m.castShadow = true; m.receiveShadow = true; par.add(m); }
+    catch (e) { for (const g of gs) { const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; par.add(m); } }
   }
-  for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.07), shell.material); post.position.set(sx * halfW * 0.72, -0.16, 0); bar.add(post); }
-  bar.position.set(0, top + 0.10, zc); c.tilt.add(bar); c.bar = bar; c.lamps = lamps;
-  addTag(c); c.tag.scale.set(2.6, 0.65, 1); c.tag.position.set(0, 2.05, 0);   /* the plate sits just over the roof: at chase distance it reads as a marking on the car, not a label in the sky */
+}
+function prepPolice(scene0) {
+  try {
+    scene0.updateMatrixWorld(true);
+    const R = new THREE.Matrix4().makeRotationY(-Math.PI / 2).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));   /* Z-up, +X front -> Y-up, +Z front */
+    const body = new THREE.Group(); body.add(scene0); scene0.applyMatrix4(R);
+    const root = new THREE.Group(); root.add(body);
+    root.updateMatrixWorld(true);
+    /* his wheels are loose parts, not pivots: gather each corner round its own centre and hand the
+       game four nodes named wheel_*, which is exactly what the existing wheel code spins */
+    for (const pfx of ['wheel_rear_left', 'wheel_rear_right', 'wheel_front_left', 'wheel_front_right']) {
+      const parts = []; scene0.traverse((o) => { if (o.isMesh && String(o.name).indexOf(pfx) === 0) parts.push(o); });
+      if (!parts.length) continue;
+      const box = new THREE.Box3(); for (const m of parts) box.expandByObject(m);
+      const ctr = box.getCenter(new THREE.Vector3());
+      const g = new THREE.Group(); g.name = pfx; g.rotation.order = 'YXZ';
+      body.add(g); g.position.copy(body.worldToLocal(ctr.clone()));
+      for (const m of parts) { g.attach(m); m.name = 'p_' + m.name; }   /* parts must not be named wheel_*: the game would spin each of them round its own origin */
+    }
+    mergeByMaterial(body);
+    const box = new THREE.Box3().setFromObject(body); const ctr = box.getCenter(new THREE.Vector3());
+    body.position.set(-ctr.x, -box.min.y, -ctr.z);   /* on the road, centred on the car's own origin */
+    root.userData = { sc: CARSCALE, tail: [0, 0.9, -2.3], tailX: 0.72 };
+    POLICE_SRC = root;
+  } catch (e) { console.warn('police model', e); POLICE_SRC = null; }
+}
+function purCop(i) {
+  const mine = !!POLICE_SRC;
+  const src = mine ? POLICE_SRC : (models[(S.car + 2 + i) % Math.max(1, models.length)] || models[0]);
+  if (mine) {   /* his model is 5.09 m long: match the player's own car so it sits beside it at the same size */
+    let plen = 4.3; try { const pb = new THREE.Box3().setFromObject(player.m); plen = clamp(pb.max.z - pb.min.z, 3.4, 6.2); } catch (e) { }
+    src.userData.sc = plen / POLICE_LEN;
+  }
+  const c = new Car(src, false, 'شرطة');
+  c.livery = !mine; c.side = i % 2 ? 1 : -1; c.copId = i;
+  if (!mine) purLivery(c);
+  c.root.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(c.m);
+  if (mine) {
+    /* his own light bar: the two LED modules flash out of phase, driven from their own materials */
+    c.ledR = []; c.ledB = []; const rAt = [], bAt = [];
+    c.m.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const nm = o.material.name || '';
+      if (nm === 'Emergency red LED') { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xff2418); o.material.emissiveIntensity = 1; c.ledR.push(o.material); rAt.push(o); }
+      else if (nm === 'Emergency blue LED') { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0x2a5cff); o.material.emissiveIntensity = 1; c.ledB.push(o.material); bAt.push(o); }
+    });
+    const glowAt = (list, col, halo, fallback) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(col, halo), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+      if (list.length) { const b = new THREE.Box3(); for (const m of list) b.expandByObject(m); sp.position.copy(c.tilt.worldToLocal(b.getCenter(new THREE.Vector3()))); }
+      else sp.position.copy(fallback);
+      sp.scale.setScalar(2.6); c.tilt.add(sp); return sp;
+    };
+    c.lamps = [glowAt(rAt, 'rgba(255,70,50,1)', 'rgba(255,20,10,.6)', new THREE.Vector3(-0.4, 1.6, 0)), glowAt(bAt, 'rgba(70,130,255,1)', 'rgba(20,80,255,.6)', new THREE.Vector3(0.4, 1.6, 0))];
+    c.bar = c.tilt;
+  } else {
+    /* the bar is sized and placed off the car's own bounding box, not off a guessed height:
+       the nine bodies are different shapes and a fixed y put it inside the roof of the low ones */
+    const halfW = Math.min(0.85, Math.max(0.5, (bb.max.x - bb.min.x) * 0.36));
+    const top = bb.max.y - 0.10, zc = (bb.max.z + bb.min.z) * 0.5 + (bb.max.z - bb.min.z) * 0.12;   /* just on the roof line, not floating over the driver */
+    const bar = new THREE.Group();
+    const shell = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 + 0.24, 0.20, 0.40), new THREE.MeshStandardMaterial({ color: 0x14161d, roughness: 0.55, metalness: 0.25 }));
+    bar.add(shell);
+    const lamps = [];
+    const cols = [0x2a6bff, 0xff2a2a], glows = ['rgba(70,130,255,1)', 'rgba(255,70,50,1)'], halos = ['rgba(20,80,255,.6)', 'rgba(255,20,10,.6)'];
+    for (let k = 0; k < 2; k++) {
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(halfW * 0.95, 0.17, 0.34), new THREE.MeshBasicMaterial({ color: cols[k] }));
+      lamp.position.set(k ? halfW * 0.56 : -halfW * 0.56, 0.05, 0); bar.add(lamp);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(glows[k], halos[k]), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+      sp.position.set(k ? halfW * 0.56 : -halfW * 0.56, 0.10, 0); sp.scale.set(3.4, 3.4, 1); bar.add(sp); lamps.push(sp);
+    }
+    for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.07), shell.material); post.position.set(sx * halfW * 0.72, -0.16, 0); bar.add(post); }
+    bar.position.set(0, top + 0.10, zc); c.tilt.add(bar); c.bar = bar; c.lamps = lamps;
+  }
+  const topY = c.root.worldToLocal(new THREE.Vector3(0, bb.max.y, 0)).y;
+  addTag(c); c.tag.scale.set(2.6, 0.65, 1); c.tag.position.set(0, topY + 0.32, 0);   /* the plate sits just over the roof: at chase distance it reads as a marking on the car, not a label in the sky */
   return c;
 }
 
@@ -2288,6 +2362,12 @@ function purUpdate(dt) {
       const on = (s ? ph : 1 - ph) > 0.5;
       c.lamps[s].material.opacity = on ? 1 : 0.12;
       c.lamps[s].scale.setScalar(on ? 3.1 : 2.2);
+    }
+    /* his mesh has its own LED modules: light them from their materials, in step with the beacons */
+    if (c.ledR || c.ledB) {
+      const rOn = (1 - ph) > 0.5, bOn = ph > 0.5;
+      if (c.ledR) for (const m of c.ledR) m.emissiveIntensity = rOn ? 1.9 : 0.10;
+      if (c.ledB) for (const m of c.ledB) m.emissiveIntensity = bOn ? 1.9 : 0.10;
     }
   }
   if (PUR.cops.length) {
@@ -2521,6 +2601,7 @@ async function boot() {
   window.__ray = (px, py) => { const rc = new THREE.Raycaster(); const v = new THREE.Vector2((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1); rc.setFromCamera(v, camera); const hits = rc.intersectObjects(scene.children, true).filter((h) => h.object.visible && (!h.object.material || h.object.material.visible !== false)); const out = []; for (const h of hits.slice(0, 4)) { const o = h.object; const m = Array.isArray(o.material) ? o.material[0] : o.material; let chain = []; let n = o; for (let k = 0; k < 5 && n; k++) { chain.push(n.name || n.type); n = n.parent; } out.push({ d: Math.round(h.distance), chain: chain.join('<'), geo: o.geometry && o.geometry.type, size: o.geometry && o.geometry.boundingBox ? [Math.round(o.geometry.boundingBox.max.x - o.geometry.boundingBox.min.x), Math.round(o.geometry.boundingBox.max.y - o.geometry.boundingBox.min.y), Math.round(o.geometry.boundingBox.max.z - o.geometry.boundingBox.min.z)] : null, col: m && m.color ? '#' + m.color.getHexString() : 'none', map: !!(m && m.map), mat: m && m.type, inst: o.isInstancedMesh ? o.count : 0, wp: [Math.round(h.point.x), Math.round(h.point.y), Math.round(h.point.z)] }); } return out; };
   window.__renderer = renderer; window.__scene = scene; window.__race = { results: () => { if (player) { player.finished = player.fin = raceT || 61.5; } showResults(); }, camStep: (dt) => { updateCamera(dt); camera.updateMatrixWorld(); const v = new THREE.Vector3(player.x, player.y + 0.5, player.z).project(camera); return [v.x, v.y, camera.position.distanceTo(new THREE.Vector3(player.x, player.y, player.z))]; }, setCamMode: (m) => { camMode = m; }, get state() { return state; }, track: () => ({ n: NN, len: LEN, x: Array.from(px), z: Array.from(pz) }), get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, fx: () => ({ spark: sparkFx.p.length, dust: dustFx.p.length, smoke: smoke.p.length }), dailyStart: (p) => dailyStartDaily(p), openChallenges: () => openChallenges(), daily: () => (window.DAILY ? DAILY.diag() : null), ready: false };
   if (S.veh !== 'kart') ensureVeh(S.veh); /* car downloads in parallel with the environment */
+  loadGLB('./racing/models/police.glb').then(prepPolice).catch((e) => { console.warn('police', e); });   /* his police car, fetched while the world loads; if it will not load the old painted cruiser still chases */
   busy(1, 'جاري تحميل البيئة…');
   let ok = false; for (let a = 0; a < 2 && !ok; a++) { try { applyEnv(await prepEnv(S.env)); ok = true; } catch (e) { console.error('env', e); window.__err = String(e); } }
   if (!ok) { busyErr('تعذّر تحميل البيئة'); S.env = 'forest'; try { applyEnv(await prepEnv('forest')); ok = true; } catch (e) { } }
