@@ -2300,8 +2300,12 @@ const POLICE_BODIES = {
   legacy: { src: './racing/models/police.glb', len: 5.088, zUp: true, smooth: false, wheels: { wheel_front_left: 'wheel_front_left', wheel_front_right: 'wheel_front_right', wheel_rear_left: 'wheel_rear_left', wheel_rear_right: 'wheel_rear_right' } },
   interceptor: { src: './racing/models/police-interceptor.glb', len: 5.104, zUp: false, smooth: true, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
   next: { src: './racing/models/arab_rush_police.glb', len: 5.167, zUp: false, smooth: false, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
+  /* the CC0 Crown Vic from mint.gg: one mesh as downloaded, cut into body, four spinning wheels and a
+     red/blue lens pair, and scaled to a real 5 m car. Its light bar is painted, so the two lens halves
+     carry emissive materials named the way the beacon code looks for them. */
+  mint: { src: './racing/models/mint-bw.glb', len: 5.0, zUp: false, smooth: false, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
 };
-const POLICE_BODY = POLICE_BODIES.legacy;
+const POLICE_BODY = (Q.get('policebody') && POLICE_BODIES[Q.get('policebody')]) || POLICE_BODIES.legacy;   /* legacy stays the live default; ?policebody=mint shows another entry for a capture */
 const POLICE_LEN = POLICE_BODY.len;
 function mergeByMaterial(parent) {
   /* his export is 149 separate meshes, which is 149 draw calls per cruiser on a phone: merge by
@@ -2311,7 +2315,8 @@ function mergeByMaterial(parent) {
     if (!o.isMesh || !o.geometry || !o.material) return;
     if (/Lightbar_(Red|Blue)_Lens/.test(String(o.name))) return;   /* the beacon lenses stay their own meshes: the flash code finds them by name and swaps in a cloned material */
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    const keepUV = !!(o.material && o.material.map);   /* a body painted from a texture needs its uv or it renders as a flat blob */
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(keepUV && k === 'uv')) g.deleteAttribute(k);
     o.updateMatrix(); g.applyMatrix4(o.matrix);   /* the wheel parts carry their offset in the node transform: bake it or they all pile back at the raw spot */
     g.morphAttributes = {};
     const key = o.material.uuid + '|' + o.parent.uuid;
