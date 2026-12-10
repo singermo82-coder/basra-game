@@ -768,7 +768,7 @@ function crowdFrontStandIn() { // empty and see-through, so the knots simply app
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function crowdApply() {
-  if (crowdLive.wall && crowdTex[crowdWantKey]) { crowdLive.wall.map = crowdTex[crowdWantKey]; crowdLive.wall.needsUpdate = true; }
+  if (crowdLive.wall && crowdTex[crowdWantKey]) { crowdLive.wall.forEach((m) => { m.map = crowdTex[crowdWantKey]; m.needsUpdate = true; }); }
   if (crowdLive.front && crowdTex.front) { crowdLive.front.map = crowdTex.front; crowdLive.front.needsUpdate = true; }
 }
 function crowdFetch(key) {
@@ -832,7 +832,7 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
           const lw = (BASE + (k + 1) * DEPTH) * sd;
           const wx = px[i] + tz[i] * lw, wz = pz[i] - tx[i] * lw;
           const wx2 = px[i2] + tz[i2] * lw, wz2 = pz[i2] - tx[i2] * lw;
-          quad(wx, py[i] + y1, wz, wx2, py[i2] + y1, wz2, wx2, py[i2] + y1 + 2.1, wz2, wx, py[i] + y1 + 2.1, wz);
+          quad(wx, py[i] + y1, wz, wx2, py[i2] + y1, wz2, wx2, py[i2] + y1 + 0.85, wz2, wx, py[i] + y1 + 0.85, wz);
         }
       }
     }
@@ -851,20 +851,36 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
      runs, and the photograph is put on the material when it lands, after the menu and after the race
      starts: a texture swap, no geometry change, no layout shift, no rebuild. */
   crowdWantKey = (ENV && ENV.night) ? 'night' : 'day';
-  const WALL_H = 3.2, PERIOD = 21;              // metres of track per repeat: three rows of fans at natural scale
-  const wallCol = new THREE.Color();
-  const wallMat = new THREE.MeshBasicMaterial({ map: crowdWallStandIn(), side: THREE.DoubleSide, fog: true, vertexColors: true });
-  const wallGeo = (sd) => {
+  /* Rows behind rows. The stand is four bands of crowd stepping back and up from the barrier, each band
+     taken from a different row of the photograph, each one further away and dimmer, so the eye reads a
+     packed grandstand receding upward instead of one flat strip. Every band has its own repeat length and
+     its own phase, and every segment carries its own brightness, so no two neighbours are the same piece
+     of crowd and the tiling never lines up. All four bands share one mirrored texture, so the loop has no
+     seam, and the whole stand is eight meshes and a few thousand triangles. */
+  // the photograph holds three rows of fans with a railing between them (measured: rows at v 0.02-0.30,
+  // 0.35-0.63 and 0.70-0.99), so each band takes one whole row and none of the railings
+  const BANDS = [ // [lateral from the barrier, base rise, height, v0, v1, brightness, repeat metres, phase]
+    [0.30, 0.00, 1.30, 0.02, 0.30, 1.00, 21.0, 0.00],
+    [1.25, 0.55, 1.20, 0.35, 0.63, 0.90, 23.7, 0.41],
+    [2.15, 1.10, 1.12, 0.70, 0.99, 0.82, 26.3, 0.17],
+    [2.95, 1.65, 1.05, 0.35, 0.63, 0.75, 28.9, 0.63],
+    [3.65, 2.20, 1.00, 0.70, 0.99, 0.68, 31.7, 0.29]
+  ];
+  const jitter = (i) => { const x = Math.sin(i * 12.9898) * 43758.5453; return 0.93 + (x - Math.floor(x)) * 0.14; };
+  const wallMats = [];
+  const wallGeo = (sd, bd) => {
+    const [lat0, rise, H, v0, v1, br, period, phase] = bd;
     const pos = [], uv = [], col = [], idx = [];
     let d = 0;
-    const lat = (BASE + 0.30) * sd;
+    const lat = (BASE + lat0) * sd;
     for (let i = 0; i <= NN; i++) {
       const a2 = i % NN;
-      const x = px[a2] + tz[a2] * lat, z = pz[a2] - tx[a2] * lat, y = py[a2] + 0.06;
-      pos.push(x, y, z, x, y + WALL_H, z);
-      const u = d / PERIOD;
-      uv.push(u, 0, u, 1);
-      col.push(1, 1, 1, 0.66, 0.66, 0.66);      // the back of the stand sits deeper, so it loses light
+      const x = px[a2] + tz[a2] * lat, z = pz[a2] - tx[a2] * lat, y = py[a2] + rise;
+      pos.push(x, y, z, x, y + H, z);
+      const u = (d / period) + phase;
+      uv.push(u, v0, u, v1);
+      const j = jitter(i) * br;                 // per segment, so the repeat never reads as a repeat
+      col.push(j, j, j, j * 0.86, j * 0.86, j * 0.86);
       if (i < NN) { const b2 = (i + 1) % NN; d += Math.hypot(px[b2] - px[a2], pz[b2] - pz[a2]); }
     }
     for (let i = 0; i < NN; i++) { const o = i * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
@@ -875,9 +891,13 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
     g.setIndex(idx);
     return g;
   };
-  for (const sd of [-1, 1]) {
-    const wall = new THREE.Mesh(wallGeo(sd), wallMat);
-    wall.frustumCulled = false; wall.renderOrder = 2; trackGroup.add(wall);
+  for (let bd = 0; bd < BANDS.length; bd++) {
+    const mat = new THREE.MeshBasicMaterial({ map: crowdWallStandIn(), side: THREE.DoubleSide, fog: true, vertexColors: true });
+    wallMats.push(mat);
+    for (const sd of [-1, 1]) {
+      const wall = new THREE.Mesh(wallGeo(sd, BANDS[bd]), mat);
+      wall.frustumCulled = false; wall.renderOrder = 2; trackGroup.add(wall);
+    }
   }
   // the front row: the player's cut-out knots, one every thirty-odd metres at the barrier, alternating the
   // two groups in the image, only where they can be read
@@ -909,9 +929,9 @@ function buildCrowd() { // stepped stand behind each barrier, crowd instanced on
     m.count = list.length; m.frustumCulled = false; m.renderOrder = 3; trackGroup.add(m);
     return m;
   });
-  crowdLive.wall = wallMat; crowdLive.front = frontMat;
+  crowdLive.wall = wallMats; crowdLive.front = frontMat;
   crowdApply();
-  crowd.push({ wall: wallMat, front: frontMat, knots: knots.length, knotPos });
+  crowd.push({ wall: wallMats[0], walls: wallMats.length, front: frontMat, knots: knots.length, knotPos });
 }
 const _cm4 = new THREE.Matrix4(), _cq = new THREE.Quaternion(), _ce = new THREE.Euler(), _cv = new THREE.Vector3(), _cs = new THREE.Vector3();
 const crowdClock = { value: 0 };
@@ -939,7 +959,7 @@ function mergeGeos(list) {
 const pads = [];
 window.__crowdInfo = () => {
   const g = crowd[0]; if (!g) return { people: 0 };
-  return { wallTex: g.wall.map ? (g.wall.map.image ? (g.wall.map.image.src || 'canvas') : 'canvas') : 'none', frontTex: g.front.map ? (g.front.map.image ? (g.front.map.image.src || 'canvas') : 'canvas') : 'none', knots: g.knots, knotPos: g.knotPos, loaded: { day: !!crowdTex.day, night: !!crowdTex.night, front: !!crowdTex.front }, want: crowdWantKey };
+  return { wallTex: g.wall.map ? (g.wall.map.image ? (g.wall.map.image.src || 'canvas') : 'canvas') : 'none', frontTex: g.front.map ? (g.front.map.image ? (g.front.map.image.src || 'canvas') : 'canvas') : 'none', bands: g.walls, knots: g.knots, knotPos: g.knotPos, loaded: { day: !!crowdTex.day, night: !!crowdTex.night, front: !!crowdTex.front }, want: crowdWantKey };
 };
 
 /* ---------- particles ---------- */
