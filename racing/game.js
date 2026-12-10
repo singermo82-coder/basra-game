@@ -1441,7 +1441,7 @@ function stepCar(c, dt, inp, race) {
 function hit(c, vn, nx, nz) {
   const k = clamp(vn / 22, 0.2, 1);
   for (let j = 0; j < 14; j++) glow.emit(c.x + nx * 1, c.y + 0.7, c.z + nz * 1, (Math.random() - 0.5) * 14 - nx * 6, Math.random() * 7, (Math.random() - 0.5) * 14 - nz * 6, 0.45 + Math.random() * 0.3, 0.55, 0.15, 1, 0.7, 0.25, 1, 0.94);
-  if (c.human) { fx.shake = Math.max(fx.shake, k); sfx('hit', k); if (k > 0.55) cm('crash'); if (vn > 7) purHeat(0.16); }
+  if (c.human) { if (window.DAILY) DAILY.bump(); fx.shake = Math.max(fx.shake, k); sfx('hit', k); if (k > 0.55) cm('crash'); if (vn > 7) purHeat(0.16); }
 }
 function carCollide(a, b) {
   const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), R = 2.5; if (d >= R || d < 1e-4) return;
@@ -1680,7 +1680,7 @@ $('#bSnd').textContent = soundOn ? '🔊' : '🔇';
 $('#bMenu').addEventListener('click', () => toMenu());
 function playerInput() {
   const L = keys.ArrowLeft || keys.KeyA, R = keys.ArrowRight || keys.KeyD; const ks = (R ? 1 : 0) - (L ? 1 : 0);
-  return { steer: ks || touch.s || ((touch.r ? 1 : 0) - (touch.l ? 1 : 0)) || 0, throttle: !TUI || !!S.autogas || !!touch.g, brake: !!touch.k || !!(keys.ArrowDown || keys.KeyS || keys.ShiftLeft || keys.ShiftRight), drift: !!touch.b, nitro: !!(keys.Space || keys.KeyN || keys.ArrowUp || touch.n) };
+  return { steer: ks || touch.s || ((touch.r ? 1 : 0) - (touch.l ? 1 : 0)) || 0, throttle: !TUI || !!S.autogas || !!touch.g, brake: !!touch.k || !!(keys.ArrowDown || keys.KeyS || keys.ShiftLeft || keys.ShiftRight), drift: !!touch.b, nitro: !(window.DAILY && DAILY.noNitro()) && !!(keys.Space || keys.KeyN || keys.ArrowUp || touch.n) };
 }
 // keyboard steering sign: right = +steer means turning toward +r (car's right). Our r vector = (cos h,-sin h)=> heading increases turn toward +x at h=0 ... handled by sign below.
 
@@ -1736,15 +1736,38 @@ function buildMenu() {
   seg('#fSel', [['auto', 'تلقائي'], ['30', '30 (أبرد)'], ['45', '45'], ['60', '60']], S.fpscap, (v) => { S.fpscap = v; saveS(); });
   seg('#qSel', [['auto', 'تلقائي'], ['low', 'منخفضة'], ['med', 'متوسطة'], ['high', 'عالية']], S.quality, (v) => { S.quality = v; if (v !== 'auto') qLevel = QLEVELS.indexOf(v); else qLevel = matchMedia('(pointer:coarse)').matches ? 1 : 2; applyQuality(); buildTrack(); });
   $('#best').textContent = S.best ? `أفضل زمن سباق: ${fmt(S.best)}` : '';
+  if (window.DAILY) DAILY.paintCard();
 }
 function useVeh() { models.length = 0; (vmodels[S.veh] && vmodels[S.veh].length ? vmodels[S.veh] : vmodels.kart).forEach((x) => models.push(x)); }
 let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.root); if (!models.length) return; menuCar = new Car(models[S.car], true, ''); cosApply(menuCar.root); photoCar(menuCar, S.env); menuCar.reset(Math.round(8 / SP) % NN, 0); const f = trackFrame(menuCar.idx); menuCar.root.position.set(menuCar.x, f.y, menuCar.z); menuCar.root.rotation.y = menuCar.h; }
 function toMenu() { champRace = false; purClear(); if (CUPRUN) cupRestore(); { const nt = document.getElementById('nearTint'); if (nt) nt.style.opacity = '0'; } if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; paintMenuName(); $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false;
   // the menu has to re-read the saved level here, otherwise the level buttons keep showing the one from before the race
-  buildMenu(); }
+  buildMenu(); if (window.DAILY) DAILY.raceEnd(); dailyRestorePrefs(); }
+/* تحدي اليوم: بيحفظ اختيارات اللاعب، يلبّس السباق خطة اليوم، ويبدأ */
+async function dailyStartDaily(p) {
+  if (!p) return false;
+  try { localStorage.setItem('ar-daily-saved', JSON.stringify({ env: S.env, diff: S.diff, car: S.car, laps: S.laps, lapsUser: S.lapsUser || 0 })); } catch (e) { }
+  if (window.DAILY) DAILY.begin(p);
+  S.diff = p.diff | 0; S.car = p.car | 0; S.laps = p.laps | 0; S.lapsUser = 1;
+  if (APPLIED !== p.country) { await setEnv(p.country); }
+  makeTrackData(); buildTrack();
+  if (models.length) showMenuCar();
+  startGame();
+  return true;
+}
+function dailyRestorePrefs() {
+  var raw = null; try { raw = localStorage.getItem('ar-daily-saved'); } catch (e) { }
+  if (!raw) return;
+  try { localStorage.removeItem('ar-daily-saved'); } catch (e) { }
+  var s = {}; try { s = JSON.parse(raw) || {}; } catch (e) { return; }
+  if (!s.env) return;
+  S.diff = s.diff | 0; S.car = s.car | 0; S.laps = s.laps | 0; S.lapsUser = s.lapsUser | 0; saveS();
+  if (APPLIED !== s.env) setEnv(s.env).then(function () { makeTrackData(); buildTrack(); showMenuCar(); buildMenu(); });
+  else { makeTrackData(); buildTrack(); showMenuCar(); buildMenu(); }
+}
 function startGame() { if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.add('off');
   audioInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
-  if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); stuntReset(); purClear(); PUR.on = !ONLINE && !CUPRUN;   /* a cup round is an elimination and an online race cannot sync a car that only exists on one screen */ $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
+  if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); stuntReset(); purClear(); PUR.on = !ONLINE && !CUPRUN; if (window.DAILY) DAILY.raceStart(PUR);   /* a cup round is an elimination and an online race cannot sync a car that only exists on one screen */ $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : 3.99; lastCd = 4; lapStart = 0;
   // far camera is the default at the start of every race; a mid-race choice is not carried over
   camMode = 1; camInit = false; _camSnap = true;
   // the plate is anchored to the camera horizon, so draw the first countdown frame from the racing pose instead of the menu pose
@@ -1838,14 +1861,19 @@ function showResults() {
   let raceP = null;   /* the race call's own promise: a cup round claim waits for it, so the row it pays against exists */
   if (window.EARN) { raceP = EARN.race(raceId, me, total, gemAward, cupRunId || undefined); }
   else { stCoinsSet(stCoins() + total); if (gemAward > 0) gemsSet(gemsGet() + gemAward); }
+  let dailyRes = null;
+  if (window.DAILY) { try { dailyRes = DAILY.finish({ place: me, finished: !!player.finished, busted: !!PUR.busted, earn: window.EARN }); } catch (e) { console.error('daily', e); } DAILY.raceEnd(); }
   const bank = stCoins();
   let pay = document.getElementById('resPay');
   if (!pay) { pay = document.createElement('div'); pay.id = 'resPay'; const note = document.getElementById('resNote'); if (note && note.parentNode) note.parentNode.insertBefore(pay, note.nextSibling); else document.getElementById('results').appendChild(pay); }
   pay.style.cssText = 'direction:rtl;margin:10px auto 0;max-width:340px;font:600 15px/1.9 Cairo,sans-serif;color:#f2e6d2;text-align:right';
   pay.innerHTML = rows.map((r) => '<div style="display:flex;justify-content:space-between;gap:14px"><span>' + r[0] + '</span><b style="color:#ffd27a"><span style="direction:ltr;unicode-bidi:isolate">+' + r[1] + '</span></b></div>').join('')
     + '<div style="display:flex;justify-content:space-between;gap:14px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,180,90,.35)"><span>إجمالي المكافأة</span><b style="color:#ffd27a"><span style="direction:ltr;unicode-bidi:isolate">+' + total + '</span></b></div>'
-    + '<div style="margin-top:2px;font-size:13px;opacity:.75">رصيدك الآن: ' + bank.toLocaleString('en-US') + ' عملة</div>';
+    + '<div style="margin-top:2px;font-size:13px;opacity:.75">رصيدك الآن: ' + bank.toLocaleString('en-US') + ' عملة</div>'
+    + (dailyRes ? DAILY.block(dailyRes) : '');
+  if (dailyRes) { total += dailyRes.coins; gemAward += dailyRes.gems; }
   drawResults(rk, me, rows, total, bank, player.best, raceT);
+  if (dailyRes && window.DAILY) { try { DAILY.artLine(resEl, dailyRes); } catch (e) { } }
   if (gemAward > 0) { const bl = document.getElementById('rBal'); if (bl) bl.textContent = '\u2066+' + gemAward + '\u2069 \u00b7 \u2066' + gemsGet().toLocaleString('en-US') + '\u2069'; }
   $('#hud').classList.remove('on');
   $('#results').classList.add('on'); if (me === 1 && window.AQFX) { }
@@ -2455,6 +2483,7 @@ async function ensureVeh(v) {
   busy(-1);
 }
 async function boot() {
+  if (window.DAILY) DAILY.bootRestore(S);   /* تحدي اليوم: لو اللعبة اتقفلت وسط التحدي رجّع اختيارات اللاعب */
   walletApply(); resize(); addEventListener('resize', resize); applyQuality(); mmInit();
   if (window.EARN) { EARN.ready.then(() => { buildMenu(); buildGarage(); }); addEventListener('earn:state', () => { if (storeEl && storeEl.classList.contains('on')) drawStore(); if (document.getElementById('gar')) buildGarage(); }); }
   vmodels.kart = buildKarts(CAR_HEX); useVeh(); buildMenu();
@@ -2490,7 +2519,7 @@ async function boot() {
         out.push({ inst: o.isInstancedMesh ? o.count : 0, chain: chain.join('<'), geo: g && g.type, size: bs, col: m.color ? '#' + m.color.getHexString() : 'none', map: !!m.map, mat: m.type, sx: Math.round(sx), sy: Math.round(sy) });
       } }); return out; };
   window.__ray = (px, py) => { const rc = new THREE.Raycaster(); const v = new THREE.Vector2((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1); rc.setFromCamera(v, camera); const hits = rc.intersectObjects(scene.children, true).filter((h) => h.object.visible && (!h.object.material || h.object.material.visible !== false)); const out = []; for (const h of hits.slice(0, 4)) { const o = h.object; const m = Array.isArray(o.material) ? o.material[0] : o.material; let chain = []; let n = o; for (let k = 0; k < 5 && n; k++) { chain.push(n.name || n.type); n = n.parent; } out.push({ d: Math.round(h.distance), chain: chain.join('<'), geo: o.geometry && o.geometry.type, size: o.geometry && o.geometry.boundingBox ? [Math.round(o.geometry.boundingBox.max.x - o.geometry.boundingBox.min.x), Math.round(o.geometry.boundingBox.max.y - o.geometry.boundingBox.min.y), Math.round(o.geometry.boundingBox.max.z - o.geometry.boundingBox.min.z)] : null, col: m && m.color ? '#' + m.color.getHexString() : 'none', map: !!(m && m.map), mat: m && m.type, inst: o.isInstancedMesh ? o.count : 0, wp: [Math.round(h.point.x), Math.round(h.point.y), Math.round(h.point.z)] }); } return out; };
-  window.__renderer = renderer; window.__scene = scene; window.__race = { results: () => { if (player) { player.finished = player.fin = raceT || 61.5; } showResults(); }, camStep: (dt) => { updateCamera(dt); camera.updateMatrixWorld(); const v = new THREE.Vector3(player.x, player.y + 0.5, player.z).project(camera); return [v.x, v.y, camera.position.distanceTo(new THREE.Vector3(player.x, player.y, player.z))]; }, setCamMode: (m) => { camMode = m; }, get state() { return state; }, track: () => ({ n: NN, len: LEN, x: Array.from(px), z: Array.from(pz) }), get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, fx: () => ({ spark: sparkFx.p.length, dust: dustFx.p.length, smoke: smoke.p.length }), ready: false };
+  window.__renderer = renderer; window.__scene = scene; window.__race = { results: () => { if (player) { player.finished = player.fin = raceT || 61.5; } showResults(); }, camStep: (dt) => { updateCamera(dt); camera.updateMatrixWorld(); const v = new THREE.Vector3(player.x, player.y + 0.5, player.z).project(camera); return [v.x, v.y, camera.position.distanceTo(new THREE.Vector3(player.x, player.y, player.z))]; }, setCamMode: (m) => { camMode = m; }, get state() { return state; }, track: () => ({ n: NN, len: LEN, x: Array.from(px), z: Array.from(pz) }), get player() { return player; }, cars: () => cars, startGame, cycleCam, adv: (n, d) => { for (let k = 0; k < n; k++) advance(d || 1 / 30); }, setCam: (k) => { camMode = k; }, S, fx: () => ({ spark: sparkFx.p.length, dust: dustFx.p.length, smoke: smoke.p.length }), dailyStart: (p) => dailyStartDaily(p), daily: () => (window.DAILY ? DAILY.diag() : null), ready: false };
   if (S.veh !== 'kart') ensureVeh(S.veh); /* car downloads in parallel with the environment */
   busy(1, 'جاري تحميل البيئة…');
   let ok = false; for (let a = 0; a < 2 && !ok; a++) { try { applyEnv(await prepEnv(S.env)); ok = true; } catch (e) { console.error('env', e); window.__err = String(e); } }
