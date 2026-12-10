@@ -2176,12 +2176,50 @@ function purHudPaint() {
    still lets it cool. It is capped so a long clean run cannot spiral past five stars. */
 function purHeat(n) { if (!PUR.on) return; PUR.heat = clamp(PUR.heat + n, 0, PUR_STARS); }
 
+/* the siren: a two-tone wail synthesised in WebAudio, no audio file at all, and silent until a
+   chase actually starts. Distance drives the gain on a curve rather than a switch: full volume
+   inside 12 m, a squared taper through the mid range, silence at 190 m where the car is no longer
+   readable, and a slow release so the last cruiser leaving fades out instead of cutting. */
+let SIREN = null;
+function sirenBuild() {
+  if (!AC || SIREN) return SIREN;
+  try {
+    const out = AC.createGain(); out.gain.value = 0;
+    const pan = AC.createStereoPanner ? AC.createStereoPanner() : null;
+    const o1 = AC.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 660;
+    const o2 = AC.createOscillator(); o2.type = 'square'; o2.frequency.value = 995;
+    const o2g = AC.createGain(); o2g.gain.value = 0.16;
+    const lfo = AC.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.32;   /* the wail */
+    const lfoG = AC.createGain(); lfoG.gain.value = 250;
+    lfo.connect(lfoG); lfoG.connect(o1.frequency); lfoG.connect(o2.frequency);
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 950; bp.Q.value = 0.9;
+    o1.connect(bp); o2.connect(o2g); o2g.connect(bp);
+    if (pan) { bp.connect(pan); pan.connect(out); } else { bp.connect(out); }
+    out.connect(master);
+    o1.start(); o2.start(); lfo.start();
+    SIREN = { out, pan, lvl: 0 };
+  } catch (e) { SIREN = null; }
+  return SIREN;
+}
+function sirenUpdate(dt, d, lateral) {
+  if (!AC) return;
+  const S0 = sirenBuild(); if (!S0) return;
+  const want = (state === 'race' && PUR.cops.length && !PUR.busted) ? clamp(1 - (d - 12) / 178, 0, 1) : 0;
+  const g = want * want * 0.42;
+  S0.lvl += (g - S0.lvl) * Math.min(1, dt * (g > S0.lvl ? 7 : 1.6));
+  if (S0.lvl < 0.0005 && g === 0) S0.lvl = 0;
+  S0.out.gain.value = S0.lvl * (soundOn ? 1 : 0);
+  if (S0.pan) S0.pan.pan.value = clamp(lateral || 0, -1, 1) * 0.7;
+}
+function sirenSilence() { if (SIREN) { SIREN.lvl = 0; SIREN.out.gain.value = 0; } }
+
 function purClear() {
   for (const c of PUR.cops) { scene.remove(c.root); if (c.tag) { scene.remove(c.tag); } }
   PUR.cops.length = 0;
   PUR.heat = 0; PUR.lvl = 0; PUR.bust = 0; PUR.breakaway = 0; PUR.escaped = 0; PUR.bounty = 0;
   PUR.busted = false; PUR.on = false; PUR.t = 0; PUR.siren = 0;
   if (PUR_EL) { PUR_EL.el.classList.remove('on'); PUR_EL.fill.style.width = '0%'; }
+  sirenSilence();   /* the chase is over: let the siren release rather than hang */
 }
 
 /* one cruiser: the same car body the player races, in police paint, with a light bar on the
@@ -2272,6 +2310,7 @@ function purPaint(root) {
         emissiveIntensity: src.emissiveIntensity === undefined ? 1 : src.emissiveIntensity,
         transparent: src.transparent, opacity: src.opacity === undefined ? 1 : src.opacity,
         side: src.side, depthWrite: src.depthWrite,
+        flatShading: !!src.flatShading,   /* his interceptor ships positions only, no normals: the loader renders it flat-shaded and a replacement material has to keep that or every face goes black */
       });
       byName.set(nm, m);
     }
@@ -2437,7 +2476,7 @@ function purUpdate(dt) {
   /* ---- cruisers ---- */
   const want = Math.min(PUR_MAXCOPS, PUR.lvl);
   while (PUR.cops.length < want) purSpawn(PUR.cops.length);
-  let dn = 1e9, near = 0;
+  let dn = 1e9, near = 0, nearLat = 0;
   for (let k = 0; k < PUR.cops.length; k++) {
     const c = PUR.cops[k];
     const inp = purCopInput(c, dt);
@@ -2456,7 +2495,7 @@ function purUpdate(dt) {
       const idx = (NN + p.idx - Math.round(36 / SP)) % NN;
       purPlace(c, idx, clamp(p.lat + (k % 2 ? 3.6 : -3.6), -(ROAD - 2), ROAD - 2));
     }
-    const d = Math.hypot(c.x - p.x, c.z - p.z); dn = Math.min(dn, d); if (d < 10) near++;
+    const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < dn) { dn = d; nearLat = ((c.x - p.x) * Math.cos(p.h) - (c.z - p.z) * Math.sin(p.h)) / Math.max(d, 1); } if (d < 10) near++;
     /* the beacons: two lamps flashing out of phase, bright enough to read through the fog */
     const ph = (PUR.t * 5.5 + k * 0.5) % 1;
     for (let s = 0; s < c.lamps.length; s++) {
@@ -2471,6 +2510,7 @@ function purUpdate(dt) {
       if (c.ledB) for (const m of c.ledB) m.emissiveIntensity = bOn ? 1.9 : 0.10;
     }
   }
+  sirenUpdate(dt, PUR.cops.length ? dn : 999, nearLat);   /* positional: loud beside him, gone by 190 m */
   if (PUR.cops.length) {
     /* ---- pin and bust: close and slow is what a box turns into ---- */
     if (dn < 8 && p.speed < 22) PUR.bust += dt * (0.30 + 0.10 * (near - 1));
