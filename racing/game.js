@@ -2285,7 +2285,7 @@ function purUpdate(dt) {
    threshold pays, and so does holding a slide through the zone; both keep a personal best per
    country. The money is added to the same race payout the game already sends, as its own row,
    so the server sees one earn_race call and nothing new. */
-const STUNT = { traps: [], zone: null, group: null, coins: 0, trapsPaid: 0, driftPaid: 0, driftT: 0, inZone: false, lastIdx: 0, best: {} };
+const STUNT = { traps: [], zone: null, group: null, signs: [], coins: 0, trapsPaid: 0, driftPaid: 0, driftT: 0, inZone: false, lastIdx: 0, best: {} };
 const STUNT_TRAP_FRACS = [0.16, 0.47, 0.79];
 const STUNT_ZONE = [0.60, 0.705];
 const STUNT_TRAP_KMH = 120, STUNT_TRAP_BIG = 165;     /* over the first pays 20, over the second pays 40 */
@@ -2313,10 +2313,22 @@ function stuntTex(kind) {
   });
 }
 
+/* a sign has to read the right way round whichever side the car comes at it from: out-and-back roads run past the
+   same gate from the other direction, and a single double-sided plane shows that driver the mirrored face. Two
+   single-sided planes back to back each carry the texture the right way round. */
+function signPair(w, h, tex, kind) {
+  const grp = new THREE.Group();
+  for (const flip of [Math.PI, 0]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.FrontSide, transparent: true }));
+    m.rotation.y = flip; grp.add(m); STUNT.signs.push({ mesh: m, kind });
+  }
+  return grp;
+}
+
 function buildStunts() {
   if (STUNT.group) { scene.remove(STUNT.group); }
   STUNT.group = new THREE.Group(); scene.add(STUNT.group);
-  STUNT.traps.length = 0; STUNT.zone = null;
+  STUNT.traps.length = 0; STUNT.zone = null; STUNT.signs.length = 0;
   const gateTex = stuntTex('trap'), zoneTex = stuntTex('zone');
   const postMat = new THREE.MeshStandardMaterial({ color: 0x1b1f2a, roughness: 0.6, metalness: 0.3 });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffd34a });
@@ -2330,8 +2342,8 @@ function buildStunts() {
       post.position.set(sx * W, 2.8, 0); g.add(post);
       for (let k = 0; k < 3; k++) { const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.4), lampMat); lamp.position.set(sx * W, 1.2 + k * 1.5, 0); g.add(lamp); }
     }
-    const ban = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, 1.9), new THREE.MeshBasicMaterial({ map: gateTex, side: THREE.DoubleSide, transparent: true }));
-    ban.position.set(0, 5.0, 0); ban.rotation.y = Math.PI;   /* the group faces the way the road runs, so the banner turns round to face the driver coming at it */ g.add(ban);
+    const ban = signPair(W * 2, 1.9, gateTex, 'trap');
+    ban.position.set(0, 5.0, 0); g.add(ban);   /* the group faces the way the road runs, so the banner turns round to face the driver coming at it */
     const strip = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, 0.7), new THREE.MeshBasicMaterial({ color: 0xffd34a, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
     strip.rotation.x = -Math.PI / 2; strip.position.set(0, 0.06, 0); g.add(strip);
     STUNT.group.add(g);
@@ -2354,11 +2366,31 @@ function buildStunts() {
     }
   }
   { const f = trackFrame(i0);
-    const ban = new THREE.Mesh(new THREE.PlaneGeometry(ROAD * 2.1, 1.7), new THREE.MeshBasicMaterial({ map: zoneTex, side: THREE.DoubleSide, transparent: true }));
-    ban.position.set(f.x, f.y + 4.4, f.z); ban.rotation.y = Math.atan2(f.tx, f.tz) + Math.PI; STUNT.group.add(ban);
+    const ban = signPair(ROAD * 2.1, 1.7, zoneTex, 'zone');
+    ban.position.set(f.x, f.y + 4.4, f.z); ban.rotation.y = Math.atan2(f.tx, f.tz); STUNT.group.add(ban);
     for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.4, 0.28), postMat); post.position.set(f.x + f.rx * sx * (ROAD + 1.1), f.y + 2.2, f.z + f.rz * sx * (ROAD + 1.1)); STUNT.group.add(post); }
   }
   STUNT.zone = { i0, i1 };
+  /* the signs are drawn the moment the track is built, which can be before the Arabic webfont has landed. A canvas
+     that draws Arabic before Cairo is loaded falls back to a font with no shaping and paints the letters in logical
+     order, so the driver reads the sign backwards. Redraw once the font is actually there. */
+  stuntSignsRefresh();
+}
+
+function stuntSignsRefresh() {
+  if (!STUNT.signs || !STUNT.signs.length) return;
+  for (const s of STUNT.signs) {
+    if (!s.mesh || !s.mesh.material) continue;
+    const t = stuntTex(s.kind);
+    if (s.mesh.material.map) s.mesh.material.map.dispose();
+    s.mesh.material.map = t; s.mesh.material.needsUpdate = true;
+  }
+}
+
+/* one redraw when the Arabic face is ready, and a second pass on the fonts.ready promise in case it landed between */
+if (document.fonts) {
+  try { document.fonts.load('900 62px Cairo', 'رادار السرعة منطقة الانزلاق'); } catch (e) { }
+  if (document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(() => { try { stuntSignsRefresh(); } catch (e) { } });
 }
 
 function stuntReset() { STUNT.coins = 0; STUNT.trapsPaid = 0; STUNT.driftPaid = 0; STUNT.driftT = 0; STUNT.inZone = false; STUNT.lastIdx = player ? player.idx : 0; }
