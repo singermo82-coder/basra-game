@@ -2264,7 +2264,7 @@ const POLICE_BODIES = {
   interceptor: { src: './racing/models/police-interceptor.glb', len: 5.104, zUp: false, smooth: true, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
   next: { src: './racing/models/arab_rush_police.glb', len: 5.167, zUp: false, smooth: false, wheels: { wheel_front_left: 'Front_Left_', wheel_front_right: 'Front_Right_', wheel_rear_left: 'Rear_Left_', wheel_rear_right: 'Rear_Right_' } },
 };
-const POLICE_BODY = POLICE_BODIES.next;
+const POLICE_BODY = POLICE_BODIES.legacy;
 const POLICE_LEN = POLICE_BODY.len;
 function mergeByMaterial(parent) {
   /* his export is 149 separate meshes, which is 149 draw calls per cruiser on a phone: merge by
