@@ -548,16 +548,7 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 <link rel="modulepreload" href="../racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab146"><link rel="modulepreload" href="../racing/GLTFLoader.js"><link rel="modulepreload" href="../racing/BufferGeometryUtils.js"><link rel="modulepreload" href="../racing/RGBELoader.js"><link rel="modulepreload" href="../racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"../racing/three.module.min.js"}}</script>
 <meta name="ar-build" content="tab147">
-<script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and, when it is behind, reloads itself on a url the cache cannot answer - twice at most, then it stays */
-(function(){try{var B='tab147';window.AR_BUILD=B;
-fetch('../racing/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
-if(!v||!v.build||v.build===B)return;
-/* two tries at most, each on a url the cache cannot answer, then settle on the page we already have */
-var k='ar-reload:'+v.build,n=+(sessionStorage.getItem(k)||0);
-if(n>=2)return;
-sessionStorage.setItem(k,String(n+1));
-location.replace(location.pathname+'?b='+encodeURIComponent(v.build)+'&r='+(n+1)+'-'+Date.now());}).catch(function(){});}catch(e){}})();
-</script>
+<script>/* a preview has nothing to refresh itself to: the build stamp check is dropped here on purpose */</script>
 <style id="cupMenuCss">
 /* the cup gets its own presence in the left column: taller than a normal row, gold, with the trophy */
 #menu .lcol button#cupBtn{height:calc(var(--u)*6.6);min-width:0;max-width:100%;overflow:hidden;border-radius:calc(var(--u)*1.4);background:linear-gradient(180deg,#fff3c8 0,#f3c969 40%,#d09a22 78%,#a9751a 100%);border:1px solid #fff6d5;color:#3d1a02;font-weight:900;font-size:calc(var(--u)*1.55);box-shadow:0 0 calc(var(--u)*1.6) rgba(243,201,105,.6),inset 0 2px 0 rgba(255,255,255,.75),inset 0 -2px 0 rgba(110,64,0,.28);text-shadow:0 1px 0 rgba(255,255,255,.5);margin-top:calc(var(--u)*.5)}
