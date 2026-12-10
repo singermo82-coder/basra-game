@@ -32,7 +32,7 @@ try{if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<
  addEventListener('orientationchange',function(){setTimeout(check,120)});
 })();</script>
 <script data-ar-codecard="1">/* one-time: the account code, once, with a copy button, on the first menu this device sees with something in the account.
-   dismissed stays dismissed; it sits at the top so it never covers the play button, and it never comes back on this device */
+   dismissed stays dismissed; it never covers the play button and it never comes back on this device */
 (function(){
  var KEY='ar-code-card';
  function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
@@ -45,17 +45,36 @@ try{if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<
   if(!worth(st)||document.getElementById('arCodeCard'))return false;
   if(g(KEY)==='1')return false;
   var d=document.createElement('div');d.id='arCodeCard';
-  d.style.cssText='position:fixed;z-index:2147483550;top:calc(env(safe-area-inset-top,0px) + 56px);left:50%;transform:translateX(-50%);width:min(92vw,330px);box-sizing:border-box;background:rgba(14,9,24,.95);border:1px solid rgba(255,212,90,.55);border-radius:16px;padding:12px 14px 13px;direction:rtl;text-align:center;font-family:Cairo,sans-serif;color:#f2e6d2;box-shadow:0 12px 30px rgba(0,0,0,.55)';
+  d.style.cssText='position:fixed;z-index:2147483550;top:56px;left:50%;transform:translateX(-50%);width:min(92vw,340px);box-sizing:border-box;background:rgba(14,9,24,.95);border:1px solid rgba(255,212,90,.55);border-radius:16px;padding:11px 13px 12px;direction:rtl;text-align:center;font-family:Cairo,sans-serif;color:#f2e6d2;box-shadow:0 12px 30px rgba(0,0,0,.55)';
   var X=document.createElement('button');X.textContent='\u2715';X.setAttribute('aria-label','اقفل');
-  X.style.cssText='position:absolute;top:6px;left:6px;width:30px;height:30px;border:0;border-radius:9px;background:rgba(255,255,255,.08);color:#ffd45a;font:900 15px/1 Cairo,sans-serif;cursor:pointer';
+  X.style.cssText='position:absolute;top:5px;left:5px;width:28px;height:28px;border:0;border-radius:9px;background:rgba(255,255,255,.08);color:#ffd45a;font:900 14px/1 Cairo,sans-serif;cursor:pointer';
   X.onclick=function(){s(KEY,'1');hide()};
-  var L=document.createElement('div');L.textContent='كود حسابك';L.style.cssText='font:800 13px/18px Cairo,sans-serif;opacity:.85;margin:2px 0 7px';
-  var C=document.createElement('div');C.textContent=String(st.code);C.setAttribute('dir','ltr');C.style.cssText='font:900 20px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1.5px;color:#ffd45a;background:rgba(255,255,255,.07);border-radius:11px;padding:9px 6px;user-select:all;-webkit-user-select:all';
-  var B=document.createElement('button');B.textContent='انسخ الكود';B.style.cssText='width:100%;min-height:42px;margin:9px 0 8px;border:0;border-radius:11px;background:linear-gradient(180deg,#ff3d3d,#9c0b0b);color:#fff;font:900 15px/1 Cairo,sans-serif;cursor:pointer';
+  var L=document.createElement('div');L.textContent='كود حسابك';L.style.cssText='font:800 13px/17px Cairo,sans-serif;opacity:.85;margin:1px 0 6px';
+  var ROW=document.createElement('div');ROW.style.cssText='display:flex;gap:8px;align-items:stretch';
+  var C=document.createElement('div');C.textContent=String(st.code);C.setAttribute('dir','ltr');C.style.cssText='flex:1;display:flex;align-items:center;justify-content:center;font:900 19px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1.5px;color:#ffd45a;background:rgba(255,255,255,.07);border-radius:11px;padding:10px 4px;user-select:all;-webkit-user-select:all';
+  var B=document.createElement('button');B.textContent='انسخ الكود';B.style.cssText='flex:0 0 104px;border:0;border-radius:11px;background:linear-gradient(180deg,#ff3d3d,#9c0b0b);color:#fff;font:900 14px/1 Cairo,sans-serif;cursor:pointer';
   B.onclick=function(){copy(String(st.code));B.textContent='اتنسخ';setTimeout(function(){B.textContent='انسخ الكود'},1600)};
-  var N=document.createElement('div');N.textContent='احفظه في مكان آمن، بيه ترجع حسابك لو غيّرت الموبايل أو المتصفح.';N.style.cssText='font:700 11.5px/17px Cairo,sans-serif;opacity:.85';
-  d.appendChild(X);d.appendChild(L);d.appendChild(C);d.appendChild(B);d.appendChild(N);
+  var N=document.createElement('div');N.textContent='احفظه في مكان آمن، ترجّع بيه حسابك لو غيّرت الموبايل أو المتصفح.';N.style.cssText='font:700 11.5px/16px Cairo,sans-serif;opacity:.85;margin-top:7px';
+  ROW.appendChild(C);ROW.appendChild(B);
+  d.appendChild(X);d.appendChild(L);d.appendChild(ROW);d.appendChild(N);
   (document.body||document.documentElement).appendChild(d);
+  /* sit clear of the logo when the menu has room for it, and never over the play button */
+  try{
+   var LG=document.getElementById('logoArt');
+   var lr=LG?LG.getBoundingClientRect():null;
+   var h=d.getBoundingClientRect().height, top=56;
+   /* the bottom button row is whatever menu button starts lowest: the card stops above it */
+   var cb=d.getBoundingClientRect(), lim=innerHeight, bs=document.querySelectorAll('#menu button');
+   for(var i=0;i<bs.length;i++){var rb=bs[i].getBoundingClientRect();
+     if(rb.height>0&&rb.top>innerHeight*0.55&&rb.top<lim&&rb.right>cb.left&&rb.left<cb.right)lim=rb.top;}
+   if(lr&&lr.height>0){var want=Math.round(lr.bottom+10), cap=Math.round(lim-10-h);
+     top=(want<=cap)?want:Math.max(8,Math.min(want,cap));}
+   d.style.top=top+'px';
+   /* if the logo still sits under the card, step aside to the free side instead of covering the brand */
+   if(lr&&lr.height>0){var cr=d.getBoundingClientRect();
+     var hit=!(cr.right<=lr.left||lr.right<=cr.left||cr.bottom<=lr.top||lr.bottom<=cr.top);
+     if(hit){d.style.left='12px';d.style.transform='none';}}
+  }catch(e){}
   s(KEY,'1');
   return true;
  }
@@ -586,11 +605,11 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 #loading.ready #spBtns{display:flex}
 #spBtns{background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.55));border-radius:18px}
 </style>
-<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab148"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
+<link rel="modulepreload" href="./racing/three.module.min.js"><link rel="modulepreload" href="./racing/game.js?v=tab149"><link rel="modulepreload" href="./racing/GLTFLoader.js"><link rel="modulepreload" href="./racing/BufferGeometryUtils.js"><link rel="modulepreload" href="./racing/RGBELoader.js"><link rel="modulepreload" href="./racing/DRACOLoader.js">
 <script type="importmap">{"imports":{"three":"./racing/three.module.min.js"}}</script>
-<meta name="ar-build" content="tab148">
+<meta name="ar-build" content="tab149">
 <script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and, when it is behind, reloads itself on a url the cache cannot answer - twice at most, then it stays */
-(function(){try{var B='tab148';window.AR_BUILD=B;
+(function(){try{var B='tab149';window.AR_BUILD=B;
 fetch('racing/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
 if(!v||!v.build||v.build===B)return;
 /* two tries at most, each on a url the cache cannot answer, then settle on the page we already have */
@@ -881,9 +900,9 @@ tick();})();
   tick();
 })();
 </script>
-<script src="./racing/earn.js?v=tab148"></script>
-<script src="./racing/daily.js?v=tab148"></script>
-<script type="module" src="./racing/game.js?v=tab148"></script>
+<script src="./racing/earn.js?v=tab149"></script>
+<script src="./racing/daily.js?v=tab149"></script>
+<script type="module" src="./racing/game.js?v=tab149"></script>
 <script>try{localStorage.setItem('aq-sw-off','1')}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.getRegistrations().then(function(rs){for(var i=0;i<rs.length;i++){try{rs[i].unregister()}catch(e){}}}).catch(function(){});if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<ks.length;i++){try{caches.delete(ks[i])}catch(e){}}}).catch(function(){});})</script>
 <style>
