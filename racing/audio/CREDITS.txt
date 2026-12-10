@@ -1,0 +1,20 @@
+racing/audio — crowd samples added for the mix pass (Dec 2026)
+
+crowd.ogg   crowd bed, 14.5 s seamless loop
+            from "Gregor Quendel - Crowd Cheering Sounds - 10 - Ambience",
+            trimmed 13.0-29.0 s, ends crossfaded 1.5 s (equal power) for the loop,
+            Vorbis q3, 44.1 kHz stereo.
+            Gregor Quendel, CC BY 4.0
+            https://opengameart.org/content/free-crowd-cheering-sounds
+
+cheer.ogg   finish roar, 6.5 s
+            from "Gregor Quendel - Crowd Cheering Sounds - 04 - Strong cheering - II - Short",
+            trimmed 5.0-11.5 s, 120 ms fade in, 600 ms fade out,
+            Vorbis q4, 44.1 kHz stereo.
+            Gregor Quendel, CC BY 4.0
+            https://opengameart.org/content/free-crowd-cheering-sounds
+
+Both were re-cut and re-encoded from the artist's MP3 release; nothing else was changed.
+Attribution is required by the licence, so this file has to ship with the two Oggs.
+
+engine.ogg, skid.ogg: existing assets, unchanged.

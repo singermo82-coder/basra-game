@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './GLTFLoader.js?v=tab150';
-import { DRACOLoader } from './DRACOLoader.js?v=tab150';
-import { RGBELoader } from './RGBELoader.js?v=tab150';
-import { mergeGeometries, toCreasedNormals } from './BufferGeometryUtils.js?v=tab150';
+import { GLTFLoader } from './GLTFLoader.js?v=tab151';
+import { DRACOLoader } from './DRACOLoader.js?v=tab151';
+import { RGBELoader } from './RGBELoader.js?v=tab151';
+import { mergeGeometries, toCreasedNormals } from './BufferGeometryUtils.js?v=tab151';
 import { createOnline } from './online.js?v=tab102';
 
 /* Standalone kart racer (name in racing/brand.json). Assets: Kenney engine sounds (CC0), Ferrari 458 model (CC-BY 4.0), karts generated in code. */
@@ -545,7 +545,7 @@ function buildTrack() {
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.2, 0.9), gm); p.position.set(sx * (WALL - 0.8), 3.1, 0); p.castShadow = true; gant.add(p); }
   const bn = new THREE.Mesh(new THREE.BoxGeometry(WALL * 2, 3, 0.7), [gm, gm, gm, gm, bannerMat, bannerMat]); bn.name = 'startBanner'; bn.position.set(0, 6.4, 0); bn.castShadow = true; gant.add(bn); trackGroup.add(gant);
   /* his race official with the chequered flag, standing on the gravel at the finish line */
-  { const ot = new THREE.TextureLoader().load('racing/fx/race-official.webp?v=tab150'); ot.colorSpace = THREE.SRGBColorSpace;
+  { const ot = new THREE.TextureLoader().load('racing/fx/race-official.webp?v=tab151'); ot.colorSpace = THREE.SRGBColorSpace;
     const om = new THREE.SpriteMaterial({ map: ot, transparent: true, depthWrite: false });
     const off = new THREE.Sprite(om); off.scale.set(1.37, 2.05, 1);
     const lat = 10.8, ahead = 3.0; off.position.set(fg.x + tx_of(fg) * ahead + tz_of(fg) * lat, fg.y + 1.02, fg.z + tz_of(fg) * ahead - tx_of(fg) * lat);
@@ -1713,6 +1713,7 @@ function audioInit() {
   });
   load('skid').then((ok) => { if (ok) { skidSrc = AC.createBufferSource(); skidSrc.buffer = bufs.skid; skidSrc.loop = true; skidGain = AC.createGain(); skidGain.gain.value = 0; skidSrc.connect(skidGain); skidGain.connect(master); skidSrc.start(); } });
   load('impact');
+  load('cheer');
   musicInit();
 }
 function synthEngine() {
@@ -1734,7 +1735,7 @@ function sfx(k, a) {
   else if (k === 'lap') { beep(880, 0.12, 0.25, 'triangle'); setTimeout(() => beep(1320, 0.25, 0.25, 'triangle'), 110); }
   else if (k === 'fin') { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.3, 0.28, 'triangle'), i * 120)); }
   else if (k === 'click') beep(520, 0.07, 0.2, 'triangle');
-  else if (k === 'cheer') { for (let i = 0; i < 5; i++) setTimeout(() => noiseBurst(0.9, 0.16, 700 + i * 150, 2200 + i * 200), i * 160); }
+  else if (k === 'cheer') { if (bufs.cheer) { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = bufs.cheer; g.gain.value = 0.45; s.connect(g); g.connect(master); s.start(); } else for (let i = 0; i < 5; i++) setTimeout(() => noiseBurst(0.9, 0.16, 700 + i * 150, 2200 + i * 200), i * 160); }   /* a real crowd roar when the sample is there, the old noise bursts only as a fallback */
   else if (k === 'pass') { noiseBurst(0.35, 0.22, 400, 2500); }
   else if (k === 'horn') { beep(392, 0.35, 0.18, 'sawtooth'); beep(494, 0.35, 0.14, 'sawtooth'); }
   else if (k === 'pop') beep(900, 0.09, 0.18, 'sine', 1500);
@@ -2554,6 +2555,10 @@ function purSpawn(i) {
 /* a cruiser drives at the lane BESIDE the player rather than at the player: two of them take
    a side each, which is what turns a chase into a box. The corner ceiling is the same one the
    field uses, so they brake for a bend like a car instead of sliding through it. */
+/* how far behind him a cruiser still counts as part of the chase: purCopInput below lets one behind
+   run up to 1.30x, which it reaches at about 64 m, so beyond that it is out of the mirror and is not
+   the car he is firing at */
+const PUR_LOCK = 64;
 function purCopInput(c, dt) {
   const p = player; const i = c.idx;
   const la = clamp(Math.round((c.speed * 0.55 + 8) / SP), 4, 60), j = (i + la) % NN;
@@ -2999,17 +3004,26 @@ function cmRank(rk, n) {
 window.__cm = cm;
 
 /* ---------- music: real CC0 tracks by MintoDog (see racing/music/CREDITS.txt) ---------- */
-let MU = null;
+let MU = null, CR = null;
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+/* mix levels: the commentary is the top of the stack, the engine sits over the music, the crowd sits light under both */
+const MUSIC_RACE = 0.34, MUSIC_MENU = 0.40;   /* was 0.5 / 0.6: the owner asked for the music a notch down */
+const CROWD_RACE = 0.24, CROWD_DUCK = 0.45;   /* a light crowd bed, and it steps further back while a line plays */
+const inRace = () => state === 'race' || state === 'cd' || state === 'finished';
+function musicLevel() { return (inRace() ? MUSIC_RACE : MUSIC_MENU) * (SET.music / SET_DEF.music) * (window.COMMENT ? COMMENT.duck() : 1); }
+function crowdLevel() { const d = window.COMMENT ? COMMENT.duck() : 1; return inRace() ? CROWD_RACE * (SET.sfx / SET_DEF.sfx) * (d < 1 ? CROWD_DUCK : 1) : 0; }
 function musicInit() {
-  if (MU) return; const a = new Audio(); a.loop = true; a.preload = 'auto';
+  if (MU) return; const a = new Audio(); a.loop = true; a.preload = 'auto'; a.volume = 0;
+  const cr = new Audio('racing/audio/crowd.ogg'); cr.loop = true; cr.preload = 'auto'; cr.volume = 0; CR = { a: cr };
   const RACE = ['racing/music/race6.ogg', 'racing/music/race1.mp3', 'racing/music/race2.mp3', 'racing/music/race3.mp3', 'racing/music/race4.mp3', 'racing/music/race5.mp3'];
   MU = { a, mode: null, ri: -1 };   // the first race starts on the new track, then it cycles through the rest
   setInterval(() => {
     const race = state === 'race' || state === 'cd' || state === 'finished'; const mode = race ? 'race' : 'menu';
     if (mode !== MU.mode) { MU.mode = mode; if (race) MU.ri = (MU.ri + 1) % RACE.length; a.src = race ? RACE[MU.ri] : 'racing/music/menu.mp3'; if (soundOn) a.play().catch(() => { }); }
-    const cmDuck = window.COMMENT ? COMMENT.duck() : 1; const cmTgt = (race ? 0.5 : 0.6) * cmDuck; a.volume += (cmTgt - a.volume) * 0.5;   /* the commentator ducks the music under a line, then it fades back */
+    const cmTgt = musicLevel(); a.volume += (cmTgt - a.volume) * 0.5;   /* the commentator ducks the music under a line, then it fades back */
     if (soundOn && a.paused) a.play().catch(() => { }); else if (!soundOn && !a.paused) a.pause();
+    const cv = crowdLevel(); cr.volume += (cv - cr.volume) * 0.5;   /* the crowd bed rides under the music and steps back under a line */
+    if (soundOn && cv > 0 && cr.paused) cr.play().catch(() => { }); else if ((!soundOn || cv === 0) && cr.volume < 0.005 && !cr.paused) cr.pause();
   }, 250);
 }
 
@@ -3165,7 +3179,19 @@ function useItem(c, ev) {
   } else if (it === 'rocket') {
     let tg = null, bd = 1e9;
     if (ev) tg = cars.find((o) => o.pid === ev.tg) || null;
-    else for (const o of weaponCars()) {   /* the cruisers are targets too: same cone, same lock */
+    else {
+      /* a cruiser hunting him from behind takes the lock over a car further up the road: that is the
+         shot he takes when he fires at the police, and before this the cone ahead always won it.
+         Who counts comes from the pursuit itself - behind him on the road, still in the chase, not
+         already wrecked - never from a number invented here. */
+      for (const o of PUR.cops) {
+        if (o.leaving > 0 || o.finished || o.left || o.dnf || o.wreckT > 0) continue;
+        const back = (o.prog - c.prog) * SP;          /* negative: behind him on the road */
+        if (back > -2 || back < -PUR_LOCK) continue;
+        if (-back < bd) { bd = -back; tg = o; }
+      }
+    }
+    if (!tg) for (const o of weaponCars()) {   /* the cruisers are targets too: same cone, same lock */
       // lock the nearest car physically ahead in the firing cone; lap accounting is not used
       if (o === c || o.finished || o.left) continue;
       const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz);
@@ -4042,7 +4068,7 @@ function openGarage() {
 const SET_DEF = { sfx: 70, music: 55, assist: 1, quality: 'auto', units: 0 };
 let SET = (() => { try { return Object.assign({}, SET_DEF, JSON.parse(localStorage.getItem('ar-set') || '{}')); } catch (e) { return Object.assign({}, SET_DEF); } })();
 function setSave() { localStorage.setItem('ar-set', JSON.stringify(SET)); }
-function setAudio() { if (master) master.gain.value = soundOn ? 0.8 * (SET.sfx / 100) : 0; document.querySelectorAll('audio').forEach((a) => { a.volume = SET.music / 100; }); }
+function setAudio() { if (master) master.gain.value = soundOn ? 0.8 * (SET.sfx / 100) : 0; if (MU && MU.a) MU.a.volume = Math.min(1, musicLevel()); if (CR && CR.a) CR.a.volume = Math.min(1, crowdLevel()); }   /* only the music and the crowd: the old loop also reset every commentary clip to the music slider, mid-line */
 let setEl = null;
 function setFit() { const st = setEl && setEl.firstChild; if (!st) return; const sc = Math.min(innerWidth / 1280, innerHeight / 720); st.style.transform = 'translate(-50%,-50%) scale(' + sc + ')'; }
 /* ---------- the player's name: on the profile, on the device, editable ---------- */
