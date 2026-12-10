@@ -1872,6 +1872,7 @@ function showResults() {
     + '<div style="margin-top:2px;font-size:13px;opacity:.75">رصيدك الآن: ' + bank.toLocaleString('en-US') + ' عملة</div>'
     + (dailyRes ? DAILY.block(dailyRes) : '');
   if (dailyRes) { total += dailyRes.coins; gemAward += dailyRes.gems; }
+  xpAdd(total); paintMenuName();   /* the level follows what the race actually paid, daily bonus included */
   drawResults(rk, me, rows, total, bank, player.best, raceT);
   if (dailyRes && window.DAILY) { try { DAILY.artLine(resEl, dailyRes); } catch (e) { } }
   if (gemAward > 0) { const bl = document.getElementById('rBal'); if (bl) bl.textContent = '\u2066+' + gemAward + '\u2069 \u00b7 \u2066' + gemsGet().toLocaleString('en-US') + '\u2069'; }
@@ -3727,8 +3728,31 @@ function nameSave(v, cb) {   /* the device first, then the profile: the same pla
   if (cb) cb(false);
   return true;
 }
+/* ---------- level: a lifetime counter of the coins he actually earned ----------
+   The header used to be mockup text ("Lv. 24", a fixed 62% bar) that nothing ever wrote, so every
+   account on every device read the same number. XP only ever goes up: spending coins at the store
+   takes nothing back, and the one-time seed below is the only thing that reads the wallet. */
+const XP_KEY = 'ar-xp', XP_SEEDED = 'ar-xp-seeded', XP_PER_LEVEL = 600;
+function xpGet() { try { return Math.max(0, Math.round(+(localStorage.getItem(XP_KEY) || 0)) || 0); } catch (e) { return 0; } }
+function xpSet(v) { try { localStorage.setItem(XP_KEY, String(Math.max(0, Math.round(v)))); } catch (e) { } }
+function xpSeed() {   /* once per device: an account that already has money keeps a level that matches it */
+  try { if (localStorage.getItem(XP_SEEDED)) return; } catch (e) { return; }
+  if (xpGet() > 0) { try { localStorage.setItem(XP_SEEDED, '1'); } catch (e) { } return; }
+  let w = 0; try { w = stCoins() + gemsGet() * 10; } catch (e) { w = 0; }
+  if (w <= 0) return;   /* the wallet has not loaded yet: try again on the next paint, do not burn the one seed */
+  xpSet(w); try { localStorage.setItem(XP_SEEDED, '1'); } catch (e) { }
+}
+function xpAdd(n) { if (n > 0) xpSet(xpGet() + n); }
+function levelOf(xp) { return 1 + Math.floor(Math.max(0, xp) / XP_PER_LEVEL); }
 function paintMenuName() {   /* the menu header is the player, not a placeholder */
   try { const b = document.querySelector('#menu .pn b'); const n = nameNow(); if (b && n) b.textContent = n; } catch (e) { }
+  try {
+    xpSeed();
+    const xp = xpGet(), lv = levelOf(xp), into = xp % XP_PER_LEVEL;
+    const sm = document.querySelector('#menu .pn small'); if (sm) sm.textContent = 'Lv. ' + lv;
+    const bar = document.querySelector('#menu .xp i'); if (bar) bar.style.width = Math.round(into / XP_PER_LEVEL * 100) + '%';
+    const chip = document.querySelector('#menu .pn'); if (chip) chip.title = into + ' / ' + XP_PER_LEVEL;
+  } catch (e) { }
 }
 function openRename(after) {
   const old = document.getElementById('renameSheet'); if (old && old.parentNode) old.parentNode.removeChild(old);
