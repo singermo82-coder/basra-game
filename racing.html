@@ -71,7 +71,7 @@ try{if(window.caches&&caches.keys)caches.keys().then(function(ks){for(var i=0;i<
    if(worth(st)&&onMenu()){if(show(st))clearInterval(iv);return}
    if(tries>40)clearInterval(iv);
  },800);
- window.__codeCard=function(st){return show(st||read())};
+ window.__codeCard=function(st){var r=show(st||read());try{clearInterval(iv)}catch(e){} return r};
 })();</script>
 <script data-ar-recover="1">/* a home-screen shortcut is its own storage: if this page will not open, this classic script still runs before the module graph
    and can show the account code the player needs to carry the account to Safari or Chrome. nothing here touches the game. */
