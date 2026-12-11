@@ -205,6 +205,7 @@
       nm: who.nm, cc: CC[env] || who.cc || '', car: o.car | 0, wr: o.worn || {},
       n: o.n | 0, g: o.g || '', self: 1, ts: Date.now()
     };
+    try { window.__cdbg = Object.assign(window.__cdbg || {}, { why: 'checked', t: rec.t, n: rec.n, glen: (rec.g || '').length, day: rec.day, today: today }); } catch (e) { }
     if (!valid(rec, env, diff)) return null;   /* a lap that cannot be believed is not recorded */
     var beat = !prev || rec.t < +prev.t;
     if (!beat) return { beat: false, rec: rec, prev: prev };

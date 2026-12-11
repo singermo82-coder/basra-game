@@ -1862,9 +1862,11 @@ function champLap(c) {
   const C = window.CHAMP; if (!C || !c || !c.human || ONLINE) return;   /* a room's lap is not a solo lap */
   const lt = raceT - (c.lapT0 || 0);
   const a = GS.a.slice(); GS.a = []; GS.last = -1;
+  try { window.__cdbg = { lap: (window.__cdbg && window.__cdbg.lap || 0) + 1, lt: Math.round(lt * 100) / 100, n: a.length, last: (window.__cdbg && window.__cdbg.last) || null }; } catch (e) { }
   if (!(lt > 5) || a.length < 40) return;
   let out = null;
   try { out = C.onLap({ t: lt, env: S.env, diff: S.diff, car: S.car, worn: cosAll().worn, n: a.length, g: C.encode(a) }); } catch (e) { }
+  try { window.__cdbg.out = out ? (out.beat ? 'beat' : 'slower') : 'null'; } catch (e) { }
   if (out && out.beat) {
     try { sfx('lap'); } catch (e) { }
     try { C.crown(out.rec, out.prev); } catch (e) { }
