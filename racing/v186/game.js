@@ -1833,7 +1833,7 @@ function ghostSetup() {
   /* the field is drawn with the country photographs, so the ghost wears the same one - translucent and
      cold, with the crown over it, so it never reads as a car you can touch */
   try { photoCar(c, rec.env || S.env); } catch (e) { }
-  if (c.photo) { c.photo.material.opacity = 0.66; c.photo.material.color.setHex(0xa9d8ff); c.photo.material.depthWrite = false; }
+  if (c.photo) { c.photo.material.opacity = 0.62; c.photo.material.color.setHex(0xbfe4ff); c.photo.material.depthWrite = false; c.photo.material.depthTest = false; c.photo.renderOrder = 30; }   /* a ghost reads through a hill: he can always see where the champion is */
   c.tail.forEach((t) => { t.material.opacity = 0.25; t.scale.setScalar(0.6); });
   c.blink.forEach((b) => { b.material.opacity = 0; });
   if (c.blob) c.blob.visible = false;
