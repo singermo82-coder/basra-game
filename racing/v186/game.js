@@ -1828,7 +1828,10 @@ function ghostSetup() {
   ghostLoad();
   if (!GHOST) return;
   const rec = GHOST.rec;
-  const c = new Car(models[Math.max(0, Math.min(5, rec.car | 0))], false, 'بطل اليوم · ' + (rec.nm || ''));
+  const gfam = (rec.veh && rec.veh !== 'kart' && !(vmodels[rec.veh] && vmodels[rec.veh].length)) ? null : ((rec.veh && vmodels[rec.veh] && vmodels[rec.veh].length) ? vmodels[rec.veh] : models);
+  if (!gfam) { try { ensureVeh(rec.veh).then(() => { try { ghostSetup(); } catch (e) { } }); } catch (e) { } }
+  const glist = gfam || models;
+  const c = new Car(glist[Math.max(0, Math.min(glist.length - 1, rec.car | 0))], false, 'بطل اليوم · ' + (rec.nm || ''));
   c.remote = true; c.ghost = 1; c.reset(0, 0); c.vx = c.vz = 0;
   /* the ghost wears the champion's own car - their colour, their rims, their glass - drawn as a
      translucent body instead of the country photograph, so it reads as a car you cannot touch */
@@ -1882,7 +1885,7 @@ function champLap(c) {
   try { window.__cdbg = { lap: (window.__cdbg && window.__cdbg.lap || 0) + 1, lt: Math.round(lt * 100) / 100, n: a.length, last: (window.__cdbg && window.__cdbg.last) || null }; } catch (e) { }
   if (!(lt > 5) || a.length < 40) return;
   let out = null;
-  try { out = C.onLap({ t: lt, env: S.env, diff: S.diff, car: S.car, worn: cosAll().worn, n: a.length, g: C.encode(a) }); } catch (e) { }
+  try { out = C.onLap({ t: lt, env: S.env, diff: S.diff, car: S.car, veh: S.veh, worn: cosAll().worn, n: a.length, g: C.encode(a) }); } catch (e) { }
   try { window.__cdbg.out = out ? (out.beat ? 'beat' : 'slower') : 'null'; } catch (e) { }
   if (out && out.beat) {
     try { sfx('lap'); } catch (e) { }
@@ -1911,14 +1914,21 @@ function shotSetup(w, h) {
   if (!SHOT.rt[k]) SHOT.rt[k] = new THREE.WebGLRenderTarget(w, h, { colorSpace: THREE.SRGBColorSpace, depthBuffer: true });
   return SHOT.rt[k];
 }
-function champCarShot(idx, worn, w, h) {
+function champCarShot(idx, worn, w, h, veh) {
   if (!models || !models.length || !renderer) return '';
+  /* the champion's own family: kart, ferrari or concept. If it is not loaded yet, load it and let
+     the card repaint itself through the event, rather than drawing the viewer's car in their colours */
+  if (veh && veh !== 'kart' && !(vmodels[veh] && vmodels[veh].length)) {
+    try { ensureVeh(veh).then(() => { try { window.dispatchEvent(new CustomEvent('champ:veh')); } catch (e) { } }); } catch (e) { }
+    return '';
+  }
+  const fam = (veh && vmodels[veh] && vmodels[veh].length) ? vmodels[veh] : models;
   w = Math.max(160, Math.min(1000, w | 0)); h = Math.max(60, Math.min(700, h | 0));
   let m = null, rt = null;
   try {
     rt = shotSetup(w, h);
-    m = models[Math.max(0, Math.min(models.length - 1, idx | 0))].clone(true);
-    const ud = models[Math.max(0, Math.min(models.length - 1, idx | 0))].userData || {};
+    m = fam[Math.max(0, Math.min(fam.length - 1, idx | 0))].clone(true);
+    const ud = fam[Math.max(0, Math.min(fam.length - 1, idx | 0))].userData || {};
     m.scale.setScalar(ud.sc || CARSCALE);
     m.traverse((o) => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map((x) => x.clone()) : o.material.clone(); });
     try { cosApply(m, worn || {}); } catch (e) { }

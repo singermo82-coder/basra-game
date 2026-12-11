@@ -202,7 +202,7 @@
     var who = me();
     var rec = {
       v: 1, day: today, env: env, diff: diff, t: Math.round(+o.t * 100) / 100,
-      nm: who.nm, cc: CC[env] || who.cc || '', car: o.car | 0, wr: o.worn || {},
+      nm: who.nm, cc: CC[env] || who.cc || '', car: o.car | 0, wr: o.worn || {}, veh: (o.veh || 'kart'),
       n: o.n | 0, g: o.g || '', self: 1, ts: Date.now()
     };
     try { window.__cdbg = Object.assign(window.__cdbg || {}, { why: 'checked', t: rec.t, n: rec.n, glen: (rec.g || '').length, day: rec.day, today: today }); } catch (e) { }
@@ -300,15 +300,26 @@
 
   var elCard = null, elSheet = null, elCrown = null, elHud = null;
   var shots = {};   /* rendered cars, by config: the card never re-renders the same car twice */
+  var vehWaiting = false;
+  function waitVeh() {
+    if (vehWaiting) return; vehWaiting = true;
+    window.addEventListener('champ:veh', function () {
+      vehWaiting = false; shots = {};
+      try { paint(); } catch (e) { }
+      try { if (elSheet && elSheet.classList.contains('on')) open(); } catch (e) { }
+    });
+  }
 
   function shot(rec, w, h) {
     if (!rec || !window.__champCarShot) return '';
-    var k = (rec.car | 0) + '|' + JSON.stringify(rec.wr || {}) + '|' + w;
+    var veh = rec.veh || 'kart';
+    var k = veh + '|' + (rec.car | 0) + '|' + JSON.stringify(rec.wr || {}) + '|' + w;
     if (shots[k]) return shots[k];
     try {
-      var u = window.__champCarShot(rec.car | 0, rec.wr || {}, w, h);
-      if (u) shots[k] = u;
-      return u || '';
+      var u = window.__champCarShot(rec.car | 0, rec.wr || {}, w, h, veh);
+      if (u) { shots[k] = u; return u; }
+      waitVeh();   /* the champion drives another family: draw it as soon as its models land */
+      return '';
     } catch (e) { return ''; }
   }
 
@@ -373,7 +384,9 @@
       elSheet.querySelector('.csGo').addEventListener('click', function () { close(); startRace(); });
     }
     var q = function (s) { return elSheet.querySelector(s); };
-    var art = q('.csArt img'), bd = q('.csBadge'), bdt = q('.bdTxt'), fl = q('.csFlag'), nm = q('.csName'), tm = q('.csTime'), note = q('.csNote'), gob = q('.csGo');
+    var art = q('.csArt img'), bd = q('.csBadge'), bdt = q('.bdTxt'), fl = q('.csFlag');
+    fl.onerror = function () { fl.style.display = 'none'; };   /* no picture, no empty box */
+    fl.onload = function () { fl.style.display = ''; }; nm = q('.csName'), tm = q('.csTime'), note = q('.csNote'), gob = q('.csGo');
     if (!r) {
       art.removeAttribute('src');
       bd.style.display = 'none';
@@ -386,9 +399,9 @@
       var u = shot(r, 720, 340);
       if (u) art.src = u; else art.removeAttribute('src');
       bd.style.display = 'flex';
-      bdt.textContent = r.house ? 'الرقم القياسي' : (r.self ? 'التاج معاك' : 'على عربية ' + (CNAME[r.env] || ''));
+      bdt.textContent = r.house ? 'الرقم القياسي' : (r.self ? 'التاج معاك' : (CNAME[r.env] || ''));
       fl.style.display = (r.cc && !r.house) ? '' : 'none';
-      if (r.cc && !r.house) fl.src = flag(r.cc);
+      if (r.cc && !r.house) { fl.style.display = ''; fl.src = flag(String(r.cc).toLowerCase()); }
       nm.textContent = r.house ? 'رقم اللعبة القياسي · مش لاعب' : ((r.nm || 'لاعب') + (r.self ? ' (إنت)' : ''));
       tm.textContent = fmt(r.t);
       note.textContent = r.house
