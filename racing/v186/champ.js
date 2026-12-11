@@ -274,13 +274,13 @@
     + '@keyframes cwIn{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:scale(1)}}'
     + '@keyframes spin{to{transform:rotate(360deg)}}'
     /* ---- the race chip ---- */
-    + '#champHud{position:absolute;top:calc(var(--sat) + 96px);left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:rgba(10,7,3,.72);box-shadow:inset 0 0 0 1px rgba(255,214,130,.45);font:800 13px/1 Cairo,sans-serif;color:#ffe6b0;z-index:6;white-space:nowrap;backdrop-filter:blur(6px)}'
+    + '#champHud{position:absolute;top:calc(var(--sat) + 190px);left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:rgba(10,7,3,.72);box-shadow:inset 0 0 0 1px rgba(255,214,130,.45);font:800 13px/1 Cairo,sans-serif;color:#ffe6b0;z-index:6;white-space:nowrap;backdrop-filter:blur(6px)}'
     + '#champHud.on{display:flex}'
     + '#champHud b{font:900 15px/1 Cairo,sans-serif;color:#ffd76e;direction:ltr}'
     + '#champHud .gap{direction:ltr;font-weight:900}'
     + '#champHud .gap.ahead{color:#5ef08a}'
     + '#champHud .gap.behind{color:#ff8a7a}'
-    + '@media (max-height:430px){#champHud{top:calc(var(--sat) + 58px);font-size:11.5px;padding:4px 9px}}';
+    + '@media (max-height:430px){#champHud{top:calc(var(--sat) + 84px);font-size:11.5px;padding:4px 9px}}';
   function css() { if (document.getElementById('champCss')) return; var s = document.createElement('style'); s.id = 'champCss'; s.textContent = CSS; document.head.appendChild(s); }
 
   /* ------------------------------------------------------------- settings ---- */

@@ -1855,7 +1855,7 @@ function ghostFrame(dt) {
   ghostCar.root.position.set(p.x, p.y + Math.sin(tAll * 3.1) * 0.05, p.z);
   ghostCar.root.rotation.y = p.h;
   if (ghostCar.photo) ghostCar.photo.material.opacity = 0.6 + 0.1 * Math.sin(tAll * 4);
-  const gi = nearest(p.x, p.z, ghostCar.hint || 0); ghostCar.hint = gi; ghostCar.idx = gi;
+  const gi = nearest(p.x, p.z, ghostCar.hint || 0)[0]; ghostCar.hint = gi; ghostCar.idx = gi;
   let d = (player.idx | 0) - gi;
   if (d > NN / 2) d -= NN; if (d < -NN / 2) d += NN;
   const gap = (d * SP) / Math.max(10, player.speed);
