@@ -1830,10 +1830,19 @@ function ghostSetup() {
   const rec = GHOST.rec;
   const c = new Car(models[Math.max(0, Math.min(5, rec.car | 0))], false, 'بطل اليوم · ' + (rec.nm || ''));
   c.remote = true; c.ghost = 1; c.reset(0, 0); c.vx = c.vz = 0;
-  /* the field is drawn with the country photographs, so the ghost wears the same one - translucent and
-     cold, with the crown over it, so it never reads as a car you can touch */
-  try { photoCar(c, rec.env || S.env); } catch (e) { }
-  if (c.photo) { c.photo.material.opacity = 0.62; c.photo.material.color.setHex(0xbfe4ff); c.photo.material.depthWrite = false; c.photo.material.depthTest = false; c.photo.renderOrder = 30; }   /* a ghost reads through a hill: he can always see where the champion is */
+  /* the ghost wears the champion's own car - their colour, their rims, their glass - drawn as a
+     translucent body instead of the country photograph, so it reads as a car you cannot touch */
+  try { cosApply(c.root, rec.wr || {}); } catch (e) { }
+  try {
+    c.m.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of ms) { m.transparent = true; m.opacity = 0.55; m.depthWrite = false; m.emissive = new THREE.Color(0x2a4a7a); m.emissiveIntensity = 0.55; }
+      o.castShadow = false; o.receiveShadow = false;
+    });
+  } catch (e) { }
+  c.m.visible = true;
   c.tail.forEach((t) => { t.material.opacity = 0.25; t.scale.setScalar(0.6); });
   c.blink.forEach((b) => { b.material.opacity = 0; });
   if (c.blob) c.blob.visible = false;
