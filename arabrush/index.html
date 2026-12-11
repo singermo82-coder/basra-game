@@ -92,7 +92,7 @@ p{margin:0}
 .hero{position:relative;overflow:hidden}
 .hero-art{position:relative;margin:0}
 .hero-art img{width:100%;height:auto;display:block}
-.hero-art:after{content:"";position:absolute;inset:auto 0 -1px;height:140px;background:linear-gradient(180deg,rgba(10,6,17,0),var(--bg) 88%)}
+.hero-art:after{content:"";position:absolute;inset:auto 0 -1px;height:78px;background:linear-gradient(180deg,rgba(10,6,17,0),var(--bg) 96%)}
 @media(min-width:900px){
   .hero-art{max-width:940px;margin-inline:auto;padding-top:10px}
   .hero-art img{border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,212,90,.14)}
@@ -304,9 +304,9 @@ footer a:hover{color:var(--gold)}
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-art">
       <picture>
-        <source media="(max-width:560px)" srcset="assets/hero-480.jpg">
-        <source media="(max-width:900px)" srcset="assets/hero-800.jpg">
-        <img src="assets/hero.jpg" fetchpriority="high" alt="عرب راش: عربية سباق على حلبة، وخلفها أعلام عربية ومعالم من القاهرة ودبي والدوحة">
+        <source media="(max-width:700px)" srcset="assets/hero-phone.jpg" width="780" height="702">
+        <source media="(max-width:900px)" srcset="assets/hero-800.jpg" width="800" height="405">
+        <img src="assets/hero.jpg" width="1380" height="700" fetchpriority="high" alt="عرب راش: عربية سباق على حلبة، وخلفها أعلام عربية ومعالم من القاهرة ودبي والدوحة">
       </picture>
     </div>
     <div class="hero-copy wrap">
