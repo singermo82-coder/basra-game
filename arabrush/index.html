@@ -3,114 +3,584 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>عرب راش - ARAB RUSH | سباقات عربيات 3D من المتصفح</title>
-<meta name="description" content="عرب راش (ARAB RUSH): لعبة سباق عربيات 3D تلعبها من المتصفح على موبايلك. عربيات، نيترو، أسلحة، غرف أونلاين مع صحابك، وبطولة كأس العرب. مجاناً وبدون تحميل.">
-<meta name="theme-color" content="#0b0512">
+<title>عرب راش ARAB RUSH | سباقات عربية 3D من المتصفح — العب مجاناً</title>
+<meta name="description" content="عرب راش (ARAB RUSH): لعبة سباقات عربية ثلاثية الأبعاد تفتح في المتصفح على الموبايل والكمبيوتر. ١٤ بيئة، جراج للتطوير، بطولة كأس العرب، وغرف أونلاين مع صحابك. مجاناً ومن غير تحميل.">
+<meta name="theme-color" content="#0a0611">
+<link rel="canonical" href="https://singermo82-coder.github.io/basra-game/arabrush/">
+<meta name="robots" content="index,follow">
 <meta property="og:type" content="website">
-<meta property="og:title" content="عرب راش - ARAB RUSH">
-<meta property="og:description" content="سباقات عربيات 3D من المتصفح. مجاناً وبدون تحميل.">
-<meta property="og:image" content="img/og.jpg">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230b0512'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle'%3E%F0%9F%8F%81%3C/text%3E%3C/svg%3E">
+<meta property="og:site_name" content="ARAB RUSH">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="عرب راش ARAB RUSH — سباقات عربية 3D من المتصفح">
+<meta property="og:description" content="اختار عربيتك، ظبّطها في الجراج، وانزل حلبة من ١٤ بيئة. تلعب لوحدك أو مع صحابك أونلاين. مجاناً ومن غير تحميل.">
+<meta property="og:image" content="https://singermo82-coder.github.io/basra-game/arabrush/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://singermo82-coder.github.io/basra-game/arabrush/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="عرب راش ARAB RUSH — سباقات عربية 3D من المتصفح">
+<meta name="twitter:description" content="١٤ بيئة، جراج للتطوير، بطولة كأس العرب، وغرف أونلاين مع صحابك. مجاناً ومن غير تحميل.">
+<meta name="twitter:image" content="https://singermo82-coder.github.io/basra-game/arabrush/assets/og.jpg">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
 <style>
-@font-face{font-family:Cairo;src:url(fonts/cairo-400.ttf) format('truetype');font-weight:400;font-display:swap}
-@font-face{font-family:Cairo;src:url(fonts/cairo-900.ttf) format('truetype');font-weight:900;font-display:swap}
-*{margin:0;padding:0;box-sizing:border-box}
-:root{--gold:#ffd45a;--red:#ff3d3d;--bg:#0b0512;--ink:#fff3dd}
-html{-webkit-text-size-adjust:100%;background:var(--bg)}
-body{font-family:Cairo,"Segoe UI",Tahoma,Arial,sans-serif;color:var(--ink);background:
- radial-gradient(1200px 600px at 50% -10%,#2a1030 0%,transparent 60%),var(--bg);
- line-height:1.7;overflow-x:hidden}
-.wrap{width:min(720px,100%);margin:0 auto;padding:0 16px 40px}
+@font-face{font-family:Cairo;src:url(fonts/cairo-400.ttf) format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:Cairo;src:url(fonts/cairo-900.ttf) format('truetype');font-weight:900;font-style:normal;font-display:swap}
+:root{
+  --bg:#0a0611; --bg2:#120a1e; --panel:#150c22; --panel2:#1b1030;
+  --ink:#fff3dd; --muted:#b6a49b; --gold:#ffd45a; --gold2:#f2a92c;
+  --red:#ff4141; --red2:#8f0d0d; --line:rgba(255,212,90,.16); --line2:rgba(255,255,255,.08);
+  --wrap:1120px; --r:18px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:Cairo,"Segoe UI",Tahoma,Arial,sans-serif;font-weight:400;
+  font-size:16px;line-height:1.75;overflow-x:hidden;
+  background-image:radial-gradient(1100px 620px at 50% -160px,#2a1030 0%,rgba(42,16,48,0) 62%),radial-gradient(700px 500px at 100% 30%,rgba(143,13,13,.10),transparent 70%);
+}
+img{max-width:100%;display:block}
 a{color:inherit}
-.hero{position:relative;margin:0 auto;max-width:760px}
-.hero img{display:block;width:100%;height:auto}
-.hero:after{content:"";position:absolute;inset:auto 0 -1px;height:110px;background:linear-gradient(180deg,transparent,var(--bg))}
-.lead{text-align:center;margin-top:-6px}
-.lead p{font-size:17px;color:#ffe6bd;margin-bottom:14px}
-.lead .sub{font-size:14px;color:#c8b5a6}
-.cta{display:block;text-align:center;text-decoration:none;font-weight:900;font-size:24px;
- background:linear-gradient(180deg,#ff4a4a,#9c0b0b);color:#fff;border-radius:999px;padding:15px 10px;
- box-shadow:0 14px 30px rgba(200,20,20,.45),inset 0 2px 0 rgba(255,255,255,.35);margin:18px auto 6px;max-width:420px}
-.cta:active{transform:translateY(1px)}
-.cta.small{font-size:20px;padding:13px 10px}
-h2{font-weight:900;font-size:22px;text-align:center;margin:34px 0 14px;color:#fff}
-h2 span{color:var(--gold)}
-.feat{display:grid;gap:10px}
-.feat div{background:linear-gradient(180deg,rgba(255,212,90,.09),rgba(255,255,255,.03));border:1px solid rgba(255,212,90,.22);border-radius:14px;padding:12px 14px;font-size:15px;color:#ffe9c9}
-.feat b{display:block;font-weight:900;color:var(--gold);font-size:17px;margin-bottom:4px}
-.feat b:before{content:"◆ ";color:#ff7a3c;font-size:13px;vertical-align:1px}
-.shots{display:grid;gap:14px}
-.shots figure{background:#120a1c;border:1px solid rgba(255,212,90,.18);border-radius:16px;overflow:hidden}
-.shots img{display:block;width:100%;height:auto}
-.shots figcaption{padding:9px 13px 11px;font-size:14px;color:#ffe0b5}
-.steps{list-style:none;counter-reset:s;display:grid;gap:10px}
-.steps li{counter-increment:s;position:relative;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:12px 56px 12px 14px;font-size:15px}
-.steps li:before{content:counter(s);position:absolute;right:12px;top:12px;width:32px;height:32px;border-radius:50%;
- background:linear-gradient(180deg,#ffd873,#a86206);color:#2a1400;font-weight:900;display:grid;place-items:center;font-size:17px}
-.code{background:linear-gradient(180deg,rgba(255,212,90,.14),rgba(255,212,90,.05));border:1px solid rgba(255,212,90,.45);border-radius:16px;padding:16px;margin-top:26px}
-.code h3{font-size:18px;font-weight:900;color:var(--gold);margin-bottom:6px}
-.code h3:before{content:"◆ ";color:#ff7a3c;font-size:14px;vertical-align:2px}
-.code p{font-size:14.5px;color:#ffe9c9}
-footer{text-align:center;margin-top:30px;font-size:12.5px;color:#a08f80;line-height:1.9}
-footer a{color:#ffd45a;text-decoration:none}
-@media(min-width:620px){
- .feat{grid-template-columns:1fr 1fr}
- .shots{grid-template-columns:1fr 1fr}
- .lead p{font-size:19px}
- h2{font-size:26px}
+h1,h2,h3{font-weight:900;line-height:1.28;margin:0}
+p{margin:0}
+.wrap{width:min(var(--wrap),100%);margin-inline:auto;padding-inline:18px}
+.skip{position:absolute;inset-inline-start:-9999px;top:8px;background:var(--gold);color:#1a0d00;padding:10px 16px;border-radius:10px;font-weight:900;z-index:99}
+.skip:focus{inset-inline-start:8px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:8px}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  min-height:56px;padding:14px 30px;border:0;border-radius:999px;cursor:pointer;
+  font-family:inherit;font-weight:900;font-size:1.12rem;text-decoration:none;color:#fff;
+  background:linear-gradient(180deg,#ff5252,#9c0b0b);
+  box-shadow:0 14px 30px rgba(190,20,20,.42),inset 0 2px 0 rgba(255,255,255,.32);
+  transition:transform .16s ease,box-shadow .16s ease;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 18px 36px rgba(190,20,20,.5),inset 0 2px 0 rgba(255,255,255,.32)}
+.btn:active{transform:translateY(1px)}
+.btn--ghost{
+  background:linear-gradient(180deg,rgba(255,212,90,.12),rgba(255,212,90,.04));
+  color:var(--gold);border:1.5px solid rgba(255,212,90,.5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+.btn--ghost:hover{box-shadow:0 12px 26px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.1)}
+.btn--sm{min-height:44px;padding:9px 20px;font-size:.98rem}
+.btn--block{width:100%}
+.btn .ico{width:20px;height:20px;flex:none}
+
+/* ---------- header ---------- */
+.site-head{
+  position:sticky;top:0;z-index:40;
+  background:rgba(10,6,17,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line2);
+}
+.head-in{display:flex;align-items:center;gap:14px;min-height:64px}
+.brand{display:flex;flex-direction:column;text-decoration:none;line-height:1.05;margin-inline-end:auto}
+.brand-en{font-weight:900;font-size:1.18rem;letter-spacing:.06em;color:#fff;text-shadow:0 2px 10px rgba(255,60,60,.45)}
+.brand-ar{font-size:.7rem;color:var(--gold);letter-spacing:.02em}
+.nav{display:none;gap:26px;font-size:.95rem}
+.nav a{text-decoration:none;color:#e6d6cd;opacity:.9}
+.nav a:hover{color:var(--gold);opacity:1}
+@media(min-width:900px){
+  .nav{display:flex}
+  .head-in{min-height:74px}
+}
+
+/* ---------- hero ---------- */
+.hero{position:relative;overflow:hidden}
+.hero-art{position:relative;margin:0}
+.hero-art img{width:100%;height:auto;display:block}
+.hero-art:after{content:"";position:absolute;inset:auto 0 -1px;height:140px;background:linear-gradient(180deg,rgba(10,6,17,0),var(--bg) 88%)}
+.hero-copy{position:relative;z-index:2;text-align:center;margin-top:-24px;padding-bottom:8px}
+.hero h1{font-size:clamp(1.65rem,6.4vw,3.15rem);letter-spacing:-.01em;text-wrap:balance}
+.hero h1 b{color:var(--gold);font-weight:900}
+.hero .lead{color:#f2e2d6;font-size:clamp(.98rem,3.4vw,1.16rem);margin:14px auto 0;max-width:38ch;text-wrap:balance}
+.cta-row{display:grid;gap:10px;margin:22px auto 0;max-width:420px}
+.cta-row .btn{width:100%}
+@media(min-width:620px){.cta-row{grid-template-columns:1.2fr 1fr;max-width:560px}}
+.fineprint{color:var(--muted);font-size:.82rem;margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 20px}
+.fineprint span{position:relative}
+.fineprint span+span:before{content:"·";position:absolute;inset-inline-start:-13px;color:rgba(255,212,90,.6)}
+.fineprint span{white-space:nowrap}
+.dot{color:var(--gold);opacity:.55}
+
+/* ---------- stats ---------- */
+.stats{border-block:1px solid var(--line);background:linear-gradient(180deg,rgba(255,212,90,.05),rgba(255,212,90,0))}
+.stats ul{list-style:none;margin:0;padding:22px 0;display:grid;grid-template-columns:repeat(2,1fr);gap:18px 8px;text-align:center}
+.stats b{display:block;font-weight:900;font-size:clamp(1.35rem,5vw,1.9rem);color:var(--gold);line-height:1.2}
+.stats span{display:block;font-size:.8rem;color:var(--muted);margin-top:2px}
+@media(min-width:760px){.stats ul{grid-template-columns:repeat(4,1fr)}}
+
+/* ---------- sections ---------- */
+section{padding:clamp(44px,8vw,84px) 0}
+section[id]{scroll-margin-top:84px}
+.kicker{display:inline-flex;align-items:center;gap:8px;color:var(--gold);font-weight:900;font-size:.8rem;letter-spacing:.08em;margin-bottom:10px}
+.kicker:before{content:"";width:22px;height:2px;background:linear-gradient(90deg,var(--gold),transparent);border-radius:2px}
+.sec-head{max-width:44ch}
+.sec-head h2{font-size:clamp(1.45rem,4.8vw,2.3rem);text-wrap:balance}
+.sec-head p{color:#d9c8bd;margin-top:12px}
+.center{margin-inline:auto;text-align:center}
+.center .kicker{justify-content:center}
+.center .kicker:after{content:"";width:22px;height:2px;background:linear-gradient(270deg,var(--gold),transparent);border-radius:2px}
+
+/* game intro split */
+.split{display:grid;gap:26px;align-items:center}
+@media(min-width:900px){.split{grid-template-columns:1.05fr 1fr;gap:48px}}
+.figure{
+  margin:0;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);
+  background:#0e0716;box-shadow:0 24px 60px rgba(0,0,0,.55);
+}
+.figure img{width:100%;height:auto}
+.figure figcaption{padding:11px 16px;font-size:.82rem;color:var(--muted);border-top:1px solid var(--line2);background:rgba(255,255,255,.02)}
+.bullets{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px}
+.bullets li{position:relative;padding-inline-start:34px;color:#ecdcd2}
+.bullets li:before{
+  content:"";position:absolute;inset-inline-start:0;top:.45em;width:18px;height:18px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#ffe9a8,#c88a12);box-shadow:0 0 0 3px rgba(255,212,90,.12)
+}
+.bullets b{color:var(--gold);font-weight:900}
+
+/* features */
+.grid{display:grid;gap:16px;margin-top:34px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(2,1fr);gap:20px}}
+@media(min-width:1040px){.grid{grid-template-columns:repeat(3,1fr)}}
+.card{
+  background:linear-gradient(180deg,rgba(255,212,90,.07),rgba(255,255,255,.015));
+  border:1px solid var(--line);border-radius:var(--r);overflow:hidden;
+  display:flex;flex-direction:column;
+  box-shadow:0 18px 40px rgba(0,0,0,.35);
+  transition:transform .2s ease,border-color .2s ease;
+}
+.card:hover{transform:translateY(-3px);border-color:rgba(255,212,90,.34)}
+.card .thumb{aspect-ratio:844/390;background:#0b0712;overflow:hidden}
+.card .thumb img{width:100%;height:100%;object-fit:cover}
+.card .body{padding:18px 18px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h3{font-size:1.1rem;color:var(--gold)}
+.card p{font-size:.92rem;color:#d5c4ba}
+.thumb--deco{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:radial-gradient(circle at 50% 42%,rgba(255,212,90,.22),rgba(255,212,90,.03) 60%),#0d0716;border-bottom:1px solid var(--line2)}
+.thumb--deco span{font-weight:900;font-size:3.4rem;line-height:1;color:var(--gold);text-shadow:0 6px 22px rgba(255,180,40,.35)}
+.thumb--deco em{font-style:normal;font-size:.72rem;color:var(--muted);letter-spacing:.02em}
+.card .tag{
+  align-self:flex-start;font-size:.7rem;font-weight:900;color:#1a0d00;
+  background:linear-gradient(180deg,#ffe08a,#e0a52a);border-radius:999px;padding:2px 10px;
+}
+
+/* screens */
+.screens-wrap{margin-top:30px}
+.scroller{
+  display:grid;grid-auto-flow:column;grid-auto-columns:86%;gap:14px;
+  overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;
+  scrollbar-width:thin;scrollbar-color:rgba(255,212,90,.4) transparent;
+}
+.scroller::-webkit-scrollbar{height:6px}
+.scroller::-webkit-scrollbar-thumb{background:rgba(255,212,90,.35);border-radius:9px}
+.scroller figure{scroll-snap-align:center;margin:0}
+@media(min-width:760px){
+  .scroller{grid-auto-flow:row;grid-template-columns:repeat(2,1fr);overflow:visible;gap:18px}
+  .scroller figure:first-child{grid-column:1 / -1}
+}
+
+/* steps */
+.steps{list-style:none;counter-reset:s;padding:0;margin:30px 0 0;display:grid;gap:14px}
+@media(min-width:820px){.steps{grid-template-columns:repeat(3,1fr);gap:20px}}
+.steps li{
+  counter-increment:s;position:relative;padding:22px 20px 20px;
+  background:var(--panel);border:1px solid var(--line2);border-radius:var(--r);
+}
+.steps li:before{
+  content:counter(s,arabic-indic);position:absolute;top:-16px;inset-inline-start:18px;
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  font-weight:900;color:#2a1400;background:linear-gradient(180deg,#ffe08a,#d99a1f);
+  box-shadow:0 8px 18px rgba(217,154,31,.35)
+}
+.steps h3{font-size:1.02rem;margin-bottom:6px;color:#fff}
+.steps p{font-size:.9rem;color:#d5c4ba}
+
+/* controls */
+.controls{display:grid;gap:14px;margin-top:26px}
+@media(min-width:760px){.controls{grid-template-columns:1fr 1fr}}
+.controls .panel{background:var(--panel);border:1px solid var(--line2);border-radius:var(--r);padding:20px}
+.controls h3{font-size:1rem;color:var(--gold);margin-bottom:12px}
+.keys{list-style:none;padding:0;margin:0;display:grid;gap:10px;font-size:.9rem;color:#d9c8bd}
+.keys li{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px dashed rgba(255,255,255,.07);padding-bottom:9px}
+.keys li:last-child{border:0;padding-bottom:0}
+kbd{
+  font-family:inherit;font-weight:900;font-size:.78rem;color:#fff;
+  background:linear-gradient(180deg,#2a1a3d,#180e28);border:1px solid rgba(255,255,255,.16);
+  border-bottom-width:2px;border-radius:8px;padding:3px 9px;white-space:nowrap
+}
+
+/* faq */
+.faq{margin-top:26px;display:grid;gap:10px;max-width:820px}
+details{
+  background:var(--panel);border:1px solid var(--line2);border-radius:14px;
+  padding:0 18px;transition:border-color .2s ease
+}
+details[open]{border-color:rgba(255,212,90,.3)}
+summary{
+  cursor:pointer;list-style:none;padding:16px 0;font-weight:900;font-size:.98rem;
+  display:flex;align-items:center;gap:12px
+}
+summary::-webkit-details-marker{display:none}
+summary:after{
+  content:"+";margin-inline-start:auto;color:var(--gold);font-weight:900;font-size:1.25rem;line-height:1;
+  transition:transform .2s ease
+}
+details[open] summary:after{content:"−"}
+details p{padding:0 0 16px;font-size:.92rem;color:#d5c4ba}
+
+/* final cta */
+.final{padding-top:0}
+.final-in{
+  position:relative;overflow:hidden;border-radius:26px;border:1px solid var(--line);
+  padding:clamp(30px,7vw,64px) clamp(20px,5vw,48px);text-align:center;
+  background:linear-gradient(180deg,rgba(20,10,30,.72),rgba(10,6,17,.94)),url(assets/hero-800.jpg) center 30%/cover no-repeat;
+}
+.final-in h2{font-size:clamp(1.5rem,5.2vw,2.5rem)}
+.final-in p{color:#e8d8cc;margin-top:10px}
+.final-in .btn{margin-top:22px;min-width:min(340px,100%);padding-inline:44px}
+
+/* footer */
+footer{border-top:1px solid var(--line2);padding:34px 0 100px;color:var(--muted);font-size:.88rem}
+@media(min-width:760px){footer{padding-bottom:44px}}
+.foot-grid{display:grid;gap:26px}
+@media(min-width:760px){.foot-grid{grid-template-columns:1.4fr 1fr 1fr}}
+.foot-brand{font-weight:900;font-size:1.05rem;color:#fff;letter-spacing:.05em}
+.foot-brand span{display:block;font-size:.78rem;color:var(--gold);letter-spacing:0;margin-top:2px}
+footer h4{margin:0 0 10px;font-size:.82rem;color:var(--gold);font-weight:900;letter-spacing:.04em}
+footer ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+footer a{text-decoration:none;color:#d3c2b8}
+footer a:hover{color:var(--gold)}
+.foot-base{margin-top:26px;padding-top:18px;border-top:1px solid var(--line2);display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between;font-size:.78rem}
+
+/* sticky mobile cta */
+.mobile-cta{
+  position:fixed;inset-inline:0;bottom:0;z-index:50;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(10,6,17,.6),rgba(10,6,17,.96) 40%);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  transform:translateY(120%);transition:transform .28s ease;
+}
+.mobile-cta.show{transform:translateY(0)}
+.mobile-cta .btn{width:100%}
+@media(min-width:900px){.mobile-cta{display:none}}
+
+
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .btn,.card{transition:none}
 }
 </style>
 </head>
-<body>
-<div class="wrap">
+<body id="top">
+<a class="skip" href="#main">تخطّي للمحتوى</a>
 
-<header class="hero">
-  <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">عرب راش - ARAB RUSH - سباقات عربيات 3D من المتصفح</h1>
-  <img src="img/hero.jpg" width="1400" height="602" alt="عرب راش: سباقات العرب، عربيات على الحلبة وأعلام عربية" fetchpriority="high">
+<header class="site-head">
+  <div class="wrap head-in">
+    <a class="brand" href="#top" aria-label="عرب راش — الصفحة الرئيسية">
+      <span class="brand-en">ARAB RUSH</span>
+      <span class="brand-ar">سباقات العرب</span>
+    </a>
+    <nav class="nav" aria-label="أقسام الموقع">
+      <a href="#game">اللعبة</a>
+      <a href="#features">اللي جواها</a>
+      <a href="#screens">الشاشات</a>
+      <a href="#how">طريقة اللعب</a>
+      <a href="#faq">أسئلة</a>
+    </nav>
+    <a class="btn btn--sm" href="../racing.html">العب الآن</a>
+  </div>
 </header>
 
-<section class="lead">
-  <p>سباقات عربيات 3D من المتصفح. مجاناً، وبدون تحميل.</p>
-  <a class="cta" href="../racing.html">العب الآن</a>
-  <div class="sub">بيشتغل على الموبايل والكمبيوتر · الأحسن تخلي الموبايل بالعرض</div>
-</section>
+<main id="main">
 
-<h2>اللي <span>هتلاقيه</span> جوه اللعبة</h2>
-<section class="feat">
-  <div><b>سباقات عربية</b>حلبات مستوحاة من مدن عربية، وعربيات بتظبطها في الجراج قبل ما تنزل.</div>
-  <div><b>نيترو</b>ازوّد سرعتك في المستقيم، بس خلّي عينك على الطريق.</div>
-  <div><b>أسلحة</b>صواريخ ودرع وزيت على التراك، بتفرق معاك في الترتيب.</div>
-  <div><b>غرف أونلاين مع صحابك</b>اعمل غرفة، ابعت الكود لصحابك، والكل يلعب مع بعض.</div>
-  <div><b>كأس العرب</b>بطولة ٩ عربيات، وآخر عربية في كل لفة بتخرج.</div>
-  <div><b>من غير تحميل</b>تفتح اللينك وتلعب على طول، من المتصفح.</div>
-</section>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-art">
+      <picture>
+        <source media="(max-width:560px)" srcset="assets/hero-480.jpg">
+        <source media="(max-width:900px)" srcset="assets/hero-800.jpg">
+        <img src="assets/hero.jpg" fetchpriority="high" alt="عرب راش: عربية سباق على حلبة، وخلفها أعلام عربية ومعالم من القاهرة ودبي والدوحة">
+      </picture>
+    </div>
+    <div class="hero-copy wrap">
+      <h1 id="hero-title">سباقات عربية <b>3D</b> تفتح في المتصفح</h1>
+      <p class="lead">اختار عربيتك، ظبّطها في الجراج، وانزل حلبة من ١٤ بيئة. تلعب لوحدك أو مع صحابك أونلاين بكود غرفة.</p>
+      <div class="cta-row">
+        <a class="btn" href="../racing.html">
+          <svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          العب دلوقتي
+        </a>
+        <a class="btn btn--ghost" href="#screens">شوف الشاشات</a>
+      </div>
+      <p class="fineprint"><span>مجاناً</span><span>من غير تحميل</span><span>من غير تسجيل</span><span>الأحسن تلف الموبايل بالعرض</span></p>
+    </div>
+  </section>
 
-<h2>من <span>جوه</span> اللعبة</h2>
-<section class="shots">
-  <figure><img src="img/garage.jpg" width="1000" height="563" alt="شاشة الجراج في عرب راش" loading="lazy"><figcaption>الجراج: ظبّط عربيتك قبل السباق.</figcaption></figure>
-  <figure><img src="img/store.jpg" width="1000" height="626" alt="شاشة المتجر في عرب راش" loading="lazy"><figcaption>المتجر: اجمع العملات واشتري اللي يعجبك.</figcaption></figure>
-  <figure><img src="img/challenges.jpg" width="1000" height="563" alt="شاشة التحديات في عرب راش" loading="lazy"><figcaption>تحدي جديد كل يوم بشرط مختلف.</figcaption></figure>
-</section>
+  <section class="stats" aria-label="اللعبة بالأرقام">
+    <div class="wrap">
+      <ul>
+        <li><b>١٤</b><span>بيئة سباق</span></li>
+        <li><b>٣ × ٦</b><span>أشكال عربيات وألوان</span></li>
+        <li><b>٩</b><span>لاعبين في الغرفة</span></li>
+        <li><b>٠</b><span>تحميل</span></li>
+      </ul>
+    </div>
+  </section>
 
-<h2>إزاي <span>تلعب</span></h2>
-<ol class="steps">
-  <li>افتح اللعبة من موبايلك، والأحسن تخلي الموبايل بالعرض عشان تشوف الحلبة كاملة.</li>
-  <li>اختار عربيتك ودوس «ابدأ السباق».</li>
-  <li>اتعلّم الطريق، شغّل النيترو في المستقيم، وسبق العربيات التانية.</li>
-</ol>
+  <section id="game">
+    <div class="wrap split">
+      <div>
+        <div class="sec-head">
+          <div class="kicker">اللعبة</div>
+          <h2>سباق سريع، بإيد واحدة</h2>
+          <p>عرب راش معمولة للموبايل الأول: تسحب دايرة التوجيه بإيدك، تدوس بنزين، وتفتح النيترو في المنحنى. في صناديق أسلحة على الطريق، ومدرّب صوتي بيعلّق على السباق، وأصوات للمحرك والجماهير.</p>
+        </div>
+        <ul class="bullets">
+          <li><b>تحكم بإيد واحدة:</b> دايرة توجيه أو أسهم، وفيه «بنزين تلقائي» لو مش عايز تدوس طول الوقت.</li>
+          <li><b>نيترو وانزلاق:</b> شريط النيترو بيتملى وانت بتسوق، وأسرع لما تنزلق في المنحنيات.</li>
+          <li><b>صناديق أسلحة:</b> صاروخ، درع، ألغام، زيت، وتيربو — الصندوق بيدي سلاح عشوائي، ومتاح للكل.</li>
+          <li><b>على الكمبيوتر كمان:</b> أسهم للتوجيه، Space للنيترو، E للسلاح، وC لتغيير الكاميرا.</li>
+        </ul>
+      </div>
+      <figure class="figure">
+        <img src="assets/race.jpg" width="844" height="390" loading="lazy" alt="لقطة من سباق حقيقي في عرب راش: العربية على الحلبة، والعدادات بتوريك المركز والوقت والنيترو">
+        <figcaption>لقطة من اللعبة الحية — v185</figcaption>
+      </figure>
+    </div>
+  </section>
 
-<section class="code">
-  <h3>احفظ كود حسابك</h3>
-  <p>اللعبة بتطلعلك كود حساب أول ما يبقى معاك عملات أو انتصارات. الكود ده هو حسابك كله: العملات، الانتصارات، واسمك. غيّرت الموبايل أو المتصفح؟ افتح اللعبة، من الإعدادات الصق الكود، واضغط «استرجاع» وهترجع كل حاجتك.</p>
-</section>
+  <section id="features">
+    <div class="wrap">
+      <div class="sec-head center">
+        <div class="kicker">اللي جواها</div>
+        <h2>كل حاجة محتاجها في مكان واحد</h2>
+        <p>من أول ما تختار عربيتك لحد ما تخلص البطولة.</p>
+      </div>
+      <div class="grid">
 
-<a class="cta small" href="../racing.html" style="margin-top:26px">يلا نلعب</a>
+        <article class="card">
+          <div class="thumb"><img src="assets/race.jpg" width="844" height="390" loading="lazy" alt="سباق 3D جوه المتصفح"></div>
+          <div class="body">
+            <h3>حلبة 3D جوه المتصفح</h3>
+            <p>رسم ثلاثي الأبعاد بيشتغل من غير أي تحميل. البيئة بتتحمّل على مراحل قبل السباق، وفيه اختيار لجودة الرسم للأجهزة الأضعف.</p>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="thumb"><img src="assets/garage.jpg" width="844" height="390" loading="lazy" alt="الجراج: تطوير العربية"></div>
+          <div class="body">
+            <h3>جراج تطوّر فيه عربيتك</h3>
+            <p>إطارات، محرك، نيترو، فرامل، وشاشة — كل قطعة ليها مستويات، وبتشوف العربية بتتغير قدامك قبل ما تنزل السباق.</p>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="thumb"><img src="assets/cup.jpg" width="844" height="390" loading="lazy" alt="بطولة كأس العرب"></div>
+          <div class="body">
+            <span class="tag">وضع فردي</span>
+            <h3>بطولة كأس العرب</h3>
+            <p>جولات إقصائية ضد ٩ عربيات: الأخير بيخرج من كل جولة، وآخر ٥ بيوصلوا النهائي. مكافأة على إكمال البطولة.</p>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="thumb"><img src="assets/online.jpg" width="844" height="390" loading="lazy" alt="اللعب أونلاين مع صحابك"></div>
+          <div class="body">
+            <span class="tag">أونلاين</span>
+            <h3>العب مع صحابك</h3>
+            <p>اعمل غرفة، وخد كود من ٦ حروف أو أرقام، وابعته على واتساب. الغرفة بتشيل من ٢ لـ ٩ لاعبين.</p>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="thumb"><img src="assets/store.jpg" width="844" height="390" loading="lazy" alt="المتجر والزينة"></div>
+          <div class="body">
+            <h3>متجر وزينة</h3>
+            <p>بتشتري بالعملات والجواهر اللي بتكسبها من اللعب: أشكال، ألوان، وزينة للحساب. مفيش شراء بفلوس حقيقية.</p>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="thumb thumb--deco" aria-hidden="true"><span>✦</span><em>٧ أيام على التوالي</em></div>
+          <div class="body">
+            <span class="tag">كل يوم</span>
+            <h3>تحديات واستلام يومي</h3>
+            <p>تحديات يومية بتتغير كل يوم، واستلام يومي بسلسلة ٧ أيام — كل يوم بتوصل بتاخد أكتر من اللي قبله.</p>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <section id="screens">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="kicker">الشاشات</div>
+        <h2>من جوه اللعبة</h2>
+        <p>كل اللقطات دي من اللعبة الحية نفسها، من غير أي تعديل.</p>
+      </div>
+      <div class="screens-wrap">
+        <div class="scroller">
+          <figure class="figure">
+            <img src="assets/hero.jpg" width="1380" height="700" loading="lazy" alt="شاشة البداية: شعار عرب راش وخلفه معالم عربية وأعلام">
+            <figcaption>شاشة البداية</figcaption>
+          </figure>
+          <figure class="figure">
+            <img src="assets/race.jpg" width="844" height="390" loading="lazy" alt="السباق: عدادات المركز والوقت والنيترو">
+            <figcaption>في السباق — المركز والوقت والنيترو</figcaption>
+          </figure>
+          <figure class="figure">
+            <img src="assets/garage.jpg" width="844" height="390" loading="lazy" alt="الجراج: العربية على المنصة وقطع التطوير">
+            <figcaption>الجراج — تطوير العربية قطعة قطعة</figcaption>
+          </figure>
+          <figure class="figure">
+            <img src="assets/cup.jpg" width="844" height="390" loading="lazy" alt="بطولة كأس العرب: الجولات والمكافآت">
+            <figcaption>بطولة كأس العرب</figcaption>
+          </figure>
+          <figure class="figure">
+            <img src="assets/store.jpg" width="844" height="390" loading="lazy" alt="المتجر: صناديق عملات وجواهر">
+            <figcaption>المتجر — عملات وجواهر</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-head center">
+        <div class="kicker">طريقة اللعب</div>
+        <h2>٣ خطوات وتكون على الحلبة</h2>
+      </div>
+      <ol class="steps">
+        <li><h3>افتح اللعبة</h3><p>من اللينك على الموبايل أو الكمبيوتر. مفيش تحميل، مفيش تسجيل، مفيش كلمة سر.</p></li>
+        <li><h3>اختار سباقك</h3><p>بيئة من ١٤، عربية ولون، عدد اللفات، والصعوبة اللي تناسبك.</p></li>
+        <li><h3>انزل الحلبة</h3><p>عد تنازلي، وبعد كده ابدأ. أول واحد يخلص اللفات هو الفايز.</p></li>
+      </ol>
+
+      <div class="controls">
+        <div class="panel">
+          <h3>على الموبايل</h3>
+          <ul class="keys">
+            <li><span>التوجيه</span><kbd>دايرة التوجيه / أسهم</kbd></li>
+            <li><span>البنزين</span><kbd>زرار البنزين</kbd></li>
+            <li><span>الفرامل</span><kbd>زرار الفرامل</kbd></li>
+            <li><span>النيترو</span><kbd>زرار البرق</kbd></li>
+            <li><span>الكاميرا</span><kbd>تبديل الزاوية</kbd></li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>على الكمبيوتر</h3>
+          <ul class="keys">
+            <li><span>التوجيه</span><kbd>← →</kbd></li>
+            <li><span>النيترو</span><kbd>Space</kbd></li>
+            <li><span>السلاح</span><kbd>E</kbd></li>
+            <li><span>الكاميرا</span><kbd>C</kbd></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="kicker">أسئلة</div>
+        <h2>أسئلة بتتكرر</h2>
+      </div>
+      <div class="faq">
+        <details open>
+          <summary>اللعبة مجانية؟</summary>
+          <p>أيوه، مجانية بالكامل. مفيش شراء بفلوس حقيقية، وكل حاجة في اللعبة بتتشرى بالعملات والجواهر اللي بتكسبها من اللعب نفسه.</p>
+        </details>
+        <details>
+          <summary>محتاجة تحميل أو حساب؟</summary>
+          <p>لأ. بتفتح من المتصفح على طول، من غير تسجيل ولا بريد ولا كلمة سر.</p>
+        </details>
+        <details>
+          <summary>بتشتغل على إيه؟</summary>
+          <p>أي متصفح حديث على موبايل أو كمبيوتر. على الموبايل الأحسن تخليه بالعرض، لأن اللعبة بتطلب منك تلفه أول ما تفتحها في الوضع الطولي.</p>
+        </details>
+        <details>
+          <summary>ألعب مع صحابي إزاي؟</summary>
+          <p>من «العب أونلاين» اعمل غرفة، وخد الكود (٦ حروف أو أرقام) وابعته لصحابك. هو يدخل بالكود والغرفة بتشيل من ٢ لـ ٩ لاعبين.</p>
+        </details>
+        <details>
+          <summary>تقدمي بيتحفظ؟</summary>
+          <p>أيوه. العملات والجواهر والتطويرات والزينة مربوطة بجهازك، واللعبة بتحفظ نسخة على السيرفر عشان رصيدك يفضل صح لو قفلت الصفحة وفتحتها تاني.</p>
+        </details>
+        <details>
+          <summary>الأسلحة دي غش؟</summary>
+          <p>لأ، جزء رسمي من اللعبة. الصاروخ والدرع والألغام والزيت والتيربو كلهم بيجوا من صناديق على الطريق، والصندوق بيدي سلاح عشوائي، ومتاح للكل بنفس الطريقة.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap">
+      <div class="final-in">
+        <h2>الحلبة مستنياك</h2>
+        <p>افتح اللعبة، اختار عربيتك، وخلّي أول لفّة النهارده.</p>
+        <a class="btn" href="../racing.html">
+          <svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          العب دلوقتي — مجاناً
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
 
 <footer>
-  عرب راش · ARAB RUSH<br>
-  <a href="../racing.html">افتح اللعبة</a>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="foot-brand">ARAB RUSH<span>سباقات العرب</span></div>
+        <p style="margin-top:10px;max-width:34ch">لعبة سباقات عربية بتفتح في المتصفح على الموبايل والكمبيوتر. مجانية، ومن غير تحميل ومن غير تسجيل.</p>
+      </div>
+      <div>
+        <h4>اللعبة</h4>
+        <ul>
+          <li><a href="../racing.html">العب عرب راش</a></li>
+          <li><a href="../racing-play.html">طريقة اللعب</a></li>
+          <li><a href="../racing-rules.html">القواعد</a></li>
+          <li><a href="../racing-about.html">عن اللعبة</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>تابعنا</h4>
+        <ul>
+          <li><a href="https://www.facebook.com/arabrushgame" rel="noopener">صفحة عرب راش على فيسبوك</a></li>
+          <li><a href="../racing-privacy.html">الخصوصية</a></li>
+          <li><a href="../index.html">ألعاب تانية</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-base">
+      <span>© ٢٠٢٦ ARAB RUSH — مشروع مستقل</span>
+      <span>اتصنعت بحب في مصر</span>
+    </div>
+  </div>
 </footer>
 
+<div class="mobile-cta" id="mobileCta">
+  <a class="btn btn--block" href="../racing.html">العب دلوقتي</a>
 </div>
+
+<script>
+(function(){
+  var bar=document.getElementById('mobileCta');
+  var hero=document.querySelector('.hero');
+  function onScroll(){
+    var past = window.scrollY > (hero ? hero.offsetHeight*0.7 : 320);
+    bar.classList.toggle('show', past);
+  }
+  window.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+
+})();
+</script>
 </body>
 </html>
