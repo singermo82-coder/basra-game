@@ -1859,7 +1859,7 @@ function ghostFrame(dt) {
 
 /* a finished lap of mine: hand it to the champion card, which decides whether it takes the crown */
 function champLap(c) {
-  const C = window.CHAMP; if (!C || !c || !c.human) return;
+  const C = window.CHAMP; if (!C || !c || !c.human || ONLINE) return;   /* a room's lap is not a solo lap */
   const lt = raceT - (c.lapT0 || 0);
   const a = GS.a.slice(); GS.a = []; GS.last = -1;
   if (!(lt > 5) || a.length < 40) return;

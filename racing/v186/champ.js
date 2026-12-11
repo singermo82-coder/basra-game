@@ -13,7 +13,10 @@
   var SB = 'https://fmqseuzljkuzpwawmdud.supabase.co/rest/v1/rpc/';
   var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtcXNldXpsamt1enB3YXdtZHVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MDg0MjMsImV4cCI6MjExMTE4NDQyM30.WdBy-yc_VCteR6-qaimY9wj3aaJipNwz1hcWNj9NO_o';
   var H = { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' };
-  var LS = 'ar-champ-v1';          /* this device's copy: the day's champions and my own laps */
+  /* ?champ=local is the same kind of lever the game already carries (?autopilot, ?skipcd, ?shot):
+     the whole loop runs against this device only, so a test lap never lands on the live board. */
+  var TEST = /[?&]champ=local/.test(location.search);
+  var LS = TEST ? 'ar-champ-test' : 'ar-champ-v1';   /* this device's copy: the day's champions and my own laps */
   var TTL = 7000;                  /* ms a server call may hang before it counts as offline */
 
   var CC = { egypt: 'eg', saudi: 'sa', uae: 'ae', qatar: 'qa', kuwait: 'kw', palestine: 'ps', morocco: 'ma', jordan: 'jo', lebanon: 'lb' };
@@ -140,6 +143,7 @@
   }
   var net = { ok: false, at: 0, v: 0 };
   function readDay() {
+    if (TEST) { net.ok = false; return Promise.resolve(null); }
     return rpc('racing_get', { p_code: code(today) }).then(function (j) {
       if (!j || !j.ok) { net.ok = false; return null; }
       net.ok = true; net.at = Date.now(); net.v = j.v || 0;
@@ -156,6 +160,7 @@
   /* compare-and-set: the day's record is one row, so two people beating each other at the same
      moment cannot overwrite one another - the loser re-reads and tries again once */
   function writeDay(data, expect, tries) {
+    if (TEST) return Promise.resolve(false);
     return rpc('racing_put', { p_code: code(today), p_data: { v: 1, day: today, ch: data }, p_expect: expect }).then(function (j) {
       if (j && j.ok) { net.v = j.v || 0; net.ok = true; return true; }
       if (!j || !j.conflict || tries <= 0) return false;
