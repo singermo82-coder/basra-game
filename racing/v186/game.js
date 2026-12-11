@@ -1782,14 +1782,19 @@ let GHOST = null;                 /* { rec, s }: the record and its decoded samp
 let ghostCar = null;
 const GS = { last: -1, a: [] };   /* the lap being recorded right now */
 
+const GHOST_STEP = 1 / 15;   /* the ghost is recorded on a fixed 1/15 s grid, not once a frame: a phone at
+                                10 fps and a tablet at 60 then produce the same shape, and playback can map
+                                time straight onto samples without drifting */
 function ghostSample() {
   if (!player || !player.human) return;
   const rel = raceT - lapStart;
   if (rel < 0) return;
-  if (rel - GS.last < 1 / 15) return;
-  GS.last = rel;
-  GS.a.push({ x: player.x, z: player.z, y: player.y, h: player.h });
-  if (GS.a.length > 9000) GS.a.shift();
+  let guard = 0;
+  while (GS.last + GHOST_STEP <= rel && guard++ < 8) {
+    GS.last += GHOST_STEP;
+    GS.a.push({ x: player.x, z: player.z, y: player.y, h: player.h });
+    if (GS.a.length > 9000) GS.a.shift();
+  }
 }
 
 function ghostLoad() {

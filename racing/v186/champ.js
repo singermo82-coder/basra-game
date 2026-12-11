@@ -64,8 +64,8 @@
     if (r.env !== env || (r.diff | 0) !== (diff | 0)) return false;
     var t = +r.t; if (!(t > 4 && t < 900)) return false;
     if (typeof r.g !== 'string' || r.g.length < 60 || r.g.length > 90000) return false;
-    if (!(+r.n > 8)) return false;
-    if (Math.abs(+r.n - t * 15) > Math.max(30, t * 2)) return false;   /* samples were taken at ~15 a second */
+    if (!(+r.n > 40)) return false;
+    if (+r.n > t * 22 + 90) return false;   /* no more samples than a lap can carry */
     return true;
   }
 
