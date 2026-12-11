@@ -1918,7 +1918,10 @@ const vehTried = {};   /* one load attempt per family: a family that will not lo
 function vehLoadOnce(v) {
   if (!v || v === 'kart' || vehTried[v]) return;
   vehTried[v] = 1;
-  try { ensureVeh(v).then(() => { try { window.dispatchEvent(new CustomEvent('champ:veh')); } catch (e) { } }).catch(() => { }); } catch (e) { }
+  const done = (ok) => { vehTried[v] = ok ? 2 : 3; try { window.dispatchEvent(new CustomEvent('champ:veh')); } catch (e) { } };
+  try {
+    ensureVeh(v).then(() => done(!!(vmodels[v] && vmodels[v].length))).catch(() => done(false));
+  } catch (e) { done(false); }
 }
 function champCarShot(idx, worn, w, h, veh) {
   if (!models || !models.length || !renderer) return '';
@@ -1926,7 +1929,9 @@ function champCarShot(idx, worn, w, h, veh) {
      the card repaint itself through the event, rather than drawing the viewer's car in their colours */
   if (veh && veh !== 'kart' && !(vmodels[veh] && vmodels[veh].length)) {
     vehLoadOnce(veh);
-    return '';
+    /* still loading: the card waits and repaints. If that family will not load in this browser,
+       draw the car this player has rather than an empty frame */
+    if (vehTried[veh] !== 3) return '';
   }
   const fam = (veh && vmodels[veh] && vmodels[veh].length) ? vmodels[veh] : models;
   w = Math.max(160, Math.min(1000, w | 0)); h = Math.max(60, Math.min(700, h | 0));
