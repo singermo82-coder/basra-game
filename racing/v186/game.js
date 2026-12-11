@@ -1838,7 +1838,7 @@ function ghostSetup() {
       if (!o.isMesh || !o.material) return;
       o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
       const ms = Array.isArray(o.material) ? o.material : [o.material];
-      for (const m of ms) { m.transparent = true; m.opacity = 0.55; m.depthWrite = false; m.emissive = new THREE.Color(0x2a4a7a); m.emissiveIntensity = 0.55; }
+      for (const m of ms) { m.transparent = true; m.opacity = 0.55; m.depthWrite = false; }
       o.castShadow = false; o.receiveShadow = false;
     });
   } catch (e) { }
@@ -1854,6 +1854,9 @@ function ghostSetup() {
 }
 
 function ghostFrame(dt) {
+  try { ghostFrame_(dt); } catch (e) { ghostCar = null; }   /* a broken ghost must never stop the race */
+}
+function ghostFrame_(dt) {
   if (!ghostCar || !GHOST || !player) return;
   const rec = GHOST.rec;
   const rel = Math.max(0, raceT - lapStart);
