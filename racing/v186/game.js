@@ -1829,7 +1829,7 @@ function ghostSetup() {
   if (!GHOST) return;
   const rec = GHOST.rec;
   const gfam = (rec.veh && rec.veh !== 'kart' && !(vmodels[rec.veh] && vmodels[rec.veh].length)) ? null : ((rec.veh && vmodels[rec.veh] && vmodels[rec.veh].length) ? vmodels[rec.veh] : models);
-  if (!gfam) { try { ensureVeh(rec.veh).then(() => { try { ghostSetup(); } catch (e) { } }); } catch (e) { } }
+  if (!gfam) { vehLoadOnce(rec.veh); try { window.addEventListener('champ:veh', function () { try { if (!ghostCar) ghostSetup(); } catch (e) { } }, { once: true }); } catch (e) { } }
   const glist = gfam || models;
   const c = new Car(glist[Math.max(0, Math.min(glist.length - 1, rec.car | 0))], false, 'بطل اليوم · ' + (rec.nm || ''));
   c.remote = true; c.ghost = 1; c.reset(0, 0); c.vx = c.vz = 0;
@@ -1914,12 +1914,18 @@ function shotSetup(w, h) {
   if (!SHOT.rt[k]) SHOT.rt[k] = new THREE.WebGLRenderTarget(w, h, { colorSpace: THREE.SRGBColorSpace, depthBuffer: true });
   return SHOT.rt[k];
 }
+const vehTried = {};   /* one load attempt per family: a family that will not load must never re-enter */
+function vehLoadOnce(v) {
+  if (!v || v === 'kart' || vehTried[v]) return;
+  vehTried[v] = 1;
+  try { ensureVeh(v).then(() => { try { window.dispatchEvent(new CustomEvent('champ:veh')); } catch (e) { } }).catch(() => { }); } catch (e) { }
+}
 function champCarShot(idx, worn, w, h, veh) {
   if (!models || !models.length || !renderer) return '';
   /* the champion's own family: kart, ferrari or concept. If it is not loaded yet, load it and let
      the card repaint itself through the event, rather than drawing the viewer's car in their colours */
   if (veh && veh !== 'kart' && !(vmodels[veh] && vmodels[veh].length)) {
-    try { ensureVeh(veh).then(() => { try { window.dispatchEvent(new CustomEvent('champ:veh')); } catch (e) { } }); } catch (e) { }
+    vehLoadOnce(veh);
     return '';
   }
   const fam = (veh && vmodels[veh] && vmodels[veh].length) ? vmodels[veh] : models;
