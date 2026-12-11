@@ -1838,7 +1838,7 @@ function ghostSetup() {
       if (!o.isMesh || !o.material) return;
       o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
       const ms = Array.isArray(o.material) ? o.material : [o.material];
-      for (const m of ms) { m.transparent = true; m.opacity = 0.55; m.depthWrite = false; }
+      for (const m of ms) { m.transparent = true; m.opacity = 0.68; m.depthWrite = false; if (m.color) m.color.lerp(new THREE.Color(0x7fd0ff), 0.6); if (m.emissive) m.emissive.setHex(0x0d2c4a); }
       o.castShadow = false; o.receiveShadow = false;
     });
   } catch (e) { }

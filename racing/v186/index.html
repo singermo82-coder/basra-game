@@ -1041,8 +1041,8 @@ b.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();op
 if(x)x.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();close();});
 s.addEventListener("click",function(e){if(e.target===s)close();});
 addEventListener("keydown",function(e){if(e.key==="Escape")close();});})();</script>
-<script src="./racing/v186/menu.js?v=tab186i"></script>
-<script src="./racing/v186/champ.js?v=tab186i"></script>
+<script src="./racing/v186/menu.js?v=tab186j"></script>
+<script src="./racing/v186/champ.js?v=tab186j"></script>
 <script>/* the shell above is the whole start screen. Everything heavy - the real splash art, the game's
  code, the world - is asked for only after the first frame is painted, so the screen is never a black void. */
 (function(){var sent=false;function go(){if(sent)return;sent=true;
@@ -1055,11 +1055,11 @@ addEventListener("keydown",function(e){if(e.key==="Escape")close();});})();</scr
  /* once the shell is on screen the whole module graph can be fetched in parallel again, exactly as the
     old modulepreload links did - they just must not start before the first frame */
  var started=false;function loadGame(){if(started)return;started=true;
- var l0=document.createElement('link');l0.rel='modulepreload';l0.href='./racing/v186/game.bundle.js?v=tab186i';document.head.appendChild(l0);
- var s3=document.createElement('script');s3.type='module';s3.src='./racing/v186/game.bundle.js?v=tab186i';document.body.appendChild(s3);
+ var l0=document.createElement('link');l0.rel='modulepreload';l0.href='./racing/v186/game.bundle.js?v=tab186j';document.head.appendChild(l0);
+ var s3=document.createElement('script');s3.type='module';s3.src='./racing/v186/game.bundle.js?v=tab186j';document.body.appendChild(s3);
  /* the wallet layers are not on the way to the button: they follow the game */
- s3.addEventListener('load',function(){var s1=document.createElement('script');s1.src='./racing/v186/earn.js?v=tab186i';document.body.appendChild(s1);
-  var s2=document.createElement('script');s2.src='./racing/v186/daily.js?v=tab186i';document.body.appendChild(s2);});}
+ s3.addEventListener('load',function(){var s1=document.createElement('script');s1.src='./racing/v186/earn.js?v=tab186j';document.body.appendChild(s1);
+  var s2=document.createElement('script');s2.src='./racing/v186/daily.js?v=tab186j';document.body.appendChild(s2);});}
  try{if(im){if(im.complete)loadGame();else{im.addEventListener('load',loadGame);im.addEventListener('error',loadGame);}setTimeout(loadGame,2000);}else loadGame();}catch(e){loadGame()}}
  if(window.requestAnimationFrame){requestAnimationFrame(function(){requestAnimationFrame(go)});}else{setTimeout(go,16)}
  setTimeout(go,900);})();
