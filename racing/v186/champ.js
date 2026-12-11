@@ -230,7 +230,9 @@
     + '#champCard{position:relative;overflow:hidden;isolation:isolate;border-color:rgba(255,205,110,.55)!important;background:linear-gradient(180deg,rgba(58,44,16,.96),rgba(20,15,8,.97))!important;box-shadow:0 2px 12px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,214,130,.22)!important}'
     + '#champCard.own{border-color:rgba(255,255,255,.24)!important;background:linear-gradient(180deg,rgba(44,45,53,.96),rgba(16,17,21,.97))!important}'
     + '#champCard.empty{border-color:rgba(255,255,255,.2)!important;background:linear-gradient(180deg,rgba(34,35,42,.96),rgba(14,15,19,.97))!important}'
-    + '#champCard img.ccCar{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.42;z-index:-1;pointer-events:none}'
+    + '#champCard img.ccCar{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.62;z-index:0;pointer-events:none}'
+    + '#champCard::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,rgba(12,9,4,.9) 0%,rgba(12,9,4,.62) 45%,rgba(12,9,4,.35) 100%)}'
+    + '#champCard .ccIn{position:relative;z-index:1}'
     + '#champCard .ccIn{display:flex;align-items:center;flex-direction:row;gap:calc(var(--u)*.9);width:100%;min-height:calc(var(--u)*3.4)}'
     + '#champCard .ccCr{width:calc(var(--u)*2.6);height:calc(var(--u)*2.6);flex:none;display:grid;place-items:center;font-size:calc(var(--u)*2.1);line-height:1}'
     + '#champCard .ccTx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:right}'
@@ -333,7 +335,7 @@
       b.classList.add('empty');
       cr.textContent = '👑';
       tb.textContent = 'بطل اليوم';
-      nm.textContent = 'خد التاج النهاردة';
+      nm.textContent = 'التاج فاضي · خد التاج النهاردة';
       tm.textContent = '';
       car.removeAttribute('src');
       return;
