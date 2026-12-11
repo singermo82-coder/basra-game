@@ -386,13 +386,13 @@
       var u = shot(r, 720, 340);
       if (u) art.src = u; else art.removeAttribute('src');
       bd.style.display = 'flex';
-      bdt.textContent = r.house ? 'بينشمارك اللعبة' : (r.self ? 'التاج معاك' : 'على عربية ' + (CNAME[r.env] || ''));
+      bdt.textContent = r.house ? 'الرقم القياسي' : (r.self ? 'التاج معاك' : 'على عربية ' + (CNAME[r.env] || ''));
       fl.style.display = (r.cc && !r.house) ? '' : 'none';
       if (r.cc && !r.house) fl.src = flag(r.cc);
       nm.textContent = r.house ? 'رقم اللعبة القياسي · مش لاعب' : ((r.nm || 'لاعب') + (r.self ? ' (إنت)' : ''));
       tm.textContent = fmt(r.t);
       note.textContent = r.house
-        ? 'ده مش لاعب: ده أسرع لفة سجّلتها اللعبة نفسها على طريق ' + (CNAME[r.env] || '') + ' · ' + (DNAME[r.diff | 0] || '') + '. اسبقه والتاج يبقى ليك، وعربيتك تطلع مكانه على المنيو.'
+        ? 'ده مش لاعب: ده أسرع لفة سجّلتها اللعبة نفسها على طريق ' + (CNAME[r.env] || '') + ' · ' + (DNAME[r.diff | 0] || '') + '. اسبقه والتاج يبقى ليك، وعربيتك تطلع مكانه على المنيو. والعربية اللي فوق عربية من جراج اللعبة، أي لاعب يقدر يركبها.'
         : r.self
         ? 'إنت أسرع واحد النهاردة على طريق ' + (CNAME[r.env] || '') + ' · ' + (DNAME[r.diff | 0] || '') + '. جرّب تكسر وقتك إنت، ولو حد كسره التاج يروح له.'
         : 'لفة حقيقية اتسجلت النهاردة على طريق ' + (CNAME[r.env] || '') + ' · ' + (DNAME[r.diff | 0] || '') + '. عربية البطل على المنيو لحد ما حد يكسر وقته.';
