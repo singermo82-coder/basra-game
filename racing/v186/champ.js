@@ -340,9 +340,9 @@
     }
     var mine = !!r.self;
     b.classList.toggle('own', mine);
-    cr.textContent = mine ? '👑' : '⚔️';
-    tb.textContent = mine ? 'إنت بطل اليوم' : 'بطل اليوم';
-    nm.textContent = mine ? 'محدش كسر وقتك' : (r.nm || 'لاعب');
+    cr.textContent = mine ? '👑' : (r.house ? '🏁' : '⚔️');
+    tb.textContent = mine ? 'إنت بطل اليوم' : (r.house ? 'رقم اللعبة القياسي' : 'بطل اليوم');
+    nm.textContent = mine ? 'محدش كسر وقتك' : (r.house ? 'مش لاعب · اكسره' : (r.nm || 'لاعب'));
     tm.textContent = fmt(r.t);
     var u = shot(r, 340, 120);
     if (u) car.src = u; else car.removeAttribute('src');
@@ -381,15 +381,17 @@
       var u = shot(r, 720, 340);
       if (u) art.src = u; else art.removeAttribute('src');
       bd.style.display = 'flex';
-      bdt.textContent = r.self ? 'التاج معاك' : 'على عربية ' + (CNAME[r.env] || '');
-      fl.style.display = r.cc ? '' : 'none';
-      if (r.cc) fl.src = flag(r.cc);
-      nm.textContent = (r.nm || 'لاعب') + (r.self ? ' (إنت)' : '');
+      bdt.textContent = r.house ? 'بينشمارك اللعبة' : (r.self ? 'التاج معاك' : 'على عربية ' + (CNAME[r.env] || ''));
+      fl.style.display = (r.cc && !r.house) ? '' : 'none';
+      if (r.cc && !r.house) fl.src = flag(r.cc);
+      nm.textContent = r.house ? 'رقم اللعبة القياسي · مش لاعب' : ((r.nm || 'لاعب') + (r.self ? ' (إنت)' : ''));
       tm.textContent = fmt(r.t);
-      note.textContent = r.self
+      note.textContent = r.house
+        ? 'ده مش لاعب: ده أسرع لفة سجّلتها اللعبة نفسها على طريق ' + (CNAME[r.env] || '') + ' · ' + (DNAME[r.diff | 0] || '') + '. اسبقه والتاج يبقى ليك، وعربيتك تطلع مكانه على المنيو.'
+        : r.self
         ? 'إنت أسرع واحد النهاردة على طريق ' + (CNAME[r.env] || '') + ' · ' + (DNAME[r.diff | 0] || '') + '. جرّب تكسر وقتك إنت، ولو حد كسره التاج يروح له.'
         : 'لفة حقيقية اتسجلت النهاردة على طريق ' + (CNAME[r.env] || '') + ' · ' + (DNAME[r.diff | 0] || '') + '. عربية البطل على المنيو لحد ما حد يكسر وقته.';
-      gob.textContent = r.self ? 'دافع عن التاج' : 'اسبق البطل';
+      gob.textContent = r.house ? 'اسبق رقم اللعبة' : (r.self ? 'دافع عن التاج' : 'اسبق البطل');
     }
     elSheet.classList.add('on');
   }
