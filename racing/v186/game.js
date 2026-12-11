@@ -1927,10 +1927,13 @@ function champCarShot(idx, worn, w, h) {
     const ctr = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
     m.position.sub(ctr);
     const grp = new THREE.Group(); grp.add(m); SHOT.scene.add(grp);
-    const R = Math.max(size.x, size.z) * 1.06;
-    const dist = R / Math.tan((SHOT.cam.fov * Math.PI / 180) / 2) * 0.62;
-    SHOT.cam.position.set(dist * 0.62, size.y * 0.95 + R * 0.22, dist * 0.78);
-    SHOT.cam.lookAt(0, -size.y * 0.06, 0);
+    /* frame the car itself: the long axis fills most of the width, so the card shows a car and not a
+       car-shaped speck in a wide empty picture */
+    const ext = Math.max(size.x, size.z * 0.94, size.y * 1.5);
+    const vf = SHOT.cam.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * SHOT.cam.aspect);
+    const dist = Math.max(2.4, (ext * 0.5) / Math.tan(hf / 2) * 1.16);
+    SHOT.cam.position.set(dist * 0.52, size.y * 0.45 + dist * 0.30, dist * 0.74);
+    SHOT.cam.lookAt(0, size.y * 0.06, 0);
     const oldT = renderer.getRenderTarget(), oldC = new THREE.Color(); renderer.getClearColor(oldC); const oldA = renderer.getClearAlpha();
     renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear();
     renderer.render(SHOT.scene, SHOT.cam);
