@@ -384,9 +384,9 @@
       elSheet.querySelector('.csGo').addEventListener('click', function () { close(); startRace(); });
     }
     var q = function (s) { return elSheet.querySelector(s); };
-    var art = q('.csArt img'), bd = q('.csBadge'), bdt = q('.bdTxt'), fl = q('.csFlag');
+    var art = q('.csArt img'), bd = q('.csBadge'), bdt = q('.bdTxt'), fl = q('.csFlag'), nm = q('.csName'), tm = q('.csTime'), note = q('.csNote'), gob = q('.csGo');
     fl.onerror = function () { fl.style.display = 'none'; };   /* no picture, no empty box */
-    fl.onload = function () { fl.style.display = ''; }; nm = q('.csName'), tm = q('.csTime'), note = q('.csNote'), gob = q('.csGo');
+    fl.onload = function () { fl.style.display = ''; };
     if (!r) {
       art.removeAttribute('src');
       bd.style.display = 'none';
