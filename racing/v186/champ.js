@@ -234,11 +234,14 @@
     + '#champCard .ccIn{display:flex;align-items:center;flex-direction:row;gap:calc(var(--u)*.9);width:100%;min-height:calc(var(--u)*3.4)}'
     + '#champCard .ccCr{width:calc(var(--u)*2.6);height:calc(var(--u)*2.6);flex:none;display:grid;place-items:center;font-size:calc(var(--u)*2.1);line-height:1}'
     + '#champCard .ccTx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:right}'
-    + '#champCard .ccTx b{font-size:calc(var(--u)*1.5);line-height:1.15;color:#ffe3a6;white-space:nowrap}'
+    + '#champCard{min-height:calc(var(--u)*4.7)}'
+    + '#champCard .ccTx b{font-size:calc(var(--u)*1.45);line-height:1.1;color:#ffe3a6;white-space:nowrap}'
     + '#champCard.own .ccTx b{color:#fff}'
-    + '#champCard .ccTx small{font-size:calc(var(--u)*1.2);line-height:1.2;color:#e8d6ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}'
-    + '#champCard .ccT{font:900 calc(var(--u)*1.6)/1 Cairo,sans-serif;color:#ffd66e;direction:ltr;flex:none;padding-inline-start:2px}'
-    + '@media (max-height:560px){#champCard .ccTx b{font-size:calc(var(--u)*1.35)}#champCard .ccTx small{font-size:calc(var(--u)*1.05)}#champCard .ccT{font-size:calc(var(--u)*1.4)}}'
+    + '#champCard .ccTx small{display:flex;align-items:center;gap:calc(var(--u)*.5);font-size:calc(var(--u)*1.15);line-height:1.15;color:#e8d6ae;white-space:nowrap;overflow:hidden;max-width:100%}'
+    + '#champCard .ccNm{font-style:normal;overflow:hidden;text-overflow:ellipsis;min-width:0}'
+    + '#champCard .ccTm{font-style:normal;font-weight:900;color:#ffd66e;direction:ltr;flex:none}'
+    + '#champCard .ccSep{opacity:.5;flex:none}'
+    + '@media (max-height:560px){#champCard{min-height:calc(var(--u)*4.1)}#champCard .ccTx b{font-size:calc(var(--u)*1.3)}#champCard .ccTx small{font-size:calc(var(--u)*1.1)}#champCard .ccNm,#champCard .ccSep{display:none}}'
     /* ---- the sheet ---- */
     + '#champSheet{position:fixed;inset:0;z-index:2147483000;display:none;direction:rtl;font-family:Cairo,Tahoma,sans-serif;color:#fff}'
     + '#champSheet.on{display:block}'
@@ -311,7 +314,7 @@
     var b = document.createElement('button');
     b.id = 'champCard'; b.type = 'button';
     b.setAttribute('aria-label', 'بطل اليوم');
-    b.innerHTML = '<img class="ccCar" alt=""><span class="ccIn"><i class="ccCr">👑</i><span class="ccTx"><b></b><small></small></span><span class="ccT"></span></span>';
+    b.innerHTML = '<img class="ccCar" alt=""><span class="ccIn"><i class="ccCr">👑</i><span class="ccTx"><b></b><small><i class="ccNm"></i><i class="ccSep">·</i><i class="ccTm"></i></small></span></span>';
     b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); open(); });
     var go = document.getElementById('go');
     if (go && go.parentNode === col) go.insertAdjacentElement('afterend', b);
@@ -324,23 +327,23 @@
     css();
     var b = buildCard(); if (!b) return;
     var S = gameSet(), r = champion(S.env, S.diff);
-    var car = b.querySelector('.ccCar'), tb = b.querySelector('.ccTx b'), ts = b.querySelector('.ccTx small'), tt = b.querySelector('.ccT'), cr = b.querySelector('.ccCr');
+    var car = b.querySelector('.ccCar'), tb = b.querySelector('.ccTx b'), nm = b.querySelector('.ccNm'), tm = b.querySelector('.ccTm'), cr = b.querySelector('.ccCr');
     b.classList.remove('own', 'empty');
     if (!r) {
       b.classList.add('empty');
       cr.textContent = '👑';
       tb.textContent = 'بطل اليوم';
-      ts.textContent = 'خد التاج النهاردة';
-      tt.textContent = '';
+      nm.textContent = 'خد التاج النهاردة';
+      tm.textContent = '';
       car.removeAttribute('src');
       return;
     }
     var mine = !!r.self;
     b.classList.toggle('own', mine);
     cr.textContent = mine ? '👑' : '⚔️';
-    tb.textContent = mine ? 'إنت بطل اليوم' : 'بطل اليوم · ' + (r.nm || 'لاعب');
-    ts.textContent = (mine ? 'محدش كسر وقتك لسه' : (CNAME[r.env] || '') + ' · ' + (DNAME[r.diff | 0] || ''));
-    tt.textContent = fmt(r.t);
+    tb.textContent = mine ? 'إنت بطل اليوم' : 'بطل اليوم';
+    nm.textContent = mine ? 'محدش كسر وقتك' : (r.nm || 'لاعب');
+    tm.textContent = fmt(r.t);
     var u = shot(r, 340, 120);
     if (u) car.src = u; else car.removeAttribute('src');
   }
