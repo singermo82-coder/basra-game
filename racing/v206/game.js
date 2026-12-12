@@ -3801,6 +3801,9 @@ function hudBounds() {
 }
 function hudStack() {
   try {
+    /* two passes: the first fixes the widths, the second re-measures after the bubbles have wrapped at
+       those widths - one pass leaves the last element short by the height the wrap added */
+    for (let pass = 0; pass < 2; pass++) {
     const b = hudBounds(), w = innerWidth;
     let top = b.top;
     for (const q of HUD_SLOT) {
@@ -3812,6 +3815,7 @@ function hudStack() {
       el.style.transform = 'none'; el.style.maxWidth = Math.round(boxW) + 'px'; el.style.textAlign = 'center';
       const bub = el.querySelector('.bub'); if (bub) bub.style.maxWidth = Math.round(boxW) + 'px';
       top += el.getBoundingClientRect().height + 6;
+    }
     }
   } catch (e) { }
 }
