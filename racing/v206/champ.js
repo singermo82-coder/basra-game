@@ -286,7 +286,7 @@
     + '#champHud .gap.ahead{color:#5ef08a}'
     + '#champHud .gap.behind{color:#ff8a7a}'
     + '@media (max-height:430px){#champHud{top:calc(var(--sat) + 48px);font-size:10.5px;padding:3px 8px}}'
-    + '@media (max-width:600px){#champHud>span:first-child{display:none}#champHud{font-size:11px;gap:5px}}';
+    + '@media (max-width:600px){#champHud>span:first-child{display:none}#champHud{font-size:11px;gap:5px;padding:2px 8px;line-height:1}#champHud b{font-size:13px}}';
   function css() { if (document.getElementById('champCss')) return; var s = document.createElement('style'); s.id = 'champCss'; s.textContent = CSS; document.head.appendChild(s); }
 
   /* ------------------------------------------------------------- settings ---- */
@@ -450,7 +450,7 @@
     if (!elHud) return;
     var y = 60, right = 56;
     var bar = document.querySelector('#hud .top');
-    if (bar) { var r = bar.getBoundingClientRect(); if (r && r.height > 0) y = Math.round(r.bottom + 10); }
+    if (bar) { var r = bar.getBoundingClientRect(); if (r && r.height > 0) y = Math.ceil(r.bottom + 5); }
     var icons = document.querySelector('#hud .icons');
     if (icons) { var ir = icons.getBoundingClientRect(); if (ir && ir.width > 0) right = Math.round(window.innerWidth - ir.left + 8); }
     elHud.style.top = y + 'px';
@@ -469,7 +469,7 @@
       h.appendChild(elHud);
     }
     if (!o) { elHud.classList.remove('on'); return; }
-    place();
+    if (!elHud.classList.contains('on')) place();
     elHud.classList.add('on');
     elHud.querySelector('b').textContent = fmt(o.t);
     var g = elHud.querySelector('.gap');

@@ -1890,7 +1890,7 @@ function ghostFrame_(dt) {
   let d = (player.idx | 0) - gi;
   if (d > NN / 2) d -= NN; if (d < -NN / 2) d += NN;
   const gap = (d * SP) / Math.max(10, player.speed);
-  if (window.CHAMP && CHAMP.hud) CHAMP.hud({ t: rec.t, gap: rel <= +rec.t ? gap : null });
+  if (window.CHAMP && CHAMP.hud) {const el=document.getElementById('champHud');const old=el?.offsetWidth;CHAMP.hud({ t: rec.t, gap: rel <= +rec.t ? gap : null }); if(old!==document.getElementById('champHud')?.offsetWidth) hudStack();}
 }
 
 /* a finished lap of mine: hand it to the champion card, which decides whether it takes the crown */
@@ -2091,7 +2091,7 @@ function audioUpdate() {
 const hud = { spd: $('#spd'), nit: $('#nitFill'), pos: $('#posN'), lap: $('#lapN'), tm: $('#timeN'), msg: $('#msg'), cd: $('#cd'), mm: $('#mm') };
 const netWarnEl = $('#netWarn'); let _netWarn = false, netStartT = 0, _netWarnAt = 0, _netFreshSince = 0;
 const BADGE_PEEK = true; let _peekEl = null, _peekRect = null, _peekAt = 0, _peekOn = false, _peekV = null;
-let msgT = 0; function flashMsg(t) { hud.msg.textContent = t; hud.msg.classList.add('on'); hudStack(); clearTimeout(msgT); msgT = setTimeout(() => hud.msg.classList.remove('on'), 1800); }
+function flashMsg(t, priority=4) { hudNotice(hud.msg,'on',1800,priority,t); }
 const fxc = $('#fx'), fxg = fxc.getContext('2d'); function sizeFx() { fxc.width = innerWidth / 2; fxc.height = innerHeight / 2; }
 let _dl = 0;
 function drawLines(sp, boost) {
@@ -2100,6 +2100,7 @@ function drawLines(sp, boost) {
   const w = fxc.width, h = fxc.height, cx = w / 2, cy = h * 0.46; fxg.lineCap = 'round';
   for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, r0 = (0.34 + Math.random() * 0.5) * Math.max(w, h) * 0.55, r1 = r0 + (30 + 120 * k) * (0.5 + Math.random()); fxg.strokeStyle = `rgba(255,255,255,${(0.1 + Math.random() * 0.22) * Math.min(1, k)})`; fxg.lineWidth = 1 + Math.random() * 1.6; fxg.beginPath(); fxg.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 1.2); fxg.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 1.2); fxg.stroke(); }
 }
+/* The gold loop is the track outline and the red dots are rivals from cars. This is a full-track map, not a range or pursuit gauge. PUR.bust powers the separate chase bar. */
 const mmc = hud.mm; let mmg = mmc.getContext('2d'); let mmBounds;
 function mmInit() { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < NN; i++) { a = Math.min(a, px[i]); b = Math.max(b, px[i]); c = Math.min(c, pz[i]); d = Math.max(d, pz[i]); } const s = 84 / Math.max(b - a, d - c); mmBounds = { a, c, s, ox: (96 - (b - a) * s) / 2, oz: (96 - (d - c) * s) / 2 }; }
 let _mmN = 0, _mmTrk = null;
@@ -2240,7 +2241,7 @@ function buildMenu() {
 }
 function useVeh() { models.length = 0; (vmodels[S.veh] && vmodels[S.veh].length ? vmodels[S.veh] : vmodels.kart).forEach((x) => models.push(x)); }
 let menuCar = null; function showMenuCar() { if (menuCar) scene.remove(menuCar.root); if (!models.length) return; menuCar = new Car(models[S.car], true, ''); cosApply(menuCar.root); photoCar(menuCar, S.env); menuCar.reset(Math.round(8 / SP) % NN, 0); const f = trackFrame(menuCar.idx); menuCar.root.position.set(menuCar.x, f.y, menuCar.z); menuCar.root.rotation.y = menuCar.h; }
-function toMenu() { ghostClear(); champRace = false; purClear(); if (CUPRUN) cupRestore(); { const nt = document.getElementById('nearTint'); if (nt) nt.style.opacity = '0'; } if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; paintMenuName(); $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false;
+function toMenu() { hudClearNotices(); ghostClear(); champRace = false; purClear(); if (CUPRUN) cupRestore(); { const nt = document.getElementById('nearTint'); if (nt) nt.style.opacity = '0'; } if (ONLINE) { ONLINE = null; if (window.__endOnline) window.__endOnline(); $('#again').style.display = ''; } state = 'menu'; paintMenuName(); $('#menu').classList.add('on'); $('#hud').classList.remove('on'); $('#results').classList.remove('on'); cars.forEach((c) => scene.remove(c.root)); cars = []; player = null; showMenuCar(); camInit = false;
   // the menu has to re-read the saved level here, otherwise the level buttons keep showing the one from before the race
   buildMenu(); if (window.DAILY) DAILY.raceEnd(); dailyRestorePrefs(); try { if (window.CHAMP) CHAMP.paint(); } catch (e) { } }
 /* تحدي اليوم: بيحفظ اختيارات اللاعب، يلبّس السباق خطة اليوم، ويبدأ */
@@ -2303,7 +2304,7 @@ function startGame() {
     return;
   }
   try { ensurePolice(); } catch (e) { } if (APPLIED !== S.env) { pendingStart = true; if (!ENVLOADS[S.env]) setEnv(S.env); return; } hintEl.classList.add('off');
-  audioInit(); raceSfxInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');
+  audioInit(); raceSfxInit(); sfx('click'); if (menuCar) { scene.remove(menuCar.root); menuCar = null; } $('#menu').classList.remove('on'); $('#results').classList.remove('on'); $('#hud').classList.add('on');hudClearNotices();hudStack();
   cmLoad();
   if (ONLINE) setupRaceOnline(ONLINE); else setupRace(); resetItems(); stuntReset(); purClear(); PUR.on = !ONLINE && !CUPRUN && !Q.get('nopursuit');   /* ?nopursuit is a capture lever, like ?autopilot: it lets a harness finish a lap */ if (window.DAILY) DAILY.raceStart(PUR);   /* a cup round is an elimination and an online race cannot sync a car that only exists on one screen */ $('#again').style.display = ONLINE ? 'none' : ''; state = 'cd'; cdT = Q.get('skipcd') ? 0.05 : Math.max(0.2, +(Q.get('cd') || 3.99)); lastCd = 4; lapStart = 0;
   // far camera is the default at the start of every race; a mid-race choice is not carried over
@@ -2900,9 +2901,9 @@ function simulate(dt) {
        the car has been reporting cleanly for a second and a half, so a phone that hitches cannot blink it. */
     { const nw = performance.now(); let newest = 0, any = false;
       if (state === 'race') { for (let q = 0; q < cars.length; q++) { const o = cars[q]; if (!o.remote) continue; any = true; const t = o.netT || netStartT; if (t > newest) newest = t; } }
-      if (state !== 'race' || !any) { if (_netWarn) { _netWarn = false; if (netWarnEl) netWarnEl.classList.remove('on'); } _netFreshSince = 0; }
-      else if (nw - newest > 3000) { _netFreshSince = 0; if (!_netWarn) { _netWarn = true; _netWarnAt = nw; if (netWarnEl) netWarnEl.classList.add('on'); } }
-      else if (_netWarn) { if (nw - newest < 400) { if (!_netFreshSince) _netFreshSince = nw; if (nw - _netFreshSince > 1500 && nw - _netWarnAt > 1200) { _netWarn = false; _netFreshSince = 0; if (netWarnEl) netWarnEl.classList.remove('on'); } } else { _netFreshSince = 0; } } }
+      if (state !== 'race' || !any) { if (_netWarn) { _netWarn = false; if (netWarnEl) {netWarnEl.classList.remove('on');hudStack();} } _netFreshSince = 0; }
+      else if (nw - newest > 3000) { _netFreshSince = 0; if (!_netWarn) { _netWarn = true; _netWarnAt = nw; if (netWarnEl) {netWarnEl.classList.add('on');hudStack();} } }
+      else if (_netWarn) { if (nw - newest < 400) { if (!_netFreshSince) _netFreshSince = nw; if (nw - _netFreshSince > 1500 && nw - _netWarnAt > 1200) { _netWarn = false; _netFreshSince = 0; if (netWarnEl) {netWarnEl.classList.remove('on');hudStack();} } } else { _netFreshSince = 0; } } }
 { const a = `${rankOf(player)}/${cars.length}`, b = `${clamp(player.lap + 1, 1, laps)}/${laps}`, t = fmt(raceT); if (a !== _hv.p) { _hv.p = a; hud.pos.textContent = '\u2066' + a + '\u2069'; } if (b !== _hv.l) { _hv.l = b; hud.lap.textContent = '\u2066' + b + '\u2069'; } if (t !== _hv.t) { _hv.t = t; hud.tm.textContent = t; } } mmDraw();
   }
 }
@@ -2983,7 +2984,9 @@ function purHud() {
 }
 function purHudPaint() {
   const H = purHud(); if (!H) return;
-  H.el.classList.toggle('on', PUR.lvl > 0 || PUR.bust > 0.02);
+  const was=H.el.classList.contains('on');
+  const on=PUR.lvl>0 || PUR.bust>0.02 || H.el.dataset.qaVisible==='1';
+  H.el.classList.toggle('on',on); if(was!==on) hudStack();
   for (let i = 0; i < H.stars.length; i++) { const b = H.stars[i]; const on = i < PUR.lvl; b.className = on ? (i >= PUR.lvl - 1 ? 'f p' : 'f') : ''; }
   H.bar.classList.toggle('on', true);   /* the bar is the whole meter now: show it whenever the chase box is up */
   H.fill.style.width = Math.round(PUR.bust * 100) + '%';
@@ -3295,7 +3298,7 @@ function purBust() {
   p.busted = true; p.finished = true; p.fin = 1e6; p.finishedAuto = true;
   purHudPaint();
   hitBanner('اتقبض عليك', 'bad'); cm('lose', 1); if (window.COMMENT) COMMENT.fire('crashout'); sfx('boom'); fx.flash = Math.max(fx.flash, 0.9);
-  flashMsg('الشرطة قبضت عليك');
+  flashMsg('الشرطة قبضت عليك',1);
   setTimeout(() => { if (state === 'race') showResults(); }, 1700);
 }
 
@@ -3320,7 +3323,7 @@ function purUpdate(dt) {
   if (p.boost) purHeat(dt * 0.10);
   if (PUR.lvl === 0 && p.speed < 14) purHeat(-dt * 0.06);
   const lvl = Math.min(PUR_STARS, Math.floor(PUR.heat));
-  if (lvl !== PUR.lvl) { PUR.lvl = lvl; if (lvl === 1 && !PUR.cops.length) { flashMsg('الشرطة دخلت السباق'); sfx('siren'); } }
+  if (lvl !== PUR.lvl) { PUR.lvl = lvl; if (lvl === 1 && !PUR.cops.length) { flashMsg('الشرطة دخلت السباق',1); sfx('siren'); } }
   /* ---- cruisers ---- */
   const want = Math.min(PUR_MAXCOPS, PUR.lvl);
   while (PUR.cops.length < want) purSpawn(PUR.cops.length);
@@ -3395,7 +3398,7 @@ function purUpdate(dt) {
     if (PUR.breakaway >= 6) purEscape(false);
     /* a siren, only while they are actually near him, and only every other beat */
     if (dn < 120) { PUR.siren -= dt; if (PUR.siren <= 0) { PUR.siren = 1.15; sfx('siren'); } }
-    if (dn < 8 && PUR.bust > 0.45 && PUR.flash <= 0) { PUR.flash = 2.2; flashMsg('اتقبض عليك لو فضلت قريب منهم'); }
+    if (dn < 8 && PUR.bust > 0.45 && PUR.flash <= 0) { PUR.flash = 2.2; flashMsg('اتقبض عليك لو فضلت قريب منهم',1); }
   }
   if (PUR.flash > 0) PUR.flash -= dt;
   if (PUR.bust >= 1) { purBust(); return; }
@@ -3675,7 +3678,7 @@ function cm(kind, force) {
   const pool = CM[kind]; if (!pool) return; const [txt, em] = pool[Math.floor(Math.random() * pool.length)]; cmLast = t; cmKind[kind] = t;
   if (!cmEl) { cmEl = document.createElement('div'); cmEl.id = 'cmt'; document.body.appendChild(cmEl); }
   cmEl.innerHTML = ''; const b = document.createElement('div'); b.className = 'bub'; b.textContent = txt; cmEl.appendChild(b); cmEl.classList.remove('on'); void cmEl.offsetWidth; cmEl.classList.add('on'); hudStack();
-  clearTimeout(cm._t); cm._t = setTimeout(() => cmEl.classList.remove("on"), window.__cmHold || 3200);
+  clearTimeout(cm._t); cm._t = setTimeout(() => {cmEl.classList.remove('on');hudStack();}, window.__cmHold || 3200);
   for (let i = 0; i < 4; i++) { const e = document.createElement('i'); e.className = 'emo'; e.textContent = em; e.style.left = (30 + Math.random() * 40) + '%'; e.style.animationDelay = (i * 0.12) + 's'; document.body.appendChild(e); setTimeout(() => e.remove(), 2200 + i * 120); }
   sfx(kind === 'pass' ? 'pass' : kind === 'crash' ? 'horn' : 'pop'); if (cmVoice) speak(txt);
 }
@@ -3777,80 +3780,108 @@ function dropCue(it) {
   el.innerHTML = ITEM_ICON[it] || ''; el.className = ''; void el.offsetWidth; el.className = 'on';
   clearTimeout(dropCue._t); dropCue._t = setTimeout(() => { el.className = ''; }, 1150);
 }
-/* one reserved feedback slot, computed from the live HUD boxes the way the champion label is: under
-   the speed panel and the champion pill, right of the pursuit box, left of the icon column. Nothing
-   decorative may sit in the driving space, and no two HUD elements may share space - so the banner and
-   the taunt bubble are placed, never guessed, and re-placed whenever the screen changes. */
-/* THE HUD SLOT. Every transient overlay - the feedback banner, the taunt bubble, the police toast -
-   lives in one reserved strip computed from the live HUD boxes: under the top bar, the speed panel and
-   the champion pill; between the pursuit panel and the icon column. They STACK in that strip in a fixed
-   order instead of being placed independently, because two elements placed independently collide the
-   moment both are up. Nothing decorative is allowed in the driving space, and no two HUD elements may
-   share space - __hudCheck() asserts both. */
-const HUD_SLOT = ['#hitb', '#cmt', '#msg'];
-function hudBounds() {
-  const R = (q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return (r.width > 0 && r.height > 0) ? r : null; };
-  const topBar = R('#hud .top'), speed = R('.speed'), champ = R('#champHud'), icons = R('#hud .icons'), pur = R('#pur');
-  let top = 0;
-  [topBar, speed, champ].forEach((r) => { if (r) top = Math.max(top, r.bottom); });
-  let left = 8, right = innerWidth - 8;
-  if (pur) left = Math.max(left, pur.right + 8);
-  if (icons) right = Math.min(right, icons.left - 8);
-  if (right - left < 150) { left = 8; right = innerWidth - 8; }   /* never squeeze the words to keep a gap */
-  return { top: top + 8, left, right };
+/* Use one layout for status text, including the oil/spike hit pill. The minimap above
+   pursuit shows track and vehicle positions; it is not a wanted or pursuit meter. */
+const HUD_SLOT = ['#netWarn', '#msg', '#hitTxt', '#hitb', '#cmt'];
+const noticeQueue=[], noticeDropped={flavour:0};
+let currentNotice=null;
+const noticeSeen = [];
+function hudNotice(el,cls,duration,priority=4,text=null,border=null){
+  const item={el,cls,remaining:duration,priority,text:text ?? (el.id==='hitTxt'?el.firstElementChild.textContent:el.textContent),border, timer:0};
+  if(priority<3 && [currentNotice,...noticeQueue].some(n=>n && n.priority===priority && n.text===item.text)) return;
+  if(priority>=3){
+    const idx=noticeQueue.findIndex(n=>n.el===el&&n.priority>=3);
+    if(idx>=0){noticeQueue.splice(idx,1);noticeDropped.flavour++;}
+    if(noticeQueue.length>=8){noticeDropped.flavour++;return;}
+  }
+  noticeQueue.push(item);hudPump();
+}
+function hudPauseNotice(){
+  if(!currentNotice)return;
+  clearTimeout(currentNotice.timer);currentNotice.remaining=Math.max(1,currentNotice.until-performance.now());
+  currentNotice.el.classList.remove('on'); noticeQueue.unshift(currentNotice);currentNotice=null;
+}
+function hudPump(){
+  if(!document.querySelector('#hud.on'))return;
+  if(netWarnEl.classList.contains('on')){hudPauseNotice();return;}
+  noticeQueue.sort((a,b)=>a.priority-b.priority);
+  if(currentNotice && noticeQueue[0]?.priority<currentNotice.priority)hudPauseNotice();
+  if(currentNotice||!noticeQueue.length)return;
+  noticeQueue.sort((a,b)=>a.priority-b.priority);
+  const n=currentNotice=noticeQueue.shift();
+  if(n.el.id==='hitTxt'){n.el.firstElementChild.textContent=n.text;n.el.firstElementChild.style.borderColor=n.border;}
+  else n.el.textContent=n.text;
+  n.el.className=n.cls;
+  if (window.__hudCheck) {noticeSeen.push({id:n.el.id,text:n.text});if(noticeSeen.length>30)noticeSeen.shift();}
+  n.until=performance.now()+n.remaining;
+  n.timer=setTimeout(()=>{n.el.classList.remove('on');currentNotice=null;hudPump();},n.remaining);
+}
+function hudClearNotices(){
+  if(currentNotice){clearTimeout(currentNotice.timer);currentNotice.el.classList.remove('on');currentNotice=null;}
+  noticeQueue.length=0;netWarnEl.classList.remove('on');
+}
+const HUD_FIXED = ['#hud .top .stat', '.speed', '#champHud', '#hud .icons button', '#mmWrap', '#pur'];
+const hudRect = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
+const hudRects = (qs) => [...document.querySelectorAll(qs.join(','))].map(hudRect).filter(Boolean);
+const hudOverlap = (a,b,g=0) => a.left < b.right+g && b.left < a.right+g && a.top < b.bottom+g && b.top < a.bottom+g;
+function hudRoad() {
+  const narrow = innerWidth < 600;
+  return {left:0,right:innerWidth,top:Math.round(Math.min(narrow?150:190,innerHeight*.29)),bottom:innerHeight};
 }
 function hudStack() {
-  try {
-    /* three deterministic passes: fix the widths, read every height, then assign the tops from those
-       heights. Measuring and placing in the same loop lets a bubble that wraps change height after the
-       next element was already placed - which is exactly the 3 px overlap this used to have. */
-    const b = hudBounds(), w = innerWidth;
-    const els = HUD_SLOT.map((q) => document.querySelector(q)).filter((e) => e && e.classList.contains('on'));
-    if (!els.length) return;
-    const boxW = Math.min(b.right - b.left, 560), cx = (b.left + b.right) / 2;
-    for (const el of els) {
-      el.style.position = 'absolute'; el.style.transform = 'none';
-      el.style.left = Math.round(cx - boxW / 2) + 'px'; el.style.right = Math.round(w - (cx + boxW / 2)) + 'px';
-      el.style.maxWidth = Math.round(boxW) + 'px'; el.style.textAlign = 'center';
-      const bub = el.querySelector('.bub'); if (bub) bub.style.maxWidth = Math.round(boxW) + 'px';
+  if (!document.getElementById('hud').classList.contains('on')) return;
+  const stat = hudRects(['#hud .top .stat']);
+  const icons = document.querySelector('#hud .icons'), map = document.getElementById('mmWrap'), pur = document.getElementById('pur');
+  const barBottom = Math.max(0,...stat.map(r=>r.bottom));
+  icons.style.top = Math.ceil(barBottom+4)+'px';
+  map.style.top = Math.ceil(barBottom+4)+'px';
+  // The painted route and dots are inset within the map canvas. Give the chase panel its own row.
+  if (pur && pur.classList.contains('on')) pur.style.top = Math.ceil(map.getBoundingClientRect().bottom+4)+'px';
+  const champ=document.querySelector('#champHud.on'), road=hudRoad(), width=innerWidth;
+  if(champ) {
+    const fixed=hudRects(HUD_FIXED.filter(q=>q!=='#champHud'));
+    champ.style.left='auto';champ.style.right='8px';champ.style.top=(barBottom+4)+'px';
+    const w=champ.offsetWidth,h=champ.offsetHeight;
+    let pos=null;
+    const ys=[...new Set([...stat.map(r=>Math.ceil(r.bottom+5)),Math.ceil(barBottom+5),...fixed.map(r=>Math.ceil(r.bottom+4))])].sort((a,b)=>a-b);
+    for(const y of ys){
+      if(y+h>road.top) break;
+      const xs=[width-8-w,...fixed.map(r=>Math.floor(r.left-5-w)),...fixed.map(r=>Math.ceil(r.right+5)),8].sort((a,b)=>b-a);
+      for(const x of xs){
+        if(x<8||x+w>width-8) continue;
+        const rr={left:x,right:x+w,top:y,bottom:y+h};
+        if(fixed.some(r=>hudOverlap(rr,r,3))) continue;
+        pos=rr;break;
+      }
+      if(pos) break;
     }
-    void document.body.offsetHeight;
-    const hs = els.map((el) => Math.ceil(el.getBoundingClientRect().height));
-    let top = b.top;
-    els.forEach((el, i) => { el.style.top = Math.round(top) + 'px'; top += hs[i] + 6; });
-  } catch (e) { }
+    if(pos){champ.style.right=(width-pos.right)+'px';champ.style.top=pos.top+'px';}
+    champ.style.visibility=pos?'':'hidden';
+  }
+  hudPump();
 }
-addEventListener('resize', () => { hudStack(); });
-/* verification, not decoration: force every overlay in the HUD up at once and report every pair that
-   intersects, plus anything sitting in the band where the car is driven. Ten lines that would have
-   caught the champion pill collision and the police toast before a picture was taken. */
-window.__hudCheck = function () {
-  const samples = { '#hitb': ['انزلاق 2.4 ث  +21', 'ok'], '#msg': ['الشرطة دخلت السباق', ''], '#cmt': ['عدّيته زي ما يكون واقف!', ''] };
-  for (const q in samples) {
-    let e = document.querySelector(q);
-    if (!e && q === '#cmt') { e = document.createElement('div'); e.id = 'cmt'; e.style.position = 'absolute'; document.body.appendChild(e); }
-    if (!e) continue;
-    if (q === '#cmt' && !e.querySelector('.bub')) { const b = document.createElement('div'); b.className = 'bub'; e.appendChild(b); }
-    e.textContent = '';
-    if (q === '#cmt') { const b = document.createElement('div'); b.className = 'bub'; b.textContent = samples[q][0]; e.appendChild(b); }
-    else e.textContent = samples[q][0];
-    if (q === '#hitb') e.className = samples[q][1] + ' on'; else e.className = 'on';
+
+addEventListener('resize', () => requestAnimationFrame(hudStack));
+addEventListener('orientationchange', () => requestAnimationFrame(hudStack));
+if(document.fonts) document.fonts.ready.then(hudStack);
+/* Opt-in QA: show all notice types together, then inspect the same layout production uses. */
+if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('hudqa')) window.__hudCheck = (seed=false) => {
+  if(seed==='clear') {hudClearNotices();netWarnEl.classList.remove('on');hudPump();}
+  if (seed==='queue') {
+    hudClearNotices();netWarnEl.classList.add('on');
+    flashMsg('الشرطة دخلت السباق',1); hitFx('caltrops'); hitBanner('انزلاق 2.4 ث  +21','ok');
+    const p=purHud();p.el.dataset.qaVisible='1';p.el.classList.add('on');p.bar.classList.add('on');
+    if(!document.querySelector('#champHud.on')&&window.CHAMP) CHAMP.hud({t:40.92,gap:-7.5});
+    hudStack();
   }
-  hudStack(); void document.body.offsetHeight; hudStack(); void document.body.offsetHeight;
-  const R = (q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return null; return { q, l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) }; };
-  const items = ['#hud .top', '.speed', '#champHud', '#hud .icons', '#mmWrap', '#pur', '#hitb', '#cmt', '#msg'].map(R).filter(Boolean);
-  const hit = [];
-  for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
-    const a = items[i], c = items[j];
-    if (!(a.r <= c.l || c.r <= a.l || a.b <= c.t || c.b <= a.t)) hit.push([a.q, c.q]);
-  }
-  /* the driving band: below the HUD strip and above the controls, where the car and the road are */
-  const band = { t: Math.round(innerHeight * 0.34), b: Math.round(innerHeight * 0.80) };
-  const inBand = items.filter((a) => ['#hitb', '#cmt', '#msg'].includes(a.q) && a.b > band.t).map((a) => [a.q, a.b, band.t]);
-  return { items, collisions: hit, inDrivingBand: inBand, w: innerWidth, h: innerHeight };
+  if(seed==='resume'){netWarnEl.classList.remove('on');hudPump();}
+  const items=[...document.querySelectorAll([...HUD_FIXED,...HUD_SLOT].join(','))].filter(e=>getComputedStyle(e).visibility!=='hidden' && Number(getComputedStyle(e).opacity)>0).map(e=>({q:e.id||(e.matches('.speed')?'speed':e.className+': '+(e.querySelector('small')?.textContent||'')),r:hudRect(e)?.toJSON()})).filter(o=>o.r);
+  const collisions=[];
+  items.forEach((a,i)=>items.slice(i+1).forEach(b=>{if(hudOverlap(a.r,b.r))collisions.push([a.q,b.q]);}));
+  const shown=new Set(items.map(o=>'#'+o.q));
+  return {recent:noticeSeen.slice(), visible:netWarnEl.classList.contains('on')?'netWarn':currentNotice?.el.id, queued:noticeQueue.map(n=>({id:n.el.id,p:n.priority,text:n.text})), dropped:{...noticeDropped},items, collisions, totalPairs:items.length*(items.length-1)/2, missing:[...HUD_SLOT,'#champHud','#pur','#mmWrap','#speed'].filter(q=>!shown.has(q)), inDrivingBand:items.filter(o=>HUD_SLOT.includes('#'+o.q)&&hudOverlap(o.r,hudRoad())).map(o=>o.q)};
 };
-addEventListener('resize', () => { ['#hitb', '#cmt'].forEach((q) => { const e = document.querySelector(q); if (e) hudSlot(e); }); });
-function hitBanner(t, cls) { let b = $('#hitb'); if (!b) { b = document.createElement('div'); b.id = 'hitb'; document.getElementById('hud').appendChild(b); } b.textContent = t; b.className = cls + ' on'; hudStack(); clearTimeout(hitBanner._t); hitBanner._t = setTimeout(() => { b.className = ''; }, 2600); }
+function hitBanner(t,cls) {let b=$('#hitb');if(!b){b=document.createElement('div');b.id='hitb';document.getElementById('hud').appendChild(b);}hudNotice(b,cls+' on',2600,cls==='bad'?2:3,t);}
 /* ---------- hit feedback on his own car: a quick tint, plus one line of his own words where he wants words; both clear themselves ---------- */
 const HIT_FX = { /* [his words where he wants words, and the colour the flash takes] */
   rocket: { c: '226,46,40' },                        /* red, no line: the existing banner is the rocket's message */
@@ -3879,11 +3910,8 @@ function hitFx(kind) {
   hitTintEl.classList.remove('on'); void hitTintEl.offsetWidth; hitTintEl.classList.add('on');
   /* a second hit replaces the line and restarts both clocks, never stacks */
   if (d.t) {
-    hitTxtB.textContent = d.t; hitTxtB.style.borderColor = 'rgba(' + d.c + ',1)';
-    hitTxtEl.classList.remove('on'); void hitTxtEl.offsetWidth; hitTxtEl.classList.add('on');
-    /* the animation is what clears it; this timer is only a backstop if the frame clock stalls */
-    clearTimeout(hitFx._t); hitFx._t = setTimeout(() => hitTxtEl.classList.remove('on'), 1600);
-  } else if (hitTxtEl) hitTxtEl.classList.remove('on'); /* a cause with no words of its own must not leave an older line standing */
+    hudNotice(hitTxtEl,'on',1600,2,d.t,'rgba(' + d.c + ',1)');
+  }
 }
 window.__hitFx = hitFx;
 const nm = (c) => (c.human ? 'أنت' : c.name || 'منافس');
