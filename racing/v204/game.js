@@ -3793,9 +3793,13 @@ function hudSlot(el) {
     if (pur) left = Math.max(left, pur.right + 8);
     if (icons) right = Math.min(right, icons.left - 8);
     if (right - left < 150) { left = 8; right = w - 8; }   /* never squeeze the words to keep a gap */
+    /* the box is never wider than 560: on a tablet in landscape a full-width slab would be a bar across
+       the road, which is the thing this whole exercise is removing. Centred in its slot, and the slot
+       itself is derived from the real HUD boxes, so a long Arabic sentence wraps instead of colliding. */
+    const boxW = Math.min(right - left, 560), cx = (left + right) / 2;
     el.style.position = 'absolute'; el.style.top = Math.round(top) + 'px';
-    el.style.left = Math.round(left) + 'px'; el.style.right = Math.round(w - right) + 'px';
-    el.style.transform = 'none'; el.style.maxWidth = Math.round(right - left) + 'px';
+    el.style.left = Math.round(cx - boxW / 2) + 'px'; el.style.right = Math.round(w - (cx + boxW / 2)) + 'px';
+    el.style.transform = 'none'; el.style.maxWidth = Math.round(boxW) + 'px'; el.style.textAlign = 'center';
   } catch (e) { }
 }
 addEventListener('resize', () => { ['#hitb', '#cmt'].forEach((q) => { const e = document.querySelector(q); if (e) hudSlot(e); }); });
