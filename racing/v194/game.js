@@ -3995,6 +3995,7 @@ function openStorePortrait() {
       + '#storeP .ptabs{display:flex;gap:8px;padding:0 10px 8px}'
       + '#storeP .stab{flex:1 1 0;height:46px;border:0;border-radius:14px;background:rgba(12,10,14,.72);box-shadow:inset 0 0 0 2px rgba(255,255,255,.10);cursor:pointer}'
       + '#storeP .stab.on{background:rgba(255,60,60,.16);box-shadow:inset 0 0 0 2px rgba(255,70,70,.9),0 0 18px rgba(255,50,50,.45)}'
+      + '#storeP .stmsg{margin:0 10px 8px;padding:9px 10px;border-radius:12px;background:rgba(96,16,8,.95);box-shadow:inset 0 0 0 2px rgba(255,190,90,.55);color:#ffd9b0;font:700 12.5px/1.45 Cairo,sans-serif;text-align:center}'
       + '#storeP .pgrid{display:grid;justify-content:center;padding:0 10px calc(env(safe-area-inset-bottom) + 18px)}'
       + '#storeP .ptile{position:relative;border-radius:16px;background-repeat:no-repeat;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.55)}'
       + '#storeP .sx{position:absolute;left:6%;right:6%;bottom:3%;height:17%;min-height:26px;border:0;border-radius:10px;background:transparent;color:#fff;font:800 12px/1 Cairo,sans-serif;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.85);padding:0 3px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;overflow:visible}'
@@ -4019,6 +4020,8 @@ function openStorePortrait() {
       tabs.appendChild(b);
     });
     storeP.appendChild(tabs);
+    const msg = document.createElement('div'); msg.className = 'stmsg'; msg.style.display = 'none';
+    storeP.appendChild(msg);
     const grid = document.createElement('div'); grid.className = 'pgrid';
     for (let i = 0; i < 6; i++) {
       const d = document.createElement('div'); d.className = 'ptile'; d.dataset.i = i;
