@@ -3979,7 +3979,7 @@ function openStorePortrait() {
       + '#storeP .stab.on{background:rgba(255,60,60,.16);box-shadow:inset 0 0 0 2px rgba(255,70,70,.9),0 0 18px rgba(255,50,50,.45)}'
       + '#storeP .pgrid{display:grid;justify-content:center;padding:0 10px calc(env(safe-area-inset-bottom) + 18px)}'
       + '#storeP .ptile{position:relative;border-radius:16px;background-repeat:no-repeat;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.55)}'
-      + '#storeP .sx{position:absolute;left:7%;right:7%;bottom:5%;height:15%;min-height:24px;border:0;border-radius:10px;background:transparent;color:#fff;font:800 13px/1 Cairo,sans-serif;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.85);padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '#storeP .sx{position:absolute;left:6%;right:6%;bottom:3%;height:19%;min-height:30px;border:0;border-radius:10px;background:transparent;color:#fff;font:800 11.5px/1.12 Cairo,sans-serif;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.85);padding:0 3px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow:hidden}'
       + '#storeP .sx[disabled]{color:#ffd7d7;opacity:.85;cursor:default}'
       + '#storeP .sx.short{color:#ffe0a8}';
     document.head.appendChild(css);
