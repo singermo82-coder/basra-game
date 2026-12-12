@@ -1323,7 +1323,7 @@ ENVS.saudi = { ...ENVS.saudi, bg: null, pano: null, panoRep: 2.0, panoH: 942.5, 
 let LMP = null, LMSEQ = 0;
 function placeLandmark() { // lazy: fetched after the track is up, never blocks Start
   const name = ENV.landmark; const seq = ++LMSEQ; if (!name || (ENV.bgPhoto && name !== 'egypt')) return; // Egypt's painted tower is not the real one, so the real one stands over it   // his plate already carries the landmark; the block model only hurt
-  (LMP ||= import('./landmarks.js?v=tab194e')).then((L) => {
+  (LMP ||= import('./landmarks.js?v=tab194f')).then((L) => {
     if (seq !== LMSEQ || ENV.landmark !== name) return; const g = L.build(name); if (!g) return;
     // placed in the car's own start frame so it covers the plate's mosque-topped tower in the skyline: 485 m out, 128 m to the right, scale 1.51
     const sx = player ? player.x : px[0], sz = player ? player.z : pz[0], sh = player ? player.h : Math.atan2(px[3] - px[0], pz[3] - pz[0]);
@@ -2409,7 +2409,7 @@ function drawResults(rk, me, rows, total, bank, bestLap, raceTime, gemAward) {
   set(1, 'أفضل لفة', bestLap ? fmt(bestLap) : '—');
   set(2, 'زمن السباق', raceTime ? fmt(raceTime) : '—');
   const p = document.getElementById('rPay'); if (p) p.innerHTML = '<span style="direction:ltr;unicode-bidi:isolate">+' + total.toLocaleString('en-US') + '</span>';
-  const bl = document.getElementById('rBal'); if (bl) bl.textContent = gemAward > 0 ? ('+' + gemAward) : '+0';   /* both fields are gains: the balance lives in the sentence under them */
+  const bl = document.getElementById('rBal'); if (bl) bl.innerHTML = '<span style="direction:ltr;unicode-bidi:isolate">+' + (gemAward > 0 ? gemAward : 0) + '</span>';   /* both fields are gains, and both are LTR-isolated so the plus never flips to the right of the digit */
   const d = document.getElementById('resPay'); if (d) d.style.display = 'none';
   resFit();
 }
