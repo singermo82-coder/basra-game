@@ -2391,12 +2391,12 @@ const RES_BOX = {
     tro:   'left:535px;top:60px;width:210px;height:190px',
     bars:  [[300, 383, 675, 37], [300, 437, 675, 37], [300, 491, 675, 37]],
     barFont: 19,
-    pay:   'left:650px;top:560px;width:340px;height:60px;font-size:24px',
-    bal:   'left:285px;top:560px;width:350px;height:60px;font-size:24px',
+    pay:   'left:285px;top:552px;width:340px;height:60px;font-size:24px',
+    bal:   'left:650px;top:552px;width:350px;height:60px;font-size:24px',
     note:  'left:255px;top:624px;width:745px;height:32px;font-size:18px',
-    menu:  'left:255px;top:660px;width:150px;height:75px;font-size:20px',
-    again: 'left:465px;top:660px;width:355px;height:75px;font-size:20px',
-    store: 'left:850px;top:660px;width:150px;height:75px;font-size:20px',
+    menu:  'left:255px;top:668px;width:150px;height:75px;font-size:20px',
+    again: 'left:465px;top:668px;width:355px;height:75px;font-size:20px',
+    store: 'left:850px;top:668px;width:150px;height:75px;font-size:20px',
     dly:   { top: 741, w: 1000, f: 26 } },
   port: { w: 430, h: 900,
     title: 'left:15px;top:26px;width:400px;height:52px;font-size:27px',
@@ -2438,6 +2438,8 @@ function layoutResults(mode) {
   if (scrim) scrim.style.display = mode === 'port' ? 'block' : 'none';
   const pn = document.getElementById('rPanel');
   if (pn) pn.style.display = mode === 'port' ? 'block' : 'none';
+  resEl.classList.toggle('land', mode === 'land');
+  ['rPod0','rPod1','rPod2'].forEach((id) => { const e = document.getElementById(id); if (e) e.style.display = mode === 'land' ? 'flex' : 'none'; });
   /* the portrait panel used to run to the bottom of the stage with a third of it empty under the buttons.
      It now ends 28px below the action row, and the whole card - title, trophy, panel - is centred as one block. */
   if (mode === 'port') {
@@ -2472,6 +2474,8 @@ function buildResultsStage() {
   if (resEl) return resEl;
   const css = document.createElement('style');
   css.textContent = '#resStage{position:absolute;left:50%;top:50%;width:1280px;height:801px;transform-origin:50% 50%;z-index:1}'
+    + '#resStage.land .rpay svg{display:none}'
+    + '#resStage .rpod{position:absolute;display:none;align-items:flex-start;justify-content:center;text-align:center;font:800 21px/1.1 Cairo,sans-serif;color:#ffe6b0;text-shadow:0 2px 6px rgba(0,0,0,.9)}'
     + '#resStage>img{position:absolute;inset:0;width:1280px;height:801px;display:block}'
     + '#resStage>img#rTrophy{inset:auto;right:auto;bottom:auto;left:535px;top:60px;width:210px;height:190px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(255,180,60,.55))}'
     + '#resStage .rt{position:absolute;display:flex;align-items:center;justify-content:center;font:800 24px/1 Cairo,sans-serif;color:#ffe6b0;text-shadow:0 0 14px rgba(255,140,40,.8)}'
@@ -2502,6 +2506,7 @@ function buildResultsStage() {
       'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2.2c2.6 3.4 1.1 5.4 2.9 7 1.3 1.2 3.4 2.3 3.4 5.4a6.3 6.3 0 1 1-12.6 0c0-2.3 1.1-3.6 2.2-4.7.3 1.5 1 2.4 2 2.7-.6-3.6.6-7.6 2.1-10.4z" fill="#ffb347"/><path d="M12 12.4c1.4 1.6 2.2 2.6 2.2 4a2.2 2.2 0 1 1-4.4 0c0-1.4.9-2.6 2.2-4z" fill="#ffe6b0"/></svg>')
     ];
     svg.forEach((u, i) => { const ic = document.createElement('div'); ic.id = 'rIco' + i; ic.style.cssText = 'position:absolute;width:24px;height:24px;display:none;background:center/24px 24px no-repeat url(' + u + ');filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))'; resEl.appendChild(ic); }); }
+  { const pod = [[300,318],[486,318],[672,318]]; pod.forEach((q, i) => { const e = mk('div', 'left:' + q[0] + 'px;top:' + q[1] + 'px;width:200px;height:48px'); e.className = 'rpod'; e.id = 'rPod' + i; }); }
   const note = mk('div', 'left:255px;top:624px;width:745px;height:32px;display:flex;align-items:center;justify-content:center;font:800 18px/1 Cairo,sans-serif;color:#ffcf8a;text-align:center;text-shadow:0 2px 5px rgba(0,0,0,.85)'); note.id = 'rNote';
   const bMenu = mk('button', 'left:255px;top:660px;width:150px;height:75px', 'القائمة'); bMenu.id = 'rBtnMenu'; bMenu.className = 'rbtn dark'; bMenu.onclick = () => { sfx('click'); toMenu(); };
   const bAgain = mk('button', 'left:465px;top:660px;width:355px;height:75px', 'سباق جديد'); bAgain.id = 'rBtnAgain'; bAgain.className = 'rbtn red'; bAgain.onclick = () => { sfx('click'); startGame(); };
@@ -2515,6 +2520,7 @@ function buildResultsStage() {
 function drawResults(rk, me, rows, total, bank, bestLap, raceTime, gemAward) {
   buildResultsStage();
   const t = document.getElementById('rTitle'); if (t) t.textContent = PUR.busted ? 'اتقبض عليك!' : me === 1 ? 'فزت بالسباق!' : 'المركز ' + arN(me) + ' من ' + arN(rk.length);
+  { const pod = [1, 0, 2]; pod.forEach((place, i) => { const e = document.getElementById('rPod' + i); if (!e) return; const c = rk[place]; e.textContent = c ? (c.human ? 'أنت' : c.name) : ''; }); }   /* the wide card's podium art has three circles and no names; middle is the winner */
   const ISO = (t) => '\u2066' + t + '\u2069'; /* LTR isolate: a number pair keeps its own direction inside RTL text */
   const set = (i, k, v) => { const e = document.getElementById('rBar' + i); if (!e) return; e.textContent = k + ':  ' + ISO(v); };
   set(0, 'مركزك', arN(me) + '/' + arN(rk.length));
@@ -2530,6 +2536,7 @@ function repaintResults() {
   if (state !== 'finished') return;
   const rk = cars.slice().sort((a, b) => (orderIdx(a) - orderIdx(b)) || (b.finished - a.finished) || (a.finished ? a.fin - b.fin : b.prog - a.prog));
   const me = rk.indexOf(player) + 1;
+  { const pod = [1, 0, 2]; pod.forEach((place, i) => { const e = document.getElementById('rPod' + i); if (!e) return; const c = rk[place]; e.textContent = c ? (c.human ? 'أنت' : c.name) : ''; }); }   /* the wide card's podium art has three circles and no names; middle is the winner */
   $('#resTitle').textContent = PUR.busted ? 'اتقبض عليك!' : me === 1 ? 'فزت بالسباق!' : `المركز ${arN(me)}`;
   $('#resList').innerHTML = rk.map((c, k) => `<li class="${c.human ? 'me' : ''}"><b>${arN(k + 1)}</b><span>${c.human ? 'أنت' : c.name}</span><em>${c.finished ? fmt(c.fin) : '—'}</em></li>`).join('');
   const pn = $('#posN'); if (pn) pn.textContent = '\u2066' + arN(me) + '/' + arN(cars.length) + '\u2069';
