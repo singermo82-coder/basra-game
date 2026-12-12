@@ -3904,7 +3904,8 @@ function walletApply() { try { const w = JSON.parse(localStorage.getItem('ar-wal
   if (w.gift) localStorage.setItem('ar-gift', JSON.stringify(w.gift));
 } catch (e) { } }
 function gemsSet(v) { localStorage.setItem('ar-gems', String(v)); balTouch(); const gv = $('#gemV'); if (gv) gv.textContent = v.toLocaleString('en-US'); }
-function storeBar() { const e = storeEl && storeEl.querySelector('.stbar'); if (e) e.textContent = 'عملات: ' + stCoins().toLocaleString('en-US') + '   ·   جواهر: ' + gemsGet().toLocaleString('en-US'); }
+/* the bar reads the same balances the buttons check against, so the header and the reason can never disagree */
+function storeBar() { const e = storeEl && storeEl.querySelector('.stbar'); if (e) e.textContent = 'عملات: ' + storeBal('coins').toLocaleString('en-US') + '   ·   جواهر: ' + storeBal('gems').toLocaleString('en-US'); }
 const STORE_TABS = [
   { name: 'عملات', pay: 'gem', items: [[1000, 20], [3000, 50], [8000, 120], [16000, 220], [30000, 400], [60000, 750]] },
   { name: 'جواهر', pay: 'coin', items: [[10, 1000], [30, 2800], [80, 7000], [150, 12000], [300, 22000], [600, 40000]] },
