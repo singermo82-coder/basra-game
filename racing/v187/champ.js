@@ -230,7 +230,7 @@
     + '#champCard{position:relative;overflow:hidden;isolation:isolate;border-color:rgba(255,205,110,.55)!important;background:linear-gradient(180deg,rgba(58,44,16,.96),rgba(20,15,8,.97))!important;box-shadow:0 2px 12px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,214,130,.22)!important}'
     + '#champCard.own{border-color:rgba(255,255,255,.24)!important;background:linear-gradient(180deg,rgba(44,45,53,.96),rgba(16,17,21,.97))!important}'
     + '#champCard.empty{border-color:rgba(255,255,255,.2)!important;background:linear-gradient(180deg,rgba(34,35,42,.96),rgba(14,15,19,.97))!important}'
-    + '#champCard img.ccCar{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;z-index:0;pointer-events:none;filter:saturate(1.1)}'
+    + '#champCard img.ccCar{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;opacity:.95;z-index:0;pointer-events:none;filter:saturate(1.1) drop-shadow(0 6px 10px rgba(0,0,0,.55))}'
     + '#champCard::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(to left,rgba(10,7,3,.92) 0%,rgba(10,7,3,.72) 42%,rgba(10,7,3,.18) 100%)}'
     + '#champCard{max-width:100%;min-width:0;box-sizing:border-box}'
     + '#champCard .ccIn{position:relative;z-index:1;min-width:0;overflow:hidden}'
@@ -256,7 +256,7 @@
     + '#champSheet h3{margin:2px 0 2px;text-align:center;font:900 21px/1.3 Cairo,sans-serif;color:#ffd98a;letter-spacing:.2px}'
     + '#champSheet .csSub{text-align:center;font:700 12px/1.5 Cairo,sans-serif;color:#c9bda4}'
     + '#champSheet .csArt{position:relative;margin:10px 0 6px;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#1c1710,#0d0b09);box-shadow:inset 0 0 0 1px rgba(255,214,130,.18)}'
-    + '#champSheet .csArt img{display:block;width:100%;height:auto}'
+    + '#champSheet .csArt img{display:block;width:100%;height:auto;object-fit:contain}'
     + '#champSheet .csArt .csBadge{position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:rgba(8,6,4,.72);font:800 12px/1 Cairo,sans-serif;color:#ffe6b0;box-shadow:inset 0 0 0 1px rgba(255,214,130,.35)}'
     + '#champSheet .csArt .csBadge img{width:18px;height:13px;object-fit:cover;border-radius:3px}'
     + '#champSheet .csWho{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px;font:800 15px/1.4 Cairo,sans-serif;color:#fff}'
@@ -310,9 +310,16 @@
     });
   }
 
+  /* the car the player actually drives: the game puts a photo of the country's car over the model,
+     and hides the model, so what he sees on the road is this picture. The card shows the same picture. */
+  function photo(rec) {
+    var env = (rec && rec.env) || 'egypt';
+    return 'racing/env/cars/' + env + '-v2.webp';
+  }
+
   function shot(rec, w, h) {
     if (!rec || !window.__champCarShot) return '';
-    var veh = 'police';   /* the champion is shown in the game's cruiser, whatever they drove */
+    var veh = 'kart';   /* fallback only: the photo above is what the player sees */
     var k = veh + '|' + (rec.car | 0) + '|' + JSON.stringify(rec.wr || {}) + '|' + w;
     if (shots[k]) return shots[k];
     try {
@@ -360,8 +367,8 @@
     tb.textContent = mine ? 'إنت بطل اليوم' : (r.house ? 'رقم اللعبة القياسي' : 'بطل اليوم');
     nm.textContent = mine ? 'محدش كسر وقتك' : (r.house ? 'مش لاعب · اكسره' : (r.nm || 'لاعب'));
     tm.textContent = fmt(r.t);
-    var u = shot(r, 340, 120);
-    if (u) car.src = u; else car.removeAttribute('src');
+    car.onerror = function () { var u = shot(r, 340, 120); if (u) { car.onerror = null; car.src = u; } else car.removeAttribute('src'); };
+    car.src = photo(r);
   }
 
   function open() {
@@ -396,8 +403,8 @@
       note.textContent = 'أول واحد يجري لفة سريعة على طريق ' + (CNAME[S.env] || 'مصر') + ' مستوى ' + (DNAME[S.diff | 0] || '') + ' ياخد التاج، واسمه وبلده ولونه يبقوا على المنيو لحد ما حد يكسر وقته.';
       gob.textContent = 'خد التاج';
     } else {
-      var u = shot(r, 720, 340);
-      if (u) art.src = u; else art.removeAttribute('src');
+      art.onerror = function () { var u = shot(r, 720, 340); if (u) { art.onerror = null; art.src = u; } else art.removeAttribute('src'); };
+      art.src = photo(r);
       bd.style.display = 'flex';
       bdt.textContent = r.house ? 'الرقم القياسي' : (r.self ? 'التاج معاك' : (CNAME[r.env] || ''));
       fl.style.display = (r.cc && !r.house) ? '' : 'none';

@@ -1829,10 +1829,14 @@ function ghostSetup() {
   if (!GHOST) return;
   const rec = GHOST.rec;
   /* the ghost wears the same car the card shows: the game's cruiser, in the champion's colour */
-  if (!CHAMP_SRC) { policeOnce(); try { window.addEventListener('champ:veh', function () { try { if (!ghostCar) ghostSetup(); } catch (e) { } }, { once: true }); } catch (e) { } }
-  const glist = (CHAMP_SRC || POLICE_SRC) ? [CHAMP_SRC || POLICE_SRC] : models;
+
+  const glist = models;
   const c = new Car(glist[Math.max(0, Math.min(glist.length - 1, rec.car | 0))], false, 'بطل اليوم · ' + (rec.nm || ''));
   c.remote = true; c.ghost = 1; c.reset(0, 0); c.vx = c.vz = 0;
+  /* the ghost is the same car the player sees on the road - the country photo - held at arm's
+     length: translucent and cold, so it still reads as a car you cannot touch */
+  try { photoCar(c, rec.env || 'egypt'); } catch (e) { }
+  if (c.photo) { try { c.photo.material.transparent = true; c.photo.material.opacity = 0.66; c.photo.material.color = new THREE.Color(0xa9dcff); } catch (e) { } }
   /* the ghost wears the champion's own car - their colour, their rims, their glass - drawn as a
      translucent body instead of the country photograph, so it reads as a car you cannot touch */
   try { cosApply(c.root, rec.wr || {}); } catch (e) { }
