@@ -3951,6 +3951,22 @@ function openStore() {
 /* ---------- the store on a phone: the same six tiles and the same art, two columns, no letterbox ---------- */
 /* each card is lifted out of the wide artwork by showing its own region of the same image - nothing is redrawn */
 const STORE_TILE = { w: 200, h: 220, x: [258, 545, 835], y: [246, 482] };
+/* every price must sit inside its own red bar, on one line, at one size for all six: the longest string sets
+   the size and the rest match it, so the six bars look like one row of the same control */
+function storeFitPrices() {
+  if (!storeP) return;
+  const btns = [].slice.call(storeP.querySelectorAll('.sx')).filter((b) => (b.textContent || '').trim());
+  if (!btns.length) return;
+  const cv = document.createElement('canvas').getContext('2d');
+  let size = 16;
+  btns.forEach((b) => {
+    let k = 16;
+    const room = Math.max(40, b.clientWidth - 8);
+    for (; k > 7; k--) { cv.font = '800 ' + k + 'px Cairo, sans-serif'; if (cv.measureText(b.textContent).width <= room) break; }
+    size = Math.min(size, k);
+  });
+  btns.forEach((b) => { b.style.font = '800 ' + size + 'px/1 Cairo, sans-serif'; b.style.whiteSpace = 'nowrap'; });
+}
 function storePortraitFit() {
   if (!storeP) return;
   const gap = 10, pad = 10, tw = Math.max(120, Math.floor((innerWidth - pad * 2 - gap) / 2));
@@ -3965,7 +3981,7 @@ function storePortraitFit() {
   });
   storeP.querySelector('.pgrid').style.gridTemplateColumns = tw + 'px ' + tw + 'px';
   /* drawStore sets a wide-screen font inline; on a phone the price needs two lines, so it is reset here */
-  storeP.querySelectorAll('.sx').forEach((b) => { b.style.font = '800 11.5px/1.12 Cairo,sans-serif'; });
+  storeFitPrices();
   storeP.querySelector('.pgrid').style.gap = gap + 'px';
 }
 function openStorePortrait() {
@@ -3981,7 +3997,7 @@ function openStorePortrait() {
       + '#storeP .stab.on{background:rgba(255,60,60,.16);box-shadow:inset 0 0 0 2px rgba(255,70,70,.9),0 0 18px rgba(255,50,50,.45)}'
       + '#storeP .pgrid{display:grid;justify-content:center;padding:0 10px calc(env(safe-area-inset-bottom) + 18px)}'
       + '#storeP .ptile{position:relative;border-radius:16px;background-repeat:no-repeat;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.55)}'
-      + '#storeP .sx{position:absolute;left:6%;right:6%;bottom:3%;height:19%;min-height:30px;border:0;border-radius:10px;background:transparent;color:#fff;font:800 11.5px/1.12 Cairo,sans-serif;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.85);padding:0 3px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow:hidden}'
+      + '#storeP .sx{position:absolute;left:6%;right:6%;bottom:3%;height:17%;min-height:26px;border:0;border-radius:10px;background:transparent;color:#fff;font:800 12px/1 Cairo,sans-serif;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.85);padding:0 3px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;overflow:visible}'
       + '#storeP .sx[disabled]{color:#ffd7d7;opacity:.85;cursor:default}'
       + '#storeP .sx.short{color:#ffe0a8}';
     document.head.appendChild(css);
@@ -3999,7 +4015,7 @@ function openStorePortrait() {
       b.innerHTML = i === 0 ? '<svg viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="12" r="9" fill="#ffcf4d" stroke="#8a5b00" stroke-width="1.6"/><circle cx="12" cy="12" r="5" fill="#fff0b8"/></svg>'
         : i === 1 ? '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 2.5 21 9l-9 12L3 9z" fill="#63c6ff" stroke="#0b4a75" stroke-width="1.6"/><path d="M3 9h18M12 2.5 8.5 9 12 21l3.5-12z" fill="none" stroke="#0b4a75" stroke-width="1.2"/></svg>'
           : '<svg viewBox="0 0 24 24" width="26" height="26"><rect x="3" y="9" width="18" height="12" rx="2" fill="#ffb020" stroke="#8a5b00" stroke-width="1.6"/><path d="M3 9h18M12 9v12M8 9c-2 0-3-1.5-3-3s2-2 3-1 4 4 4 4M16 9c2 0 3-1.5 3-3s-2-2-3-1-4 4-4 4" fill="none" stroke="#8a3d00" stroke-width="1.6"/></svg>';
-      b.onclick = () => { storeTab = i; sfx('click'); drawStore(); storePortraitFit(); };
+      b.onclick = () => { storeTab = i; sfx('click'); drawStore(); storePortraitFit(); storeFitPrices(); };
       tabs.appendChild(b);
     });
     storeP.appendChild(tabs);
@@ -4018,6 +4034,7 @@ function openStorePortrait() {
   storeP.classList.add('on');
   storePortraitFit();
   drawStore();
+  storeFitPrices();
 }
 function storeFit() { const st = storeEl && storeEl.querySelector('#storeStage'); if (!st) return; const sc = Math.min(innerWidth / 1280, innerHeight / 801); st.style.transform = 'translate(-50%,-50%) scale(' + sc + ')'; }
 function drawStore() {
