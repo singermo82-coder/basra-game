@@ -2391,8 +2391,22 @@ function placeSpeed() {
   const boxes = ['#hud .top', '#lapN', '#posN', '#timeN', '#hud .icons', '#mmWrap', '#tctl .tl', '#tctl .tr', '#pur', '#bAuto']
     .map((q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return null; return { x: r.x, y: r.y, w: r.width, h: r.height }; })
     .filter(Boolean);
+  /* the car is not a HUD box, so it is projected here and added to the clearance list: the speed cluster must not sit over it either */
+  try {
+    const pl = window.__race && window.__race.player, cam = window.__cam;
+    if (pl && cam) {
+      const obj = pl.root || pl; cam.updateMatrixWorld();
+      const bb = new THREE.Box3().setFromObject(obj); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (let k = 0; k < 8; k++) {
+        const v = new THREE.Vector3(k & 1 ? bb.max.x : bb.min.x, k & 2 ? bb.max.y : bb.min.y, k & 4 ? bb.max.z : bb.min.z).project(cam);
+        const sx = (v.x * 0.5 + 0.5) * W, sy = (-v.y * 0.5 + 0.5) * H;
+        x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+      }
+      if (x1 > x0 && y1 > y0) boxes.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+    }
+  } catch (e) { }
   const hit = (a, b) => a.x < b.x + b.w + 6 && b.x < a.x + a.w + 6 && a.y < b.y + b.h + 6 && b.y < a.y + a.h + 6;
-  const cands = [[190, 100], [12, H - sh - 200], [12, H - sh - 12], [196, H - sh - 118], [150, 114], [12, H - sh - 140], [W - sw - 12, H - sh - 12], [(W - sw) / 2, H - sh - 70]];
+  const cands = [[150, 118], [190, 100], [12, H - sh - 200], [W - sw - 150, 118], [(W - sw) / 2, 112], [12, H - sh - 12], [196, H - sh - 118], [150, 114], [12, H - sh - 140], [W - sw - 12, H - sh - 12], [(W - sw) / 2, H - sh - 70]];
   let pick = null;
   for (const c of cands) { const r = { x: c[0], y: c[1], w: sw, h: sh }; if (r.y < 0 || r.y + sh > H || r.x < 0 || r.x + sw > W) continue; if (!boxes.some((b) => hit(r, b))) { pick = r; break; } }
   if (!pick) pick = { x: 12, y: H - sh - 12 };
