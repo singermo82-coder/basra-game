@@ -3964,6 +3964,8 @@ function storePortraitFit() {
     d.style.backgroundPosition = '-' + (STORE_TILE.x[c] * sc) + 'px -' + (STORE_TILE.y[r] * sc) + 'px';
   });
   storeP.querySelector('.pgrid').style.gridTemplateColumns = tw + 'px ' + tw + 'px';
+  /* drawStore sets a wide-screen font inline; on a phone the price needs two lines, so it is reset here */
+  storeP.querySelectorAll('.sx').forEach((b) => { b.style.font = '800 11.5px/1.12 Cairo,sans-serif'; });
   storeP.querySelector('.pgrid').style.gap = gap + 'px';
 }
 function openStorePortrait() {
