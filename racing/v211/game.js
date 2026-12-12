@@ -5300,35 +5300,34 @@ function openSettingsPortrait() {
     setPStyled = true;
     const css = document.createElement('style');
     css.textContent = '#setP{position:fixed;inset:0;z-index:70;background:radial-gradient(120% 70% at 50% 0%,#2a0a10 0%,#0b0509 58%,#050308 100%);direction:rtl;font-family:Cairo,Tahoma,sans-serif;color:#f2e6d2;display:flex;flex-direction:column;overflow:hidden}'
-      + '#setP .sh{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:8px 14px 4px;gap:10px}'
-      + '#setP .sh b{font:900 19px/1.2 Cairo,Tahoma,sans-serif;color:#ffdf9a}'
+      + '#setP .sh{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:6px 14px 2px;gap:10px}'
+      + '#setP .sh b{font:900 18px/1.2 Cairo,Tahoma,sans-serif;color:#ffdf9a}'
       + '#setP .sh button{width:42px;height:42px;flex:0 0 auto;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#ffd27a;font:900 20px/1 Cairo,sans-serif;cursor:pointer}'
-      + '#setP .sb{flex:1 1 auto;overflow-y:auto;padding:2px 14px 8px;display:flex;flex-direction:column;gap:8px}'
-      + '#setP .card{background:rgba(18,12,20,.92);border:1px solid rgba(255,120,90,.22);border-radius:14px;padding:9px 12px}'
+      + '#setP .sb{flex:1 1 auto;overflow-y:auto;padding:2px 14px 6px;display:flex;flex-direction:column;gap:7px}'
+      + '#setP .card{background:rgba(18,12,20,.92);border:1px solid rgba(255,120,90,.22);border-radius:14px;padding:7px 11px}'
       + '#setP .row{display:flex;align-items:center;justify-content:space-between;gap:10px}'
-      + '#setP .lab{font:800 16px/1.3 Cairo,Tahoma,sans-serif;color:#f3e7d4;display:flex;align-items:center;gap:8px}'
-      + '#setP .lab svg{width:22px;height:22px;stroke:#ffcf7a;fill:none;stroke-width:2}'
-      + '#setP input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;margin:4px 0 0;background:transparent}'
+      + '#setP .lab{font:800 15px/1.25 Cairo,Tahoma,sans-serif;color:#f3e7d4;display:flex;align-items:center;gap:8px}'
+      + '#setP .lab svg{width:19px;height:19px;stroke:#ffcf7a;fill:none;stroke-width:2}'
+      + '#setP input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:2px 0 0;background:transparent}'
       + '#setP input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:6px;background:linear-gradient(90deg,#ff3a3a,#b80d0d)}'
       + '#setP input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff,#c3cad2 55%,#6f7883);box-shadow:0 0 12px rgba(255,60,60,.85)}'
-      + '#setP .tg{position:relative;width:64px;height:34px;flex:0 0 auto;border-radius:999px;background:radial-gradient(ellipse at 50% 40%,#7d1515,#240808);box-shadow:inset 0 0 14px rgba(255,45,45,.65);cursor:pointer}'
+      + '#setP .tg{position:relative;width:60px;height:32px;flex:0 0 auto;border-radius:999px;background:radial-gradient(ellipse at 50% 40%,#7d1515,#240808);box-shadow:inset 0 0 14px rgba(255,45,45,.65);cursor:pointer}'
       + '#setP .tg b{position:absolute;top:4px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff,#d3dae1 60%,#8b939c);transition:right .16s,left .16s}'
       + '#setP .sg{display:flex;gap:8px;flex:1 1 auto;justify-content:flex-end}'
-      + '#setP .sg button{flex:1 1 0;min-height:44px;border:0;border-radius:12px;background:rgba(12,12,14,.9);color:#cfd4da;font:800 16px/1 Cairo,Tahoma,sans-serif;box-shadow:inset 0 0 0 2px rgba(255,70,70,.3);cursor:pointer}'
+      + '#setP .sg button{flex:1 1 0;min-height:40px;border:0;border-radius:12px;background:rgba(12,12,14,.9);color:#cfd4da;font:800 15px/1 Cairo,Tahoma,sans-serif;box-shadow:inset 0 0 0 2px rgba(255,70,70,.3);cursor:pointer}'
       + '#setP .sg button.on{background:linear-gradient(180deg,#ff3d3d,#a80d0d);color:#fff;box-shadow:0 0 18px rgba(255,50,50,.7),inset 0 0 0 2px rgba(255,140,140,.85)}'
-      + '#setP .name{flex:1 1 auto;min-height:46px;border:0;border-radius:12px;background:rgba(12,12,14,.9);color:#ffe0a6;font:800 16px/1 Cairo,Tahoma,sans-serif;box-shadow:inset 0 0 0 2px rgba(255,70,70,.3);cursor:pointer;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden}'
-      + '#setP .sf{flex:0 0 auto;display:flex;gap:10px;padding:6px 14px 8px}'
-      + '#setP .sf button{flex:1 1 0;min-height:50px;border:0;border-radius:14px;font:900 17px/1 Cairo,Tahoma,sans-serif;cursor:pointer}'
+      + '#setP .name{flex:1 1 auto;min-height:42px;border:0;border-radius:12px;background:rgba(12,12,14,.9);color:#ffe0a6;font:800 15px/1 Cairo,Tahoma,sans-serif;box-shadow:inset 0 0 0 2px rgba(255,70,70,.3);cursor:pointer;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden}'
+      + '#setP .sf{flex:0 0 auto;display:flex;gap:10px;padding:4px 14px calc(8px + env(safe-area-inset-bottom,0px))}'
+      + '#setP .sf button{flex:1 1 0;min-height:46px;border:0;border-radius:14px;font:900 17px/1 Cairo,Tahoma,sans-serif;cursor:pointer}'
       + '#setP .sf .ok{background:linear-gradient(180deg,#ff3d3d,#9c0b0b);color:#fff;box-shadow:0 0 20px rgba(255,50,50,.6)}'
       + '#setP .sf .df{background:linear-gradient(180deg,#2a2b30,#141518);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,70,70,.45)}'
-      + '#setP .ctry{flex:0 0 auto;display:flex;gap:6px;align-items:center;padding:0 14px 8px;overflow-x:auto;overflow-y:hidden}'
-      + '#setP .ctry>span{flex:0 0 auto;font:800 13px/1 Cairo,Tahoma,sans-serif;color:#ffe0a6;white-space:nowrap}'
-      + '#setP .ctry button{flex:0 0 auto;width:62px;min-height:48px;padding:3px 2px;border:0;border-radius:11px;cursor:pointer;font:800 11px/1.2 Cairo,Tahoma,sans-serif;background:rgba(12,12,14,.9);color:#cfd4da;box-shadow:inset 0 0 0 2px rgba(255,70,70,.3)}'
+      + '#setP .ctry{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}'
+      + '#setP .ctry button{min-height:40px;padding:2px;border:0;border-radius:11px;cursor:pointer;font:800 11.5px/1.15 Cairo,Tahoma,sans-serif;background:rgba(12,12,14,.9);color:#cfd4da;box-shadow:inset 0 0 0 2px rgba(255,70,70,.3)}'
       + '#setP .ctry button.on{background:linear-gradient(180deg,#ff3d3d,#a80d0d);color:#fff;box-shadow:0 0 16px rgba(255,50,50,.7),inset 0 0 0 2px rgba(255,140,140,.85)}'
       + '#setP .ctry img{width:20px;height:14px;border-radius:2px;object-fit:cover;display:block;margin:0 auto 3px}'
       + '#setP::before{content:"";position:absolute;inset:0;background:url(racing/screens/settings.jpg) center/cover no-repeat;filter:blur(11px) brightness(.5) saturate(1.05);z-index:-1}'
       + '#setP .stack{display:block}'
-      + '#setP .stack .lab{margin-bottom:8px}'
+      + '#setP .stack .lab{margin-bottom:6px}'
       + '#setP .stack .sg{width:100%}';
     document.head.appendChild(css);
   }
@@ -5343,9 +5342,9 @@ function openSettingsPortrait() {
     + '<div class="card stack"><span class="lab"><svg viewBox="0 0 24 24">' + IC.mon + '</svg>جودة الرسم</span><div class="sg" id="setPQ"></div></div>'
     + '<div class="card stack"><span class="lab"><svg viewBox="0 0 24 24">' + IC.pad + '</svg>الوحدات</span><div class="sg" id="setPU"></div></div>'
     + '<div class="card"><div class="row"><span class="lab"><svg viewBox="0 0 24 24">' + IC.pad + '</svg>الاسم</span><button class="name" id="setPName"></button></div></div>'
+    + '<div class="card"><span class="lab">الدولة</span><div class="ctry" id="setPCtry"></div></div>'
     + '</div>'
     + '<div class="sf"><button class="ok" id="setPOk">تم</button><button class="df" id="setPDef">الافتراضي</button></div>'
-    + '<div class="ctry" id="setPCtry"></div>'
 ;
   document.body.appendChild(el);
   const q = (x) => el.querySelector(x);
@@ -5374,7 +5373,6 @@ function openSettingsPortrait() {
   const ctryBox = q('#setPCtry');
   const ctryDraw = () => {
     ctryBox.innerHTML = '';
-    const lab = document.createElement('span'); lab.textContent = 'الدولة'; ctryBox.appendChild(lab);
     const cur = ctryNow();
     for (const id of CTRY_LIST) {
       const b = document.createElement('button');
