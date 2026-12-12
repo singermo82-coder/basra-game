@@ -179,8 +179,10 @@ button:active{transform:scale(.96)}
    banners use, is placed by the same slot logic, and never sits in the driving space */
 #msg{top:auto;left:auto;right:auto;text-align:center;font-weight:900;font-size:14px;line-height:1.3;color:#ffe9b8;padding:7px 13px;border-radius:13px;background:rgba(12,6,18,.86);border:1px solid rgba(255,212,90,.5);box-shadow:0 5px 16px rgba(0,0,0,.5);opacity:0;transition:opacity .25s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}#msg.on{opacity:1}
 #cd{top:22%;left:0;right:0;text-align:center;font-size:88px;font-weight:900;color:#fff;text-shadow:0 4px 20px #000b,0 0 40px rgba(244,197,111,.7);line-height:1}
-#cd.pop{animation:pop .9s ease-out}
+#cd.pop{animation:cdpop .9s ease-out}
 @keyframes pop{0%{opacity:0}20%{opacity:1}100%{opacity:.92}}
+/* the countdown digit is read at speed: it never starts from transparent, so every numeral is legible for its whole second */
+@keyframes cdpop{0%{opacity:1;transform:scale(1.3)}26%{transform:scale(1)}100%{opacity:1;transform:scale(1)}}
 .speed{bottom:calc(var(--sab) + 172px);left:0;right:0;text-align:center;direction:ltr;width:max-content;margin:0 auto;padding:2px 20px;border-radius:999px;background:linear-gradient(180deg,rgba(24,12,40,.66),rgba(10,5,20,.82));border:2px solid rgba(244,197,111,.45);box-shadow:0 4px 16px rgba(0,0,0,.45)}
 #spd{font-size:54px;font-weight:900;color:#fff;text-shadow:0 2px 10px #000a;font-style:italic;line-height:1}.speed small{font-size:13px;color:#e6c98f;margin-left:4px}
 .nitbar{width:180px;height:11px;margin:6px auto 0;border-radius:9px;background:rgba(10,6,24,.7);border:1px solid var(--line);overflow:hidden}
@@ -623,9 +625,9 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 </style>
 
 
-<meta name="ar-build" content="tab219a">
+<meta name="ar-build" content="tab219b">
 <script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and, when it is behind, reloads itself on a url the cache cannot answer - twice at most, then it stays */
-(function(){try{var B='tab219a';window.AR_BUILD=B;
+(function(){try{var B='tab219b';window.AR_BUILD=B;
 fetch('racing/v219/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
 if(!v||!v.build||v.build===B)return;
 /* two tries at most, each on a url the cache cannot answer, then settle on the page we already have */
@@ -1033,8 +1035,8 @@ b.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();op
 if(x)x.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();close();});
 s.addEventListener("click",function(e){if(e.target===s)close();});
 addEventListener("keydown",function(e){if(e.key==="Escape")close();});})();</script>
-<script src="./racing/v219/menu.js?v=tab219a"></script>
-<script src="./racing/v219/champ.js?v=tab219a"></script>
+<script src="./racing/v219/menu.js?v=tab219b"></script>
+<script src="./racing/v219/champ.js?v=tab219b"></script>
 <script>/* the shell above is the whole start screen. Everything heavy - the real splash art, the game's
  code, the world - is asked for only after the first frame is painted, so the screen is never a black void. */
 (function(){var sent=false;function go(){if(sent)return;sent=true;
@@ -1047,11 +1049,11 @@ addEventListener("keydown",function(e){if(e.key==="Escape")close();});})();</scr
  /* once the shell is on screen the whole module graph can be fetched in parallel again, exactly as the
     old modulepreload links did - they just must not start before the first frame */
  var started=false;function loadGame(){if(started)return;started=true;
- var l0=document.createElement('link');l0.rel='modulepreload';l0.href='./racing/v219/game.bundle.js?v=tab219a';document.head.appendChild(l0);
- var s3=document.createElement('script');s3.type='module';s3.src='./racing/v219/game.bundle.js?v=tab219a';document.body.appendChild(s3);
+ var l0=document.createElement('link');l0.rel='modulepreload';l0.href='./racing/v219/game.bundle.js?v=tab219b';document.head.appendChild(l0);
+ var s3=document.createElement('script');s3.type='module';s3.src='./racing/v219/game.bundle.js?v=tab219b';document.body.appendChild(s3);
  /* the wallet layers are not on the way to the button: they follow the game */
- s3.addEventListener('load',function(){var s1=document.createElement('script');s1.src='./racing/v219/earn.js?v=tab219a';document.body.appendChild(s1);
-  var s2=document.createElement('script');s2.src='./racing/v219/daily.js?v=tab219a';document.body.appendChild(s2);});}
+ s3.addEventListener('load',function(){var s1=document.createElement('script');s1.src='./racing/v219/earn.js?v=tab219b';document.body.appendChild(s1);
+  var s2=document.createElement('script');s2.src='./racing/v219/daily.js?v=tab219b';document.body.appendChild(s2);});}
  try{if(im){if(im.complete)loadGame();else{im.addEventListener('load',loadGame);im.addEventListener('error',loadGame);}setTimeout(loadGame,2000);}else loadGame();}catch(e){loadGame()}}
  if(window.requestAnimationFrame){requestAnimationFrame(function(){requestAnimationFrame(go)});}else{setTimeout(go,16)}
  setTimeout(go,900);})();
