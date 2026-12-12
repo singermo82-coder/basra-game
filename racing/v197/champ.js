@@ -444,6 +444,21 @@
     crown._t = setTimeout(function () { elCrown.classList.remove('on'); }, 5200);
   }
 
+  /* the label hangs off the real HUD boxes instead of a guessed offset: it starts below the top bar and ends
+     left of the icon column, in whichever orientation is on screen, so it can never slide under either. */
+  function place() {
+    if (!elHud) return;
+    var y = 60, right = 56;
+    var bar = document.querySelector('#hud .top');
+    if (bar) { var r = bar.getBoundingClientRect(); if (r && r.height > 0) y = Math.round(r.bottom + 10); }
+    var icons = document.querySelector('#hud .icons');
+    if (icons) { var ir = icons.getBoundingClientRect(); if (ir && ir.width > 0) right = Math.round(window.innerWidth - ir.left + 8); }
+    elHud.style.top = y + 'px';
+    elHud.style.right = right + 'px';
+    elHud.style.zIndex = '7';
+  }
+  window.addEventListener('resize', place);
+  window.addEventListener('orientationchange', place);
   function hud(o) {
     css();
     if (!elHud) {
@@ -454,6 +469,7 @@
       h.appendChild(elHud);
     }
     if (!o) { elHud.classList.remove('on'); return; }
+    place();
     elHud.classList.add('on');
     elHud.querySelector('b').textContent = fmt(o.t);
     var g = elHud.querySelector('.gap');
