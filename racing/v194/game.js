@@ -1323,7 +1323,7 @@ ENVS.saudi = { ...ENVS.saudi, bg: null, pano: null, panoRep: 2.0, panoH: 942.5, 
 let LMP = null, LMSEQ = 0;
 function placeLandmark() { // lazy: fetched after the track is up, never blocks Start
   const name = ENV.landmark; const seq = ++LMSEQ; if (!name || (ENV.bgPhoto && name !== 'egypt')) return; // Egypt's painted tower is not the real one, so the real one stands over it   // his plate already carries the landmark; the block model only hurt
-  (LMP ||= import('./landmarks.js?v=tab20')).then((L) => {
+  (LMP ||= import('./landmarks.js?v=tab194d')).then((L) => {
     if (seq !== LMSEQ || ENV.landmark !== name) return; const g = L.build(name); if (!g) return;
     // placed in the car's own start frame so it covers the plate's mosque-topped tower in the skyline: 485 m out, 128 m to the right, scale 1.51
     const sx = player ? player.x : px[0], sz = player ? player.z : pz[0], sh = player ? player.h : Math.atan2(px[3] - px[0], pz[3] - pz[0]);
@@ -2391,6 +2391,7 @@ function buildResultsStage() {
   bars.forEach((b, i) => { const e = mk('div', 'left:' + b[0] + 'px;top:' + b[1] + 'px;width:' + b[2] + 'px;height:' + b[3] + 'px'); e.className = 'rb'; e.id = 'rBar' + i; e.innerHTML = '<span></span><b></b>'; });
   const pay = mk('div', 'left:285px;top:560px;width:340px;height:60px'); pay.className = 'rpay'; pay.id = 'rPay';
   const bal = mk('div', 'left:650px;top:560px;width:350px;height:60px'); bal.className = 'rpay'; bal.id = 'rBal';
+  const note = mk('div', 'left:255px;top:624px;width:745px;height:32px;display:flex;align-items:center;justify-content:center;font:800 18px/1 Cairo,sans-serif;color:#ffcf8a;text-align:center;text-shadow:0 2px 5px rgba(0,0,0,.85)'); note.id = 'rNote';
   const bMenu = mk('button', 'left:255px;top:660px;width:150px;height:75px', 'القائمة'); bMenu.className = 'rbtn dark'; bMenu.onclick = () => { sfx('click'); toMenu(); };
   const bAgain = mk('button', 'left:465px;top:660px;width:355px;height:75px', 'سباق جديد'); bAgain.className = 'rbtn red'; bAgain.onclick = () => { sfx('click'); startGame(); };
   const bStore = mk('button', 'left:850px;top:660px;width:150px;height:75px', 'المتجر'); bStore.className = 'rbtn dark'; bStore.onclick = () => { sfx('click'); openStore(); };
@@ -2399,7 +2400,7 @@ function buildResultsStage() {
   addEventListener('resize', resFit);
   return resEl;
 }
-function drawResults(rk, me, rows, total, bank, bestLap, raceTime) {
+function drawResults(rk, me, rows, total, bank, bestLap, raceTime, gemAward) {
   buildResultsStage();
   const t = document.getElementById('rTitle'); if (t) t.textContent = PUR.busted ? 'اتقبض عليك!' : me === 1 ? 'فزت بالسباق!' : 'المركز ' + me + ' من ' + rk.length;
   const ISO = (t) => '\u2066' + t + '\u2069'; /* LTR isolate: a number pair keeps its own direction inside RTL text */
@@ -2408,7 +2409,7 @@ function drawResults(rk, me, rows, total, bank, bestLap, raceTime) {
   set(1, 'أفضل لفة', bestLap ? fmt(bestLap) : '—');
   set(2, 'زمن السباق', raceTime ? fmt(raceTime) : '—');
   const p = document.getElementById('rPay'); if (p) p.innerHTML = '<span style="direction:ltr;unicode-bidi:isolate">+' + total.toLocaleString('en-US') + '</span>';
-  const bl = document.getElementById('rBal'); if (bl) bl.textContent = gemsGet().toLocaleString('en-US');
+  const bl = document.getElementById('rBal'); if (bl) bl.textContent = gemAward > 0 ? ('+' + gemAward) : '+0';   /* both fields are gains: the balance lives in the sentence under them */
   const d = document.getElementById('resPay'); if (d) d.style.display = 'none';
   resFit();
 }
@@ -2474,30 +2475,50 @@ function showResults() {
   { const wb = document.getElementById('wantPay'); if (wb) wb.onclick = () => { sfx('click'); if (wantedPay()) { wb.textContent = 'تم · رجعت نضيف ⭐'; wb.disabled = true; } else { wb.textContent = 'مش معاك عملات كفاية'; } }; }
   if (dailyRes) { total += dailyRes.coins; gemAward += dailyRes.gems; }
   xpAdd(total); paintMenuName();   /* the level follows what the race actually paid, daily bonus included */
-  drawResults(rk, me, rows, total, bank, player.best, raceT);
-  /* the screen shows what the server credited, not our own sum: earn_race credits at most the configured cap per race
-     and discards the excess, so a local total can be larger than what actually reached the account. Until the answer
-     lands the local numbers stay, so the screen never waits on the network. */
+  drawResults(rk, me, rows, total, bank, player.best, raceT, gemAward);
+  /* the card only claims what the server confirmed. Three states, all visible:
+     - answered with a credited amount: the two fields show that gain, the sentence under them explains a clamp or
+       shows the balance;
+     - answered without a credited amount (the duplicate path): nothing new was added, so the fields read +0 and the
+       sentence says the race was already counted;
+     - not answered, or answered with a refusal, or still silent after 9 s: the fields keep the local numbers in a
+       dimmer colour and the sentence says the reward is not confirmed, so nothing on the card passes as credited. */
   if (raceP && window.EARN) {
+    const note = () => document.getElementById('rNote');
+    const say = (t, col) => { const n = note(); if (n) { n.textContent = t; n.style.color = col || '#ffcf8a'; } };
+    const dim = (on) => { ['rPay', 'rBal'].forEach((id) => { const e = document.getElementById(id); if (e) e.style.color = on ? '#c9b58c' : '#ffe08a'; }); };
+    let settled = false;
+    say('بنستنى تأكيد السيرفر للمكافأة…', '#ffcf8a');
+    const late = setTimeout(() => { if (!settled) { dim(true); say('المكافأة لسه مش متأكدة · السيرفر ما أكدش · هنجرب نبعت تاني', '#ffb37a'); } }, 9000);
     const settle = (ans) => {
+      if (settled) return; settled = true; clearTimeout(late);
       const big = document.getElementById('rPay'), gems = document.getElementById('rBal');
-      const tot = document.getElementById('resTot'), bankEl = document.getElementById('resBank'), cap = document.getElementById('resCap');
-      if (!ans) return;
-      if (ans.ok && ans.credited) {
+      const tot = document.getElementById('resTot'), bankEl = document.getElementById('resBank');
+      const bal = 'رصيدك: ' + stCoins().toLocaleString('en-US') + ' عملة · ' + gemsGet().toLocaleString('en-US') + ' جوهرة';
+      if (ans && ans.ok && ans.credited) {
         const c = Math.round(ans.credited.coins || 0), gg = Math.round(ans.credited.gems || 0);
+        dim(false);
         if (big) big.innerHTML = '<span style="direction:ltr;unicode-bidi:isolate">+' + c.toLocaleString('en-US') + '</span>';
+        if (gems) gems.innerHTML = '<span style="direction:ltr;unicode-bidi:isolate">+' + gg.toLocaleString('en-US') + '</span>';
         if (tot) tot.textContent = '+' + c.toLocaleString('en-US');
-        if (bankEl) bankEl.textContent = 'رصيدك الآن: ' + stCoins().toLocaleString('en-US') + ' عملة' + (gg > 0 ? ' · ' + gemsGet().toLocaleString('en-US') + ' جوهرة' : '');
-        if (gems) gems.textContent = gemsGet().toLocaleString('en-US');
-        if (cap && c < raceSentTotal) { cap.style.display = 'block'; cap.textContent = 'السيرفر احتسب ' + c.toLocaleString('en-US') + ' من ' + raceSentTotal.toLocaleString('en-US') + ' · حد السباق الواحد'; }
-      } else if (!ans.ok && bankEl) {
-        bankEl.textContent = 'رصيدك الآن: ' + stCoins().toLocaleString('en-US') + ' عملة · لسه مستنيين رد السيرفر';
+        if (bankEl) bankEl.textContent = bal;
+        say(c < raceSentTotal ? ('السيرفر احتسب ' + c.toLocaleString('en-US') + ' من ' + raceSentTotal.toLocaleString('en-US') + ' · حد السباق الواحد') : bal, c < raceSentTotal ? '#ffb37a' : '#8dffb8');
+      } else if (ans && ans.ok) {
+        /* an ok answer with no credited amount: the server did not add anything (already counted) */
+        dim(true);
+        if (big) big.innerHTML = '<span style="direction:ltr;unicode-bidi:isolate">+0</span>';
+        if (gems) gems.innerHTML = '<span style="direction:ltr;unicode-bidi:isolate">+0</span>';
+        if (tot) tot.textContent = '+0';
+        if (bankEl) bankEl.textContent = bal;
+        say('السباق ده اتسجل قبل كده · مفيش مكافأة جديدة · ' + bal, '#ffb37a');
+      } else {
+        dim(true);
+        say('المكافأة لسه مش متأكدة · السيرفر ما أكدش · هنجرب نبعت تاني', '#ffb37a');
       }
     };
-    raceP.then(settle, () => { });
+    raceP.then(settle, () => settle(null));
   }
   if (dailyRes && window.DAILY) { try { DAILY.artLine(resEl, dailyRes); } catch (e) { } }
-  if (gemAward > 0) { const bl = document.getElementById('rBal'); if (bl) bl.textContent = '\u2066+' + gemAward + '\u2069 \u00b7 \u2066' + gemsGet().toLocaleString('en-US') + '\u2069'; }
   $('#hud').classList.remove('on');
   $('#results').classList.add('on'); if (me === 1 && window.AQFX) { }
   if (CUPRUN) cupAfterRace(rk, me, raceP);

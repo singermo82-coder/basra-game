@@ -1,5 +1,5 @@
 /* Stylized low-poly landmarks, built in code (no external assets). Each builder returns a Group; local +z faces the road, y=0 is the ground. */
-import * as THREE from 'three';
+import * as THREE from './three.module.min.js';   /* this file is loaded by a dynamic import, so the bundler's 'three' alias never applies: it has to name the real module or the browser cannot resolve it */
 const mats = {};
 const M = (c, em = 0.18) => (mats[c + ':' + em] ||= new THREE.MeshLambertMaterial({ color: c, flatShading: true, emissive: c, emissiveIntensity: em }));
 const add = (g, geo, mat, x = 0, y = 0, z = 0, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m; };

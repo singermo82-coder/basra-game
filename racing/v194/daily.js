@@ -179,7 +179,7 @@
     + '#menu .lcol button#dailyCard .dd i.now{background:linear-gradient(180deg,#ffe9a8,#ffb020);box-shadow:0 0 7px rgba(255,190,60,.7)}'
     + '#menu .lcol button#dailyCard.done{border-color:rgba(255,214,120,.5);background:linear-gradient(180deg,rgba(46,44,26,.95),rgba(20,19,12,.97));box-shadow:none}'
     + '#menu .lcol button#dailyCard.done b{color:#ffe9b8}'
-    + '#dlyArt{position:absolute;left:50%;transform:translateX(-50%);top:624px;width:900px;text-align:center;font:900 34px/1.1 Cairo,sans-serif;color:#8dffb8;direction:rtl;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.8)}'
+    + '#dlyArt{position:absolute;left:50%;transform:translateX(-50%);top:741px;width:1000px;text-align:center;font:900 26px/1.1 Cairo,sans-serif;color:#8dffb8;direction:rtl;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.8)}'
     + '#dlyArt b{color:#ffd27a}'
     + '#dlyArt span{font-size:14px;color:#e6f7ea;opacity:.9}'
     + '#dly{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(4,3,6,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);direction:rtl;font-family:Cairo,sans-serif;padding:14px}'
