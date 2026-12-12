@@ -1977,6 +1977,7 @@ function champCarShot(idx, worn, w, h, veh) {
         });
       } catch (e) { }
     }
+    if (veh === 'police') { const rq = +(Q.get('shotrot') || 0); if (rq) m.rotation.y += rq * Math.PI / 180; m.updateMatrixWorld(true); }
     m.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(m);
     const ctr = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
@@ -1986,7 +1987,8 @@ function champCarShot(idx, worn, w, h, veh) {
        car-shaped speck in a wide empty picture */
     const ext = Math.max(size.x, size.z * 0.94, size.y * 1.5);
     const vf = SHOT.cam.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * SHOT.cam.aspect);
-    const dist = Math.max(2.4, (ext * 0.5) / Math.tan(hf / 2) * 1.16);
+    const fit = veh === 'police' ? (+(Q.get('shotfit') || 1.34)) : 1.16;
+    const dist = Math.max(2.4, (ext * 0.5) / Math.tan(hf / 2) * fit);
     SHOT.cam.position.set(dist * 0.52, size.y * 0.45 + dist * 0.30, dist * 0.74);
     SHOT.cam.lookAt(0, size.y * 0.06, 0);
     const oldT = renderer.getRenderTarget(), oldC = new THREE.Color(); renderer.getClearColor(oldC); const oldA = renderer.getClearAlpha();
