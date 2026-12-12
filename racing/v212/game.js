@@ -5493,7 +5493,9 @@ function ctryBoardLoad() {
     const el = $('#slots'); el.innerHTML = ''; const pl = (info && info.players) || [];
     const seats = Math.max(2, Math.min(9, (info && info.seats) || 6));
     for (let i = 0; i < seats; i++) { const p = pl[i]; const d = document.createElement('div'); d.className = 'sl' + (p ? (info.me === p.id ? ' me' : '') : ' emp'); d.style.setProperty('--c', COL[i % 6]); d.innerHTML = p ? `<div class="av">${p.name[0]}</div><div class="nm"></div><div class="tg">${info.me === p.id ? 'أنت' : 'جاهز ✓'}</div>` : '<div class="av">+</div><div class="nm">في الانتظار</div><div class="tg"></div>'; if (p) { const nm = d.querySelector('.nm'); if (p.cc && CTRY_FLAG[p.cc]) { const fl = document.createElement('img'); fl.src = flagSrc(p.cc); fl.alt = ''; fl.style.cssText = 'width:16px;height:11px;border-radius:2px;object-fit:cover;vertical-align:-1px;margin-inline-end:6px;box-shadow:0 0 0 1px rgba(0,0,0,.4)'; nm.appendChild(fl); } nm.appendChild(document.createTextNode(arN(String(p.name))));   /* one numeral system in the seat row: the counter beside it is Arabic-Indic too */ } el.appendChild(d); }
-    $('#lobCnt').textContent = `${ar(pl.length)}/${ar(seats)}`; $('#lobBar').style.width = Math.min(100, pl.length / seats * 100) + '%';
+    /* the counter and the bar follow the seats actually drawn, so the number can never disagree with the grid under it */
+    const drawn = Math.max(1, el.children.length);
+    $('#lobCnt').textContent = `${ar(pl.length)}/${ar(drawn)}`; $('#lobBar').style.width = Math.min(100, pl.length / drawn * 100) + '%';
     if (info && info.code) roomSeats = seats; else if (!info) roomSeats = 0; /* landing screen: back to the picker; a peek keeps the size it found */
     roomHost = !!(info && info.role === 'host'); capPaint();
     if (waBtn) waBtn.style.display = (info && info.code && info.mode === 'priv') ? 'flex' : 'none'; /* only a room with a code has something to share */

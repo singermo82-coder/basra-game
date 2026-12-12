@@ -623,9 +623,9 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 </style>
 
 
-<meta name="ar-build" content="tab212a">
+<meta name="ar-build" content="tab212b">
 <script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and, when it is behind, reloads itself on a url the cache cannot answer - twice at most, then it stays */
-(function(){try{var B='tab212a';window.AR_BUILD=B;
+(function(){try{var B='tab212b';window.AR_BUILD=B;
 fetch('racing/v212/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
 if(!v||!v.build||v.build===B)return;
 /* two tries at most, each on a url the cache cannot answer, then settle on the page we already have */
@@ -717,17 +717,23 @@ body:has(#hud.on)>#cmt{display:none}
 /* phone portrait: the lobby fills the screen like settings, garage and store; the close button gets its own header space */
 @media (orientation:portrait) and (max-width:560px){
   #lobby{padding:0;overflow:hidden}
-  #lobby .lbox{width:100%;min-height:100vh;min-height:100dvh;margin:0;border:0;border-radius:0;padding:calc(var(--sat) + 14px) 16px calc(var(--sab) + 16px);display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,rgba(50,28,90,.97),rgba(14,7,30,.99))}
-  #lobby .lbox>h2{order:0;text-align:right;font-size:26px;line-height:1.1;padding-left:62px;padding-right:2px;min-height:56px;display:flex;align-items:center;justify-content:flex-end}
+  #lobby .lbox{width:100%;height:100vh;height:100dvh;max-height:100dvh;overflow:hidden;box-sizing:border-box;margin:0;border:0;border-radius:0;padding:calc(var(--sat) + 14px) 16px calc(var(--sab) + 16px);display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,rgba(50,28,90,.97),rgba(14,7,30,.99))}
+  #lobby .lbox>h2{order:0;text-align:center;font-size:26px;line-height:1.1;padding:0 70px;min-height:56px;display:flex;align-items:center;justify-content:center}
   #lobby .lbox>.lx{top:calc(var(--sat) + 12px);left:16px;width:46px;min-height:46px}
   #lobby .lbox>.lname{order:1;gap:10px}
   #lobby .lbox>.lname label{font-size:15px}
   #lobby .lbox>.lname input{min-height:48px;font-size:16px}
   #lobby .lbox>#lobPick{order:2;display:none;flex-direction:column;gap:10px}
-  #lobby.pick .lbox>#lobPick{display:flex;flex:1 1 auto;justify-content:center;gap:14px}
+  #lobby.pick .lbox>#lobPick{display:flex;flex:0 0 auto;justify-content:flex-start;gap:10px}
+  /* the picker shows the room he is about to join: the same six seats, the same count, instead of an empty screen */
+  #lobby.pick #slots{display:grid!important;flex:1 1 auto;align-content:start;min-height:0;overflow:hidden}
+  #lobby.pick #slots .sl{min-height:46px!important}
+  #lobby.pick .lcount{display:flex!important}
+  #lobby.pick .lbar{display:block!important}
   #lobby #lobPick button{width:100%;min-height:56px;font-size:17px}
   #lobby .lbox>#slots{order:3;flex:1 1 auto;align-content:start;gap:8px}
-  #lobby .lbox>#slots .sl{min-height:58px}
+  #lobby:not(.pick) #slots{grid-auto-rows:1fr;align-content:stretch}
+  #lobby .lbox>#slots .sl{min-height:52px}
   #lobby .lbox>.lcount{order:7}
   #lobby .lbox>.lbar{order:8}
   #lobby .lbox>.lnote{order:9;margin-top:auto;font-size:13px;line-height:1.5}
@@ -1027,8 +1033,8 @@ b.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();op
 if(x)x.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();close();});
 s.addEventListener("click",function(e){if(e.target===s)close();});
 addEventListener("keydown",function(e){if(e.key==="Escape")close();});})();</script>
-<script src="./racing/v212/menu.js?v=tab212a"></script>
-<script src="./racing/v212/champ.js?v=tab212a"></script>
+<script src="./racing/v212/menu.js?v=tab212b"></script>
+<script src="./racing/v212/champ.js?v=tab212b"></script>
 <script>/* the shell above is the whole start screen. Everything heavy - the real splash art, the game's
  code, the world - is asked for only after the first frame is painted, so the screen is never a black void. */
 (function(){var sent=false;function go(){if(sent)return;sent=true;
@@ -1041,11 +1047,11 @@ addEventListener("keydown",function(e){if(e.key==="Escape")close();});})();</scr
  /* once the shell is on screen the whole module graph can be fetched in parallel again, exactly as the
     old modulepreload links did - they just must not start before the first frame */
  var started=false;function loadGame(){if(started)return;started=true;
- var l0=document.createElement('link');l0.rel='modulepreload';l0.href='./racing/v212/game.bundle.js?v=tab212a';document.head.appendChild(l0);
- var s3=document.createElement('script');s3.type='module';s3.src='./racing/v212/game.bundle.js?v=tab212a';document.body.appendChild(s3);
+ var l0=document.createElement('link');l0.rel='modulepreload';l0.href='./racing/v212/game.bundle.js?v=tab212b';document.head.appendChild(l0);
+ var s3=document.createElement('script');s3.type='module';s3.src='./racing/v212/game.bundle.js?v=tab212b';document.body.appendChild(s3);
  /* the wallet layers are not on the way to the button: they follow the game */
- s3.addEventListener('load',function(){var s1=document.createElement('script');s1.src='./racing/v212/earn.js?v=tab212a';document.body.appendChild(s1);
-  var s2=document.createElement('script');s2.src='./racing/v212/daily.js?v=tab212a';document.body.appendChild(s2);});}
+ s3.addEventListener('load',function(){var s1=document.createElement('script');s1.src='./racing/v212/earn.js?v=tab212b';document.body.appendChild(s1);
+  var s2=document.createElement('script');s2.src='./racing/v212/daily.js?v=tab212b';document.body.appendChild(s2);});}
  try{if(im){if(im.complete)loadGame();else{im.addEventListener('load',loadGame);im.addEventListener('error',loadGame);}setTimeout(loadGame,2000);}else loadGame();}catch(e){loadGame()}}
  if(window.requestAnimationFrame){requestAnimationFrame(function(){requestAnimationFrame(go)});}else{setTimeout(go,16)}
  setTimeout(go,900);})();
