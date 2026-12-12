@@ -279,7 +279,7 @@
     + '@keyframes cwIn{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:scale(1)}}'
     + '@keyframes spin{to{transform:rotate(360deg)}}'
     /* ---- the race chip ---- */
-    + '#champHud{position:absolute;top:calc(var(--sat) + 60px);right:calc(10px + var(--sar));left:auto;transform:none;display:none;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:rgba(10,7,3,.62);box-shadow:inset 0 0 0 1px rgba(255,214,130,.38);font:800 11.5px/1 Cairo,sans-serif;color:#ffe6b0;z-index:6;white-space:nowrap;max-width:56vw;overflow:hidden;backdrop-filter:blur(4px);opacity:.94}   /* a corner label, never across the play area: the road and the car are his to see */'
+    + '#champHud{position:absolute;top:calc(var(--sat) + 62px);right:calc(56px + var(--sar));left:auto;transform:none;display:none;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:rgba(10,7,3,.62);box-shadow:inset 0 0 0 1px rgba(255,214,130,.38);font:800 11.5px/1 Cairo,sans-serif;color:#ffe6b0;z-index:6;white-space:nowrap;max-width:56vw;overflow:hidden;backdrop-filter:blur(4px);opacity:.94}   /* a corner label, never across the play area: the road and the car are his to see */'
     + '#champHud.on{display:flex}'
     + '#champHud b{font:900 15px/1 Cairo,sans-serif;color:#ffd76e;direction:ltr}'
     + '#champHud .gap{direction:ltr;font-weight:900}'
