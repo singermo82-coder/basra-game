@@ -1829,19 +1829,19 @@ function ghostSetup() {
   if (!GHOST) return;
   const rec = GHOST.rec;
   /* the ghost wears the same car the card shows: the game's cruiser, in the champion's colour */
-  if (!POLICE_SRC) { policeOnce(); try { window.addEventListener('champ:veh', function () { try { if (!ghostCar) ghostSetup(); } catch (e) { } }, { once: true }); } catch (e) { } }
-  const glist = POLICE_SRC ? [POLICE_SRC] : models;
+  if (!CHAMP_SRC) { policeOnce(); try { window.addEventListener('champ:veh', function () { try { if (!ghostCar) ghostSetup(); } catch (e) { } }, { once: true }); } catch (e) { } }
+  const glist = (CHAMP_SRC || POLICE_SRC) ? [CHAMP_SRC || POLICE_SRC] : models;
   const c = new Car(glist[Math.max(0, Math.min(glist.length - 1, rec.car | 0))], false, 'بطل اليوم · ' + (rec.nm || ''));
   c.remote = true; c.ghost = 1; c.reset(0, 0); c.vx = c.vz = 0;
   /* the ghost wears the champion's own car - their colour, their rims, their glass - drawn as a
      translucent body instead of the country photograph, so it reads as a car you cannot touch */
   try { cosApply(c.root, rec.wr || {}); } catch (e) { }
-  if (POLICE_SRC && CAR_HEX[rec.car | 0]) {   /* his colour on the panels, so the ghost is still his */
+  if ((CHAMP_SRC || POLICE_SRC) && CAR_HEX[rec.car | 0]) {   /* his colour on the panels, so the ghost is still his */
     try {
       c.root.traverse((o) => {
         if (!o.isMesh || !o.material) return;
         const ms = Array.isArray(o.material) ? o.material : [o.material];
-        for (const mm of ms) if (mm && mm.name === 'Police white livery') mm.color.set(CAR_HEX[rec.car | 0]);
+        for (const mm of ms) if (mm && (mm.name === 'Police White Pearl' || mm.name === 'Police white livery')) mm.color.set(CAR_HEX[rec.car | 0]);
       });
     } catch (e) { }
   }
@@ -1850,7 +1850,7 @@ function ghostSetup() {
       if (!o.isMesh || !o.material) return;
       o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
       const ms = Array.isArray(o.material) ? o.material : [o.material];
-      for (const m of ms) { m.transparent = true; m.opacity = POLICE_SRC ? 0.74 : 0.68; m.depthWrite = false; if (m.color) m.color.lerp(new THREE.Color(0x7fd0ff), POLICE_SRC ? 0.38 : 0.6); if (m.emissive) m.emissive.setHex(0x0d2c4a); }
+      for (const m of ms) { m.transparent = true; m.opacity = (CHAMP_SRC || POLICE_SRC) ? 0.74 : 0.68; m.depthWrite = false; if (m.color) m.color.lerp(new THREE.Color(0x7fd0ff), (CHAMP_SRC || POLICE_SRC) ? 0.38 : 0.6); if (m.emissive) m.emissive.setHex(0x0d2c4a); }
       o.castShadow = false; o.receiveShadow = false;
     });
   } catch (e) { }
@@ -1931,8 +1931,8 @@ function policeOnce() {
   if (policeTried) return;
   policeTried = 1;
   try {
-    ensurePolice().then(() => {
-      policeTried = POLICE_SRC ? 2 : 3;
+    ensureChampCar().then(() => {
+      policeTried = CHAMP_SRC ? 2 : 3;
       try { window.dispatchEvent(new CustomEvent('champ:veh')); } catch (e) { }
     }).catch(() => { policeTried = 3; });
   } catch (e) { policeTried = 3; }
@@ -1950,8 +1950,8 @@ function champCarShot(idx, worn, w, h, veh) {
   if (!models || !models.length || !renderer) return '';
   let fam = null;
   if (veh === 'police') {
-    if (!POLICE_SRC) { policeOnce(); if (policeTried !== 3) return ''; fam = models; }   /* never an empty card */
-    else fam = [POLICE_SRC];
+    if (!CHAMP_SRC) { policeOnce(); if (policeTried !== 3) return ''; fam = POLICE_SRC ? [POLICE_SRC] : models; }   /* never an empty card */
+    else fam = [CHAMP_SRC];
   } else if (veh && veh !== 'kart' && !(vmodels[veh] && vmodels[veh].length)) {
     vehLoadOnce(veh);
     if (vehTried[veh] !== 3) return '';
@@ -1973,7 +1973,7 @@ function champCarShot(idx, worn, w, h, veh) {
         m.traverse((o) => {
           if (!o.isMesh || !o.material) return;
           const ms = Array.isArray(o.material) ? o.material : [o.material];
-          for (const mm of ms) if (mm && mm.name === 'Police white livery') mm.color.set(CAR_HEX[idx | 0]);
+          for (const mm of ms) if (mm && (mm.name === 'Police White Pearl' || mm.name === 'Police white livery')) mm.color.set(CAR_HEX[idx | 0]);
         });
       } catch (e) { }
     }
@@ -2276,7 +2276,16 @@ function raceArt() {
 function gateOn(msg) { const g = $('#gate'); if (!g) return; const m = $('#gateMsg'); if (m && msg) m.textContent = msg; g.classList.add('on'); }
 function gateOff() { const g = $('#gate'); if (g) g.classList.remove('on'); }
 let policeAsk = null;
-function ensurePolice() { if (POLICE_SRC || policeAsk) return policeAsk; policeAsk = loadGLB(POLICE_BODY.src).then(prepPolice).catch((e) => { console.warn('police', e); POLICE_SRC = null; }); return policeAsk; }   /* one fetch, shared by every race in the session */
+function ensurePolice() { if (POLICE_SRC || policeAsk) return policeAsk; policeAsk = loadGLB(POLICE_BODY.src).then((sc) => { POLICE_SRC = prepPolice(sc, POLICE_BODY); }).catch((e) => { console.warn('police', e); POLICE_SRC = null; }); return policeAsk; }
+/* the champion's car: the newest cruiser body, prepared through the same pipeline as the pursuit's.
+   Its own copy, so changing what the champion rides never changes what chases the player. */
+let CHAMP_SRC = null, champCarAsk = null;
+function ensureChampCar() {
+  if (CHAMP_SRC || champCarAsk) return champCarAsk;
+  const spec = POLICE_BODIES.next;
+  champCarAsk = loadGLB(spec.src).then((sc) => { CHAMP_SRC = prepPolice(sc, spec); }).catch((e) => { console.warn('champ car', e); CHAMP_SRC = null; });
+  return champCarAsk;
+}   /* one fetch, shared by every race in the session */
 function startGame() {
   if (!ART.done) {   /* nothing is shown until the photographs and the crowd are really here: no karts, no box crowd */
     pendingStart = true; busy(1, 'بنجهّز السباق…'); gateOn('بنجهّز السباق…');
@@ -2978,16 +2987,17 @@ function purPaint(root) {
     o.material = m;
   });
 }
-function prepPolice(scene0) {
+function prepPolice(scene0, spec) {
+  const B = spec || POLICE_BODY;
   try {
     scene0.updateMatrixWorld(true);
-    const R = POLICE_BODY.zUp ? new THREE.Matrix4().makeRotationY(-Math.PI / 2).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)) : new THREE.Matrix4().makeRotationY(-Math.PI / 2);   /* the legacy body is Z-up; the interceptor is already Y-up with +X at the nose */
+    const R = B.zUp ? new THREE.Matrix4().makeRotationY(-Math.PI / 2).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)) : new THREE.Matrix4().makeRotationY(-Math.PI / 2);   /* the legacy body is Z-up; the interceptor is already Y-up with +X at the nose */
     const body = new THREE.Group(); body.add(scene0); scene0.applyMatrix4(R);
     const root = new THREE.Group(); root.add(body);
     root.updateMatrixWorld(true);
     /* his wheels are loose parts, not pivots: gather each corner round its own centre and hand the
        game four nodes named wheel_*, which is exactly what the existing wheel code spins */
-    for (const [pfx, src] of Object.entries(POLICE_BODY.wheels)) {
+    for (const [pfx, src] of Object.entries(B.wheels)) {
       const parts = []; scene0.traverse((o) => { if (o.isMesh && String(o.name).indexOf(src) === 0) parts.push(o); });
       if (!parts.length) continue;
       const box = new THREE.Box3(); for (const m of parts) box.expandByObject(m);
@@ -3000,7 +3010,7 @@ function prepPolice(scene0) {
        flat-shaded and every panel shows its facets. Build creased normals instead: smooth across a
        curved panel, hard along a real edge, at a 35 degree threshold. Done once on the shared
        source, before the merge, so every cruiser clone inherits it. */
-    if (POLICE_BODY.smooth) body.traverse((o) => {
+    if (B.smooth) body.traverse((o) => {
       if (!o.isMesh || !o.geometry || o.geometry.attributes.normal) return;
       try { o.geometry = toCreasedNormals(o.geometry, 0.61); }
       catch (e) { o.geometry.computeVertexNormals(); }
@@ -3010,8 +3020,8 @@ function prepPolice(scene0) {
     const box = new THREE.Box3().setFromObject(body); const ctr = box.getCenter(new THREE.Vector3());
     body.position.set(-ctr.x, -box.min.y, -ctr.z);   /* on the road, centred on the car's own origin */
     root.userData = { sc: CARSCALE, tail: [0, 0.9, -2.3], tailX: 0.72 };
-    POLICE_SRC = root;
-  } catch (e) { console.warn('police model', e); POLICE_SRC = null; }
+    return root;
+  } catch (e) { console.warn('police model', e); return null; }
 }
 function purCop(i) {
   const mine = !!POLICE_SRC;
