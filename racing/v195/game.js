@@ -2410,6 +2410,13 @@ function layoutResults(mode) {
   if (n) { n.style.display = 'flex'; n.style.alignItems = 'center'; n.style.justifyContent = 'center'; n.style.textAlign = 'center'; n.style.lineHeight = '1.45'; }
   const scrim = document.getElementById('rScrim');
   if (scrim) scrim.style.display = mode === 'port' ? 'block' : 'none';
+  const pn = document.getElementById('rPanel');
+  if (pn) pn.style.display = mode === 'port' ? 'block' : 'none';
+  ['rPay', 'rBal'].forEach((id) => {
+    const e = document.getElementById(id); if (!e) return;
+    if (mode === 'port') { e.style.background = 'rgba(255,255,255,.06)'; e.style.border = '1px solid rgba(255,210,130,.28)'; e.style.borderRadius = '16px'; e.style.justifyContent = 'center'; e.style.padding = '0'; }
+    else { e.style.background = ''; e.style.border = ''; e.style.borderRadius = ''; e.style.justifyContent = 'flex-start'; e.style.padding = '0 40px 0 0'; }
+  });
   const d = document.getElementById('dlyArt');
   if (d) { d.style.top = B.dly.top + 'px'; d.style.width = B.dly.w + 'px'; d.style.fontSize = B.dly.f + 'px'; }
 }
@@ -2422,7 +2429,7 @@ function resFit() {
   const sc = Math.min(innerWidth / B.w, innerHeight / B.h);
   st.style.transform = 'translate(-50%,-50%) scale(' + sc + ')';
   const a = document.getElementById('rArt');
-  if (a) { a.style.width = B.w + 'px'; a.style.height = B.h + 'px'; a.style.objectFit = mode === 'port' ? 'cover' : 'fill'; }
+  if (a) { a.style.width = B.w + 'px'; a.style.height = B.h + 'px'; a.style.objectFit = mode === 'port' ? 'cover' : 'fill'; a.style.filter = mode === 'port' ? 'blur(3px) brightness(.55)' : ''; }
   const d = document.getElementById('dlyArt');
   if (d) { d.style.top = B.dly.top + 'px'; d.style.width = B.dly.w + 'px'; d.style.fontSize = B.dly.f + 'px'; }
 }
@@ -2442,6 +2449,7 @@ function buildResultsStage() {
   document.head.appendChild(css);
   resEl = document.createElement('div'); resEl.id = 'resStage';
   const art = document.createElement('img'); art.id = 'rArt'; art.src = 'racing/screens/results.jpg'; art.alt = ''; resEl.appendChild(art);
+  { const pn = document.createElement('div'); pn.id = 'rPanel'; pn.style.cssText = 'position:absolute;left:10px;top:10px;width:410px;height:880px;display:none;border-radius:26px;background:linear-gradient(180deg,rgba(24,19,13,.93) 0%,rgba(12,10,9,.96) 55%,rgba(8,7,8,.97) 100%);border:1px solid rgba(255,196,90,.34);box-shadow:0 16px 50px rgba(0,0,0,.6),inset 0 0 40px rgba(255,150,50,.06)'; resEl.appendChild(pn); }
   { const sc = document.createElement('div'); sc.id = 'rScrim'; sc.style.cssText = 'position:absolute;inset:0;display:none;background:linear-gradient(180deg,rgba(6,5,8,.62) 0%,rgba(6,5,8,.34) 42%,rgba(6,5,8,.72) 100%)'; resEl.appendChild(sc); }
   { const tr = document.createElement('img'); tr.id = 'rTrophy'; tr.src = 'racing/ui/trophy-gold.png'; tr.alt = '';
     tr.style.pointerEvents = 'none';
