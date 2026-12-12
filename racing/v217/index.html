@@ -732,8 +732,8 @@ body:has(#hud.on)>#cmt{display:none}
   #lobby.pick .lbar{display:block!important}
   #lobby #lobPick button{width:100%;min-height:56px;font-size:17px}
   #lobby .lbox>#slots{order:3;flex:1 1 auto;align-content:start;gap:8px}
-  #lobby:not(.pick) #slots{grid-auto-rows:1fr;align-content:stretch;min-height:0}
-  #lobby .lbox>#slots .sl{min-height:52px}
+  #lobby:not(.pick) #slots{grid-auto-rows:1fr;align-content:stretch}
+  #lobby .lbox>#slots .sl{min-height:calc(52px - env(safe-area-inset-bottom)/6)}
   #lobby .lbox>.lcount{order:7}
   #lobby .lbox>.lbar{order:8}
   #lobby .lbox>.lnote{order:9;margin-top:auto;margin-bottom:calc(2px + env(safe-area-inset-bottom));font-size:13px;line-height:1.5}
