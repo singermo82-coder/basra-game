@@ -3801,22 +3801,23 @@ function hudBounds() {
 }
 function hudStack() {
   try {
-    /* two passes: the first fixes the widths, the second re-measures after the bubbles have wrapped at
-       those widths - one pass leaves the last element short by the height the wrap added */
-    for (let pass = 0; pass < 2; pass++) {
+    /* three deterministic passes: fix the widths, read every height, then assign the tops from those
+       heights. Measuring and placing in the same loop lets a bubble that wraps change height after the
+       next element was already placed - which is exactly the 3 px overlap this used to have. */
     const b = hudBounds(), w = innerWidth;
-    let top = b.top;
-    for (const q of HUD_SLOT) {
-      const el = document.querySelector(q);
-      if (!el || !el.classList.contains('on')) continue;
-      const boxW = Math.min(b.right - b.left, 560), cx = (b.left + b.right) / 2;
-      el.style.position = 'absolute'; el.style.top = Math.round(top) + 'px';
+    const els = HUD_SLOT.map((q) => document.querySelector(q)).filter((e) => e && e.classList.contains('on'));
+    if (!els.length) return;
+    const boxW = Math.min(b.right - b.left, 560), cx = (b.left + b.right) / 2;
+    for (const el of els) {
+      el.style.position = 'absolute'; el.style.transform = 'none';
       el.style.left = Math.round(cx - boxW / 2) + 'px'; el.style.right = Math.round(w - (cx + boxW / 2)) + 'px';
-      el.style.transform = 'none'; el.style.maxWidth = Math.round(boxW) + 'px'; el.style.textAlign = 'center';
+      el.style.maxWidth = Math.round(boxW) + 'px'; el.style.textAlign = 'center';
       const bub = el.querySelector('.bub'); if (bub) bub.style.maxWidth = Math.round(boxW) + 'px';
-      top += el.getBoundingClientRect().height + 6;
     }
-    }
+    void document.body.offsetHeight;
+    const hs = els.map((el) => Math.ceil(el.getBoundingClientRect().height));
+    let top = b.top;
+    els.forEach((el, i) => { el.style.top = Math.round(top) + 'px'; top += hs[i] + 6; });
   } catch (e) { }
 }
 addEventListener('resize', () => { hudStack(); });

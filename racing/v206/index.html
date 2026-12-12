@@ -623,9 +623,9 @@ body.skinned #menu{--u:max(8.5px,min(1vw,1.6vh));--gold:#E2B33C;--line:rgba(255,
 </style>
 
 
-<meta name="ar-build" content="tab206c">
+<meta name="ar-build" content="tab206d">
 <script>/* build stamp: the html is the one file a browser can hand back from cache, so it asks the served build and, when it is behind, reloads itself on a url the cache cannot answer - twice at most, then it stays */
-(function(){try{var B='tab206c';window.AR_BUILD=B;
+(function(){try{var B='tab206d';window.AR_BUILD=B;
 fetch('racing/v206/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
 if(!v||!v.build||v.build===B)return;
 /* two tries at most, each on a url the cache cannot answer, then settle on the page we already have */
@@ -989,8 +989,8 @@ b.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();op
 if(x)x.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();close();});
 s.addEventListener("click",function(e){if(e.target===s)close();});
 addEventListener("keydown",function(e){if(e.key==="Escape")close();});})();</script>
-<script src="./racing/v206/menu.js?v=tab206c"></script>
-<script src="./racing/v206/champ.js?v=tab206c"></script>
+<script src="./racing/v206/menu.js?v=tab206d"></script>
+<script src="./racing/v206/champ.js?v=tab206d"></script>
 <script>/* the shell above is the whole start screen. Everything heavy - the real splash art, the game's
  code, the world - is asked for only after the first frame is painted, so the screen is never a black void. */
 (function(){var sent=false;function go(){if(sent)return;sent=true;
@@ -1003,11 +1003,11 @@ addEventListener("keydown",function(e){if(e.key==="Escape")close();});})();</scr
  /* once the shell is on screen the whole module graph can be fetched in parallel again, exactly as the
     old modulepreload links did - they just must not start before the first frame */
  var started=false;function loadGame(){if(started)return;started=true;
- var l0=document.createElement('link');l0.rel='modulepreload';l0.href='./racing/v206/game.bundle.js?v=tab206c';document.head.appendChild(l0);
- var s3=document.createElement('script');s3.type='module';s3.src='./racing/v206/game.bundle.js?v=tab206c';document.body.appendChild(s3);
+ var l0=document.createElement('link');l0.rel='modulepreload';l0.href='./racing/v206/game.bundle.js?v=tab206d';document.head.appendChild(l0);
+ var s3=document.createElement('script');s3.type='module';s3.src='./racing/v206/game.bundle.js?v=tab206d';document.body.appendChild(s3);
  /* the wallet layers are not on the way to the button: they follow the game */
- s3.addEventListener('load',function(){var s1=document.createElement('script');s1.src='./racing/v206/earn.js?v=tab206c';document.body.appendChild(s1);
-  var s2=document.createElement('script');s2.src='./racing/v206/daily.js?v=tab206c';document.body.appendChild(s2);});}
+ s3.addEventListener('load',function(){var s1=document.createElement('script');s1.src='./racing/v206/earn.js?v=tab206d';document.body.appendChild(s1);
+  var s2=document.createElement('script');s2.src='./racing/v206/daily.js?v=tab206d';document.body.appendChild(s2);});}
  try{if(im){if(im.complete)loadGame();else{im.addEventListener('load',loadGame);im.addEventListener('error',loadGame);}setTimeout(loadGame,2000);}else loadGame();}catch(e){loadGame()}}
  if(window.requestAnimationFrame){requestAnimationFrame(function(){requestAnimationFrame(go)});}else{setTimeout(go,16)}
  setTimeout(go,900);})();
