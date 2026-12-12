@@ -4550,18 +4550,25 @@ function garPrice(k) {
   const it = EARN.state().items[k]; if (!it) return undefined;
   return cosAll().owned[k] ? undefined : it.prices[0];
 }
+/* the currency a price is quoted in comes from the server's item, not from a local table: a number with no unit asks
+   the player to confirm a purchase without telling him what it costs, and gems and coins are not the same money */
+function garUnit(k) {
+  try { const it = window.EARN && EARN.state ? EARN.state().items[k] : null; if (it && it.currency === 'gems') return 'جوهرة'; if (it && it.currency === 'coins') return 'عملة'; } catch (e) { }
+  return '';
+}
 function garBuyLabel(k) {
   if (garMode === 'upg') { const p = garPrice(k); return p === undefined ? 'أقصى مستوى' : 'تطوير'; }
   const c = cosAll(); if (!c.owned[k]) return 'شراء';
   return c.worn[k] ? 'خلع' : 'تلبيس';
 }
+let garErrSink = null;   /* set by whichever garage screen is on top, so a refusal is written where the player is looking */
 function garBuy(k) {
   if (!window.EARN) return false;
   const p = garPrice(k);
   if (garMode === 'upg' && (p === undefined || stCoins() < p)) return false;
   if (garMode === 'cos' && p !== undefined && gemsGet() < p) return false;
   EARN.buy(k).then((r) => {
-    if (!r.ok) return;
+    if (!r.ok) { if (garErrSink) garErrSink(r.err || 'refused'); return; }
     if (garMode === 'upg') statAdd('upg');
     cosApply(player && player.root); cosApply(menuCar && menuCar.root); buildGarage();
   });
@@ -4629,7 +4636,11 @@ function openGaragePortrait(api) {
   const buy = api.mk('button', 'left:16px;top:' + by + 'px;width:' + (W - 32) + 'px;height:60px;font:800 20px/1 Cairo,sans-serif;border-radius:16px;z-index:3');
   const can = pr !== undefined && (garMode === 'cos' ? gemsGet() : stCoins()) >= pr;
   buy.className = 'bb red' + (pr === undefined || !can ? ' dim' : '');
-  buy.textContent = garBuyLabel(cur[0]) + (pr === undefined ? '' : ' · ' + pr.toLocaleString('en-US'));
+  buy.textContent = (can ? garBuyLabel(cur[0]) : 'رصيدك مش كفاية') + (pr === undefined ? '' : ' · ' + pr.toLocaleString('en-US') + (garUnit(cur[0]) ? ' ' + garUnit(cur[0]) : ''));
+  garErrSink = (err) => {
+    const m = err === 'max-level' ? 'أقصى مستوى' : err === 'poor' ? 'رصيدك مش كفاية' : err === 'no-price' || err === 'no-item' ? 'مش متاح' : 'السيرفر رفض العملية';
+    buy.textContent = m; buy.className = 'bb red dim'; pmsg.textContent = m; pmsg.style.display = 'flex';
+  };
   const pmsg = api.mk('div', 'left:16px;top:' + Math.max(6, by - 54) + 'px;width:' + (W - 32) + 'px;height:44px;display:none;align-items:center;justify-content:center;border-radius:14px;background:rgba(96,16,8,.95);box-shadow:inset 0 0 0 2px rgba(255,190,90,.55);font:800 15px/1.25 Cairo,sans-serif;color:#ffe9c9;text-align:center;z-index:6;padding:0 8px;box-sizing:border-box');
   buy.onclick = () => { if (!garBuy(cur[0])) { if (pr !== undefined) { const gem = garMode === 'cos', have = gem ? gemsGet() : stCoins(); pmsg.textContent = 'محتاج ' + pr.toLocaleString('en-US') + ' ' + (gem ? 'جوهرة' : 'عملة') + ' · معاك ' + have.toLocaleString('en-US'); pmsg.style.display = 'flex'; clearTimeout(pmsg._t); pmsg._t = setTimeout(() => { pmsg.style.display = 'none'; }, 2800); sfx('click'); } return; } sfx('click'); scrClose(); openGarage(); };
   api.mk('div', 'left:0;top:70px;width:' + (W - 24) + 'px;height:24px;justify-content:flex-end;direction:ltr;font:800 16px/24px Cairo,sans-serif;color:#ffd27a', stCoins().toLocaleString('en-US')).className = 'ln';
@@ -4675,7 +4686,12 @@ function openGarage() {
   const buy = s.mk('button', 'left:894px;top:588px;width:300px;height:62px');
   const can = (garMode === 'cos' && cosAll().owned[cur[0]]) ? true : (pr !== undefined && (garMode === 'cos' ? gemsGet() : stCoins()) >= pr);
   buy.className = 'bb red' + (pr === undefined || !can ? ' dim' : '');
-  buy.textContent = garBuyLabel(cur[0]) + (pr === undefined ? '' : ' · ' + pr.toLocaleString('en-US'));
+  buy.textContent = (can ? garBuyLabel(cur[0]) : 'رصيدك مش كفاية') + (pr === undefined ? '' : ' · ' + pr.toLocaleString('en-US') + (garUnit(cur[0]) ? ' ' + garUnit(cur[0]) : ''));
+  /* a refusal from the server lands on the button itself, so a tap is never answered with silence */
+  garErrSink = (err) => {
+    const m = err === 'max-level' ? 'أقصى مستوى' : err === 'poor' ? 'رصيدك مش كفاية' : err === 'no-price' || err === 'no-item' ? 'مش متاح' : 'السيرفر رفض العملية';
+    buy.textContent = m; buy.className = 'bb red dim'; gmsg.textContent = m; gmsg.style.display = 'flex';
+  };
   /* same line the store uses, in the garage: a tap he cannot afford says why instead of doing nothing */
   const gmsg = s.mk('div', 'left:894px;top:524px;width:300px;height:52px;display:none;align-items:center;justify-content:center;border-radius:14px;background:rgba(96,16,8,.95);box-shadow:inset 0 0 0 2px rgba(255,190,90,.55),0 8px 22px rgba(0,0,0,.6);font:800 16px/1.25 Cairo,sans-serif;color:#ffe9c9;text-align:center;z-index:6;padding:0 8px;box-sizing:border-box');
   buy.onclick = () => { if (!garBuy(cur[0])) { if (pr !== undefined) { const gem = garMode === 'cos', have = gem ? gemsGet() : stCoins(); gmsg.textContent = 'محتاج ' + pr.toLocaleString('en-US') + ' ' + (gem ? 'جوهرة' : 'عملة') + ' · معاك ' + have.toLocaleString('en-US'); gmsg.style.display = 'flex'; clearTimeout(gmsg._t); gmsg._t = setTimeout(() => { gmsg.style.display = 'none'; }, 2800); sfx('click'); } return; } sfx('click'); scrClose(); openGarage(); };
