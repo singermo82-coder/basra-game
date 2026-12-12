@@ -2438,6 +2438,15 @@ function layoutResults(mode) {
   if (scrim) scrim.style.display = mode === 'port' ? 'block' : 'none';
   const pn = document.getElementById('rPanel');
   if (pn) pn.style.display = mode === 'port' ? 'block' : 'none';
+  /* the portrait panel used to run to the bottom of the stage with a third of it empty under the buttons.
+     It now ends 28px below the action row, and the whole card - title, trophy, panel - is centred as one block. */
+  if (mode === 'port') {
+    const S = 131;
+    ['rTitle','rTrophy','rBar0','rBar1','rBar2','rIco0','rIco1','rIco2','rPay','rBal','rNote','rBtnMenu','rBtnAgain','rBtnStore'].forEach((id) => {
+      const e = document.getElementById(id); if (e && e.style.top) e.style.top = (parseFloat(e.style.top) + S) + 'px';
+    });
+    if (pn) { pn.style.top = (196 + S) + 'px'; pn.style.height = '468px'; }
+  }
   ['rPay', 'rBal'].forEach((id) => {
     const e = document.getElementById(id); if (!e) return;
     if (mode === 'port') { e.style.background = 'rgba(255,255,255,.06)'; e.style.border = '1px solid rgba(255,210,130,.28)'; e.style.borderRadius = '16px'; e.style.justifyContent = 'center'; e.style.padding = '0 8px'; e.style.overflow = 'hidden'; }
@@ -2511,8 +2520,8 @@ function drawResults(rk, me, rows, total, bank, bestLap, raceTime, gemAward) {
   set(0, 'مركزك', arN(me) + '/' + arN(rk.length));
   set(1, 'أفضل لفة', bestLap ? fmt(bestLap) : '—');
   set(2, 'زمن السباق', raceTime ? fmt(raceTime) : '—');
-  const p = document.getElementById('rPay'); if (p) p.innerHTML = '<span style="direction:ltr;unicode-bidi:isolate">+' + arG(total) + '</span>';
-  const bl = document.getElementById('rBal'); if (bl) bl.innerHTML = '<span style="direction:ltr;unicode-bidi:isolate">+' + arN(gemAward > 0 ? gemAward : 0) + '</span>';   /* both fields are gains, and both are LTR-isolated so the plus never flips to the right of the digit */
+  const p = document.getElementById('rPay'); if (p) p.innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px">' + STORE_COIN_SVG + '<span style="direction:ltr;unicode-bidi:isolate">+' + arG(total) + '</span></span>';
+  const bl = document.getElementById('rBal'); if (bl) bl.innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px">' + STORE_GEM_SVG + '<span style="direction:ltr;unicode-bidi:isolate">+' + arN(gemAward > 0 ? gemAward : 0) + '</span></span>';   /* both fields are gains, and both are LTR-isolated so the plus never flips to the right of the digit */
   const d = document.getElementById('resPay'); if (d) d.style.display = 'none';
   resFit();
 }
@@ -2596,7 +2605,7 @@ function showResults() {
     const unconfirmed = (msg) => {
       dim(true);
       const big = document.getElementById('rPay');
-      if (big) big.innerHTML = '<span style="direction:ltr;unicode-bidi:isolate">+' + arG(total) + '</span>'
+      if (big) big.innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px">' + STORE_COIN_SVG + '<span style="direction:ltr;unicode-bidi:isolate">+' + arG(total) + '</span></span>'
         + '<span style="margin-left:auto;flex:0 0 auto;font:800 10.5px/1 Cairo,sans-serif;color:#ff9a72;background:rgba(255,80,40,.18);border:1px solid rgba(255,120,80,.5);border-radius:7px;padding:4px 6px">غير مؤكد</span>';
       say(msg, '#ffb37a');
     };
@@ -5041,7 +5050,7 @@ function openGaragePortrait(api) {
   const carH = Math.max(92, Math.min(150, nmTop - 12 - carY));
   const carW = Math.round(Math.min(310, carH * 1.6));   /* the art is 640x400: size the box to the art, so nothing is cropped and the tyres stay inside the frame */
   const carX = Math.round(W / 2 - carW / 2);
-  api.mk('div', 'left:' + Math.round(W / 2 - carW * 0.53) + 'px;top:' + (carY + carH - 16) + 'px;width:' + Math.round(carW * 1.06) + 'px;height:26px;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.55),rgba(0,0,0,0) 78%);pointer-events:none;z-index:0');   /* the contact shadow reads as ground only when it runs wider than the tyres: it now passes the car box on both sides at .55 */
+  api.mk('div', 'left:' + Math.round(W / 2 - carW * 0.42) + 'px;top:' + (carY + carH - 16) + 'px;width:' + Math.round(carW * 0.84) + 'px;height:26px;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.8),rgba(0,0,0,0) 72%);pointer-events:none;z-index:0');
   const car = api.mk('img', 'left:' + carX + 'px;top:' + carY + 'px;width:' + carW + 'px;height:' + carH + 'px;object-fit:contain;pointer-events:none;z-index:1;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))');
   car.src = 'racing/env/cars/' + S.env + '-v2.webp'; car.alt = '';
   api.mk('div', 'left:0;top:' + nmTop + 'px;width:100%;height:30px;justify-content:center;font:800 20px/30px Cairo,sans-serif;color:#fff;text-shadow:0 2px 6px #000', cur[1]).className = 'ln';
