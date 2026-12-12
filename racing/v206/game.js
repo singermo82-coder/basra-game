@@ -3835,9 +3835,9 @@ window.__hudCheck = function () {
     else e.textContent = samples[q][0];
     if (q === '#hitb') e.className = samples[q][1] + ' on'; else e.className = 'on';
   }
-  hudStack();
+  hudStack(); void document.body.offsetHeight; hudStack(); void document.body.offsetHeight;
   const R = (q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return null; return { q, l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) }; };
-  const items = ['#hud .top', '.speed', '#champHud', '#hud .icons', '#pur', '#hitb', '#cmt', '#msg'].map(R).filter(Boolean);
+  const items = ['#hud .top', '.speed', '#champHud', '#hud .icons', '#mmWrap', '#pur', '#hitb', '#cmt', '#msg'].map(R).filter(Boolean);
   const hit = [];
   for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
     const a = items[i], c = items[j];
