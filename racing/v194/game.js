@@ -2488,8 +2488,17 @@ function showResults() {
     const say = (t, col) => { const n = note(); if (n) { n.textContent = t; n.style.color = col || '#ffcf8a'; } };
     const dim = (on) => { ['rPay', 'rBal'].forEach((id) => { const e = document.getElementById(id); if (e) e.style.color = on ? '#c9b58c' : '#ffe08a'; }); };
     let settled = false;
+    /* an unconfirmed card must not look like a credited one: the coin field carries a visible badge, both numbers go
+       dim, and the sentence says what happened. Nothing here is ever shown as a confirmed gain. */
+    const unconfirmed = (msg) => {
+      dim(true);
+      const big = document.getElementById('rPay');
+      if (big) big.innerHTML = '<span style="direction:ltr;unicode-bidi:isolate">+' + total.toLocaleString('en-US') + '</span>'
+        + '<span style="margin-left:auto;font:800 12.5px/1 Cairo,sans-serif;color:#ff9a72;background:rgba(255,80,40,.18);border:1px solid rgba(255,120,80,.55);border-radius:8px;padding:5px 8px">غير مؤكد</span>';
+      say(msg, '#ffb37a');
+    };
     say('بنستنى تأكيد السيرفر للمكافأة…', '#ffcf8a');
-    const late = setTimeout(() => { if (!settled) { dim(true); say('المكافأة لسه مش متأكدة · السيرفر ما أكدش · هنجرب نبعت تاني', '#ffb37a'); } }, 9000);
+    const late = setTimeout(() => { if (!settled) unconfirmed('المكافأة لسه مش متأكدة · السيرفر ما أكدش · هنجرب نبعت تاني'); }, 9000);
     const settle = (ans) => {
       if (settled) return; settled = true; clearTimeout(late);
       const big = document.getElementById('rPay'), gems = document.getElementById('rBal');
@@ -2512,8 +2521,7 @@ function showResults() {
         if (bankEl) bankEl.textContent = bal;
         say('السباق ده اتسجل قبل كده · مفيش مكافأة جديدة · ' + bal, '#ffb37a');
       } else {
-        dim(true);
-        say('المكافأة لسه مش متأكدة · السيرفر ما أكدش · هنجرب نبعت تاني', '#ffb37a');
+        unconfirmed('المكافأة لسه مش متأكدة · السيرفر ما أكدش · هنجرب نبعت تاني');
       }
     };
     raceP.then(settle, () => settle(null));
